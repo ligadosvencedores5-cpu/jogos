@@ -39189,9 +39189,9 @@ def tela_inicio():
     st.markdown(css[0] + "<style>" + "".join(css[1:]) + "</style>", unsafe_allow_html=True)
     st.button("🚪 A CASA DOS AGENTES DE IA · mistério, sedução e estratégia · +18 · ✨ NOVO", key="tile_casa", on_click=_ir_casa_tela, args=("porta",), use_container_width=True)
     st.button("🚪 CONHECER", key="casa_conhecer", on_click=_ir_casa_tela, args=("porta",), use_container_width=True, type="primary")
-    st.button("▶️ UM SÁBADO EM 1985 · JOGAR AGORA", key="tile_s85", on_click=abrir_jogo, args=(SABADO_NOME,), use_container_width=True)
+    # o Sábado em 1985 fica só na barra lateral (sem bloco e sem aba na página inicial)
     # abas de tipo de jogo: a pessoa toca numa aba e a grade mostra só os jogos daquele tipo
-    atalho = st.pills("Tipos", ["🎮 Todos", "📼 Um Sábado em 1985", "👾 Console 8 Bits", "🃏 Cartas", "🔤 Palavras", "⚽ Esporte", "🏎️ Corrida", "🎯 Tiro", "🧩 Quebra-cabeça", "♟️ Tabuleiro", "🧠 Raciocínio", "💥 Ação",
+    atalho = st.pills("Tipos", ["🎮 Todos", "👾 Console 8 Bits", "🃏 Cartas", "🔤 Palavras", "⚽ Esporte", "🏎️ Corrida", "🎯 Tiro", "🧩 Quebra-cabeça", "♟️ Tabuleiro", "🧠 Raciocínio", "💥 Ação",
                                 "🇧🇷 Brasileiros", "🌱 Simulação", "🗝️ Aventura", "📚 Conhecimento", "🌐 3D"], key="busca_tipo", label_visibility="collapsed", default="🎮 Todos", on_change=_aba_sabado)
     termo = (atalho or "").split(" ", 1)[-1] if atalho and atalho != "🎮 Todos" else ""   # "Todos" (ou nenhuma aba) mostra a grade completa
     if termo:
