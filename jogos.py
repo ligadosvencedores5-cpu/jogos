@@ -18789,7 +18789,7 @@ CSS_PORTA = """<style>
 .porta-hero .q{font-family:Georgia,serif;color:#ff6b6b;font-size:1.25rem;letter-spacing:1px;margin:14px 0 4px}
 .porta-selo{position:absolute;top:12px;right:14px;background:#b71c1c;color:#fff;border-radius:50%;width:42px;height:42px;display:grid;place-items:center;font-weight:800;font-size:.9rem;border:2px solid #fff3}
 .porta-porta{font-size:3rem;line-height:1;margin-bottom:8px;filter:drop-shadow(0 0 14px rgba(255,170,60,.6))}
-.porta-aviso{font-size:.86rem;color:#b9b0c2;background:#141019;border:1px solid #2e2536;border-radius:12px;padding:12px 14px;margin-top:10px;line-height:1.5}
+.porta-aviso{font-size:.9rem;color:#d4cbe0;background:radial-gradient(circle at 15% 0%,#2a1d3d 0%,#141019 55%),#141019;border:1px solid #3b2d4f;border-radius:18px;padding:18px;margin-top:14px;line-height:1.5;box-shadow:0 10px 30px rgba(0,0,0,.35);display:flex;flex-direction:column;gap:14px}.pa-topo{display:flex;gap:14px;align-items:flex-start}.pa-ic{font-size:30px;line-height:1;background:rgba(255,255,255,.06);border-radius:14px;padding:10px}.pa-tit{font-weight:800;font-size:1.02rem;color:#fff;margin-bottom:3px}.pa-ouro{color:#ffd36b}.pa-txt{color:#c4bad2}.pa-prem{position:relative;border-radius:14px;padding:16px 16px 14px;background:linear-gradient(135deg,rgba(255,196,64,.14),rgba(255,120,40,.06));border:1px solid rgba(255,200,90,.55);box-shadow:0 0 22px rgba(255,190,70,.15) inset}.pa-selo{display:inline-block;font-size:.7rem;font-weight:900;letter-spacing:2px;color:#1a1206;background:linear-gradient(90deg,#ffd75e,#ff9f2e);border-radius:999px;padding:3px 10px;margin-bottom:8px}.pa-lista{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.pa-lista span{font-size:.8rem;font-weight:700;color:#ffe7b0;background:rgba(0,0,0,.35);border:1px solid rgba(255,200,90,.3);border-radius:999px;padding:4px 10px}.pa-nota{font-size:.74rem;color:#8f859c;border-top:1px dashed #3b2d4f;padding-top:10px}
 .st-key-porta_ganhe button{background:linear-gradient(180deg,#ffd75e,#e8b400)!important;color:#1a1206!important;font-weight:800!important;border:0!important}
 </style>"""
 
@@ -18802,12 +18802,15 @@ CASA_REGRAS = """**Antes de entrar, leia com atenção:**
 - 🗝️ Você vai receber uma **missão secreta**. Guarde-a bem.
 - 🕯️ Nada aqui fala em pontos ou provas... mas a casa observa tudo. Você sabe jogar?"""
 
-CASA_AVISO_PREMIUM = ("O jogo é desenvolvido com personagens em 3D, e cada um desempenha um papel específico na trama. "
-                      "A interação com eles acontece por meio de diálogos em formato de chat.<br><br>"
-                      "<b>Quer uma experiência ainda mais imersiva?</b> No Modo Premium, os personagens ganham voz: falam com vozes "
-                      "cinematográficas e emoção, e a boca acompanha cada palavra, tornando cada conversa muito mais realista.<br><br>"
-                      "O valor do Modo Premium é pago diretamente ao serviço externo de voz (API) responsável por esses recursos. "
-                      "O Meus Agentes IA não recebe nenhuma participação sobre esse valor.")
+CASA_AVISO_PREMIUM = (
+    "<div class='pa-topo'><span class='pa-ic'>🎭</span><div><div class='pa-tit'>Uma história viva, em 3D</div>"
+    "<div class='pa-txt'>Cada personagem tem um papel na trama, e você conversa com eles por <b>chat</b>, como numa conversa de verdade.</div></div></div>"
+    "<div class='pa-prem'><div class='pa-selo'>✨ MODO PREMIUM</div>"
+    "<div class='pa-tit pa-ouro'>Quer uma experiência ainda mais imersiva?</div>"
+    "<div class='pa-lista'><span>🎙️ Vozes cinematográficas</span><span>💬 Fala com emoção</span><span>👄 Boca sincronizada</span></div>"
+    "<div class='pa-txt'>Os personagens ganham voz e cada conversa fica muito mais realista.</div></div>"
+    "<div class='pa-nota'>ℹ️ O valor do Modo Premium é pago diretamente ao serviço externo de voz (API) responsável por esses recursos. "
+    "O Meus Agentes IA não recebe nenhuma participação sobre esse valor.</div>")
 
 CASA_SHARE_HTML = r"""<!doctype html>
 <html lang="pt-BR">
