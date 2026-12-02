@@ -19231,7 +19231,7 @@ def casa_porta():
     with col_b:
         jogo_html(casa2_cena_html("retrato", jog=dict(S["casa2_look"], nome=S["casa2_nome"] or "Você"), who=5, ang=.35, extra={"CASA_CORPO": True}), 260)
         st.caption("👤 Este é você dentro da casa." + (f" **{_html.escape(S['casa2_nome'])}**" if S["casa2_nome"] else ""))
-    maior = st.checkbox("Confirmo que tenho **18 anos ou mais**", value=bool(S.get("casa2_18")), key="pt_18")
+    maior = st.checkbox(":red[**Confirmo que tenho 18 anos ou mais**]", value=bool(S.get("casa2_18")), key="pt_18")
     S["casa2_18"] = maior
     c1, c2 = st.columns(2)
     pronto = maior and bool(S.get("casa2_nome"))
@@ -20126,6 +20126,21 @@ CENAS.vela = function(){ cena.background = new T.Color('#030202'); cena.fog = ne
   cam.position.set(.5, 1.8, 5.2); cam.lookAt(0, 1.3, -1); };
 
 // ---------- 🎭 O FINAL: na fachada, Natasha (no lugar do Mestre) orienta o próximo viajante; depois gira na névoa e vira o boneco do jogador, que dá a lição olhando para a câmera
+// abertura: tela preta com o título e o autor; o título some e a tela clareia devagar mostrando as duas irmãs já sentadas (os modelos carregam no escuro)
+function introCasa(){ if (window._introFeito) return; window._introFeito = 1;
+  const d = document.createElement('div'); d.id = 'intro_casa'; d.innerHTML = "<div id='in_tit'>A CASA DOS AGENTES DE IA</div><div id='in_aut'>Autor: Orlando Rousseau</div>";
+  const css = document.createElement('style');
+  css.textContent = "#intro_casa{position:absolute;inset:0;z-index:60;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity 4.5s ease-in-out;pointer-events:none;padding:0 6%;box-sizing:border-box}" +
+    "#in_tit{font:400 clamp(22px,5.4vw,46px) Georgia,serif;letter-spacing:.22em;margin-right:-.22em;color:#f1e3bf;text-align:center;opacity:0;transform:scale(.96);transition:opacity 2.4s ease,transform 5s ease;text-shadow:0 0 26px rgba(232,200,110,.35)}" +
+    "#in_aut{margin-top:1.1em;font:italic clamp(13px,2.4vw,19px) Georgia,serif;letter-spacing:.12em;color:#cfc5b0;opacity:0;transition:opacity 2s ease}";
+  document.head.appendChild(css); document.body.appendChild(d); const fala = document.getElementById('fala'); if (fala) fala.style.visibility = 'hidden';
+  const tit = d.querySelector('#in_tit'), aut = d.querySelector('#in_aut'), t0 = performance.now();
+  setTimeout(() => { tit.style.opacity = 1; tit.style.transform = 'scale(1)'; }, 600); setTimeout(() => aut.style.opacity = 1, 1700);
+  setTimeout(() => { tit.style.transition = aut.style.transition = 'opacity 1.3s ease'; tit.style.opacity = aut.style.opacity = 0; }, 5000);
+  // só clareia quando os bonecos já estiverem prontos (ou, no máximo, aos 7,5 s), para ninguém aparecer do nada
+  const clarear = () => { const pronto = !(window.MOD_PEND > 0), dt = performance.now() - t0; if (dt < 6300 || (!pronto && dt < 7500)) return setTimeout(clarear, 150);
+    d.style.opacity = 0; setTimeout(() => { d.remove(); if (fala) fala.style.visibility = ''; }, 4700); };
+  setTimeout(clarear, 6300); }
 function camDois(t){ cam.position.set(.05 + .12*Math.sin(t*.06), 1.55 + .03*Math.sin(t*.09), .95 - .1*Math.sin(t*.045)); cam.lookAt(2.3, 1.2 + .02*Math.sin(t*.11), -1.15); }
 function natIronica(nat, MF){   // Natasha irônica: queixo erguido, cabeça de lado, meio-sorriso; as mãos acompanham o que ela diz
   const u = nat.userData, v = VIVOS.find(x => x.g === nat), cx0 = v ? v.cx : 0; if (!u.bD || !u.bE) return; if (MF === 'fala' && v) v.gest = false;
@@ -21278,9 +21293,19 @@ Object.assign(CENAS, {
       const topo = new T.Mesh(new T.BoxGeometry(1.1, 1.6, .12), pd); topo.position.set(1.85, 3.4, 1.45); add(topo);
       const piv = new T.Group(); piv.position.set(1.3, 0, 1.45); add(piv); const fol = new T.Mesh(new T.BoxGeometry(1.1, 2.6, .07), new T.MeshStandardMaterial({map: texMadeira('#4a1a24', '#3a1018'), roughness: .5})); fol.position.set(.55, 1.3, 0); piv.add(fol);
       const s = pessoa(SED, 3.0, -2.2, Math.PI/2, 'cintura'); charme(s); luz(0xffb0d0, 1.4, 5, 2.6, 2.4, -1.4);
-      const so = pessoa(PRIN, 1.25, 2.05, Math.PI + .5, 'tenso'); tiara(so); pessoa(JOG, 2.35, 2.25, Math.PI + .1, 'pe');
-      EXTRAS.push(t => { const k = Math.max(0, Math.min(1, t/3.5)); piv.rotation.y = -1.25*k*k*(3 - 2*k); });
-      cam.position.set(1.85, 1.95, 3.9); cam.lookAt(2.9, 1.45, -2.0); }
+      // Sofia espia pela fresta, virada para a irmã (fora do arco da folha da porta); o viajante logo atrás, por cima do ombro dela
+      luz(0xffd8c8, .9, 3.5, 2.2, 2.1, 1.0);   /* a luz do quarto escapa pela fresta e bate no rosto dela */
+      const so = pessoa(PRIN, 2.3, 2.2, mira(2.3, 2.2, 3.0, -2.2), 'tenso'); tiara(so); pessoa(JOG, 2.4, 3.0, mira(2.4, 3.0, 3.0, -2.2), 'pe');
+      let falaIni = '', falaT = 0, susto = 0;
+      EXTRAS.push(t => { const k = Math.max(0, Math.min(1, t/3.5)); piv.rotation.y = -1.25*k*k*(3 - 2*k);
+        const f = FALA.txt || ''; if (f !== falaIni) { falaIni = f; falaT = t; } const el = t - falaT;
+        // a câmera conta a cena: a porta abrindo (atrás dos dois) -> o rosto da Sofia ouvindo -> por cima do ombro dela, a irmã no espelho -> o rosto dela de novo
+        const plano = t < 4.2 ? 'porta' : (f.startsWith('profecia?') && el < 5.2) ? 'ombro' : 'rosto';
+        if (plano === 'porta') { cam.position.set(1.55, 1.9, 4.0); cam.lookAt(2.9, 1.45, -2.0); }
+        else if (plano === 'ombro') { cam.position.set(2.3 + .03*Math.sin(t*.5), 1.86, -3.45); cam.lookAt(2.4, 1.5, 2.2); }   /* contraplano: por cima do ombro da Natasha, o rosto da Sofia na porta */
+        else { cam.position.set(2.25 + .03*Math.sin(t*.4), 1.6, .35 - Math.min(.25, (t - 4.2)*.02)); cam.lookAt(2.5, 1.52, 2.2); }
+        // o espanto cresce no rosto dela enquanto a irmã se gaba
+        if (t > 4.2) susto = Math.min(1, susto + (f.startsWith('profecia?') ? .02 : .006)); const Ms = MOD_ATIVOS.find(m => m.g === so); if (Ms) { Ms.arregala = susto; Ms.boquiaberto = susto*.45; } }); }
     if (M === 'quarto') { const s = pessoa(SED, -.35, -1.8, .15, 'cintura'); charme(s); pessoa(JOG, .55, -.2, Math.PI + .25, 'pe');
       const sp = new T.SpotLight(0xffd0e0, 1.1, 9, .45, .5); sp.position.set(1.5, 3.4, 1); sp.target = s; add(sp); cam.position.set(.35, 1.85, 2.4); cam.lookAt(-.2, 1.45, -1.8); }
     if (M === 'prologo') {   // antes de tudo: as duas irmãs já sentadas no sofá do quarto de Sofia, à noite, sob o retrato do Rei
@@ -21294,7 +21319,7 @@ Object.assign(CENAS, {
       for (const [g, d] of [[n, .45], [s, -.45]]) { const v = VIVOS.find(x => x.g === g); if (v) { v.cy += d; v.cx += .08; } }   // uma olha para a outra
       EXTRAS.push(t => { for (const g of [n, s]) { const u = g.userData, v = VIVOS.find(x => x.g === g), fala = v && v.nome === FALA.quem && t < FALA.ate; if (u.tor) { u.tor.rotation.z = (fala ? .022 : .008)*Math.sin(t*(fala ? 2.2 : .8) + (g === n ? 0 : 1.5)); u.tor.rotation.x = fala ? .015*Math.sin(t*1.6) : 0; } } });   // só os ombros acompanham a fala
       const sp = new T.SpotLight(0xffe0c0, 1.3, 9, .5, .5); sp.position.set(0, 3.6, -.6); sp.target = sofa; add(sp);
-      cam.position.set(0, 1.42, .75); cam.lookAt(0, 1.1, -2.65); }
+      cam.position.set(0, 1.42, .75); cam.lookAt(0, 1.1, -2.65); if (window.CASA_INTRO) introCasa(); }
     if (M === 'quadro') {   // Natasha vai até o quadro do pai com a irmã, para diante dele e ri baixinho, com ironia
       const s = pessoa(SED, 3.5, -.85, .2, 'cintura'); charme(s); pessoa(JOG, .55, -.2, Math.PI/2 + .35, 'pe');
       if (window.CASA_ANDA) { andar(s, [-.35, -1.8], [3.5, -.85], .4, 3.2, .9); const v = VIVOS.find(x => x.g === s);
@@ -21309,7 +21334,7 @@ Object.assign(CENAS, {
     if (M === 'farsa') { const s = pessoa(SED, .95, -.35, mira(.95, -.35, .05, .55), 'cintura'); charme(s); pessoa(JOG, .05, .55, mira(.05, .55, .95, -.35), 'pe');
       const sp = new T.SpotLight(0xffc0d0, 1.2, 8, .5, .5); sp.position.set(1.6, 3.4, 1.4); sp.target = s; add(sp); cam.position.set(-1.15, 1.7, 1.25); cam.lookAt(.95, 1.5, -.35); }
     if (M === 'espelho') { const s = pessoa(SED, 3.0, -2.2, Math.PI/2, 'cintura'); charme(s);
-      const p = pessoa(PRIN, .7, .2, 2.35, 'pe'); tiara(p); chega(p, [-.6, 2.6], 1.3, -.6, 3.0, -2.2, .1, .8); const eu = pessoa(JOG, .05, .55, 2.3, 'pe'); chega(eu, [-1.2, 3.0], .05, .55, 3.0, -2.2, .5);
+      const p = pessoa(PRIN, .7, .2, 2.35, 'pe'); tiara(p); chega(p, [2.3, 2.2], 1.3, -.6, 3.0, -2.2, .1, .8); const eu = pessoa(JOG, .05, .55, 2.3, 'pe'); chega(eu, [2.4, 3.0], .05, .55, 3.0, -2.2, .5);   /* ela entra pela porta onde estava espiando */
       cam.position.set(-.9, 1.85, 2.8); cam.lookAt(2.4, 1.3, -1.6); }
     if (M.startsWith('golpe_')) { const L = M === 'golpe_sofia' ? PRIN : SED; const g = pessoa(L, -.35, -1.6, .15, 'pe'); if (L === PRIN) tiara(g); else charme(g); chega(g, [-1.6, -2.6], -.1, -1.1, .55, -.1, .2, .6);
       const eu = pessoa(JOG, .55, -.1, Math.PI + .25, 'pe'); chega(eu, [1.4, 1.2], .55, -.1, -.1, -1.1, .1); cam.position.set(.35, 1.85, 2.4); cam.lookAt(-.2, 1.45, -1.6); }
@@ -21777,14 +21802,28 @@ function anima(){ const agora = performance.now(), real = (agora - ultimo)/1000,
   ren.render(cena, cam); requestAnimationFrame(anima); }
 let CENA_UNICA = window.CASA_CENA || 'porta';
 btPausa.onclick = () => { pausado = !pausado; btPausa.textContent = pausado ? '▶ Continuar' : '⏸ Pausar'; if (audioAtual) { pausado ? audioAtual.pause() : audioAtual.play().catch(() => {}); } };
-const lerPai = () => { try { const els = window.parent.document.querySelectorAll('.c2-fala-pai'), el = els[els.length - 1]; return el ? {q: el.getAttribute('data-q') || '', t: el.getAttribute('data-t') || '', v: el.getAttribute('data-v') || '{}'} : null; } catch (e) { return null; } };
+const lerPai = () => { try { const els = window.parent.document.querySelectorAll('.c2-fala-pai'), el = els[els.length - 1]; return el ? {q: el.getAttribute('data-q') || '', t: el.getAttribute('data-t') || '', v: el.getAttribute('data-v') || '{}', cap: el.getAttribute('data-cap') || ''} : null; } catch (e) { return null; } };
+// 🎬 cartão de capítulo: escurece, mostra a parte, o título e a frase de prévia, e clareia já na cena nova (que se monta no escuro)
+function capitulo(d, inicial, aoEscurecer, aoFim){ const velho = document.getElementById('cap_casa'); if (velho) velho.remove();
+  const o = document.createElement('div'); o.id = 'cap_casa'; o.innerHTML = `<div id='cp_n'>${d[0]}</div><div id='cp_t'>${d[1]}</div><div id='cp_f'>${d[2]}</div>`;
+  if (!document.getElementById('cap_css')) { const css = document.createElement('style'); css.id = 'cap_css';
+    css.textContent = "#cap_casa{position:absolute;inset:0;z-index:61;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 7%;box-sizing:border-box;pointer-events:none;transition:opacity .9s ease}" +
+      "#cap_casa>div{opacity:0;transition:opacity .8s ease;text-align:center}#cp_n{font:600 clamp(11px,1.9vw,14px) Georgia,serif;letter-spacing:.5em;margin-right:-.5em;color:#b8a77e}" +
+      "#cp_t{margin-top:.5em;font:400 clamp(22px,5vw,42px) Georgia,serif;letter-spacing:.06em;color:#f1e3bf;text-shadow:0 0 24px rgba(232,200,110,.3)}#cp_f{margin-top:.9em;font:italic clamp(13px,2.2vw,18px)/1.5 Georgia,serif;color:#cfc5b0;max-width:560px}";
+    document.head.appendChild(css); }
+  o.style.opacity = inicial ? 1 : 0; document.body.appendChild(o); const fala = document.getElementById('fala'); if (fala) fala.style.visibility = 'hidden';
+  requestAnimationFrame(() => o.style.opacity = 1); const t0 = performance.now(), partes = [...o.children];
+  setTimeout(() => { if (aoEscurecer) aoEscurecer(); partes.forEach((p, i) => setTimeout(() => p.style.opacity = 1, i*350)); }, inicial ? 150 : 950);
+  const acabar = () => { const dt = performance.now() - t0; if (dt < 4000 || ((window.MOD_PEND || 0) > 0 && dt < 7000)) return setTimeout(acabar, 150);
+    partes.forEach(p => p.style.opacity = 0); setTimeout(() => { o.style.transition = 'opacity 1.1s ease'; o.style.opacity = 0; setTimeout(() => { o.remove(); if (fala) fala.style.visibility = ''; if (aoFim) aoFim(); }, 1150); }, 550); };
+  setTimeout(acabar, 4000); }
 // troca o estado da cena: o que era da cena anterior (a palavra COMPAIXÃO, quem estava na sala...) é apagado antes
 const BASE_VARS = {}; for (const k of Object.keys(window)) if (/^CASA_/.test(k)) BASE_VARS[k] = window[k];
 function trocaVars(js){ let v = {}; try { v = JSON.parse(js); } catch (e) {} for (const k of Object.keys(window)) if (/^CASA_/.test(k) && !(k in BASE_VARS) && k !== 'CASA_FALA_PAI') delete window[k];
   for (const k of Object.keys(BASE_VARS)) if (k !== 'CASA_FALA_PAI' && k !== 'CASA_MOD_BASES') window[k] = BASE_VARS[k];
   Object.assign(window, v); }
 if (window.CASA_FALA_PAI) { const p = lerPai(); if (p) { trocaVars(p.v); window._paiV = p.v; } Object.assign(JOG, window.CASA_JOG || {}); Object.assign(SERV, JOG, SERV_ROUPA); CENA_UNICA = CENAS[window.CASA_CENA] ? window.CASA_CENA : 'porta'; }
-if (MODO === 'abertura') { btPausa.style.display = 'block'; entrar('porta'); } else { montar(CENA_UNICA); btPausa.style.display = 'none';
+if (MODO === 'abertura') { btPausa.style.display = 'block'; entrar('porta'); if (window.CASA_CAP) { pausado = true; capitulo(window.CASA_CAP, true, null, () => { pausado = false; }); } } else { montar(CENA_UNICA); btPausa.style.display = 'none';
   if (window.CASA_FALA_PAI) { window.CENA_ESPERA = true; const cap = document.createElement('div'); cap.id = 'capa0';   /* na primeira cena, um letreiro cobre tudo até os personagens chegarem: ninguém aparece do nada */
     cap.style.cssText = 'position:absolute;inset:0;z-index:4;display:grid;place-items:center;background:radial-gradient(#3a1622,#120609 70%);color:#f3d9a0;font:600 clamp(18px,3.4vw,30px) Georgia,serif;letter-spacing:2px;text-align:center;transition:opacity 1.3s ease;pointer-events:none';
     cap.style.display = 'none';   /* sem tela preta antes das cenas: a cena aparece direto */
@@ -21793,6 +21832,7 @@ if (MODO === 'abertura') { btPausa.style.display = 'block'; entrar('porta'); } e
   const f = window.CASA_FALA; if (f) legenda(f.quem, f.texto, 1);
   if (window.CASA_FALA_PAI) { let ult = null;   // a fala e o estado da cena vêm da página: a cena nunca recarrega durante um diálogo
     setInterval(() => { const p = lerPai(); if (!p) return;
+      if (p.cap && p.cap !== window._capVisto) { window._capVisto = p.cap; const vAntes = window._paiV; window._paiV = p.v; try { capitulo(JSON.parse(p.cap), false, () => { if (p.v !== vAntes) window._paiV = '__trocar__'; }); } catch (e) { window._paiV = vAntes; } }
       if (p.v !== window._paiV) { window._paiV = p.v;
         // a cena nova aparece por cima: fotografa a imagem atual, monta a nova por baixo e a foto vai sumindo devagar (nada de piscar)
         let snap = document.getElementById('snap'); if (!snap) { snap = document.createElement('img'); snap.id = 'snap'; snap.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none;opacity:0'; document.body.appendChild(snap); }
@@ -21871,7 +21911,23 @@ C2_VARS = {"velas": "CASA_VELAS", "pose": "CASA_POSE", "mestre_sala": "CASA_MEST
 C2_FIXOS = ()   # só estes ficam presos à cena (mudam o próprio arquivo da cena)
 
 
-def c2_cena_chat(fala, altura, cena, extra=None, jog=None, sai=0, **kw):
+C2_CAPS = {1: ("PARTE 1", "A Missão", "Toda porta tem um preço. Esta pede compaixão."),
+           2: ("PARTE 2", "{O Viajante} Conhece Natasha", "Nesta casa, quem abre a porta nem sempre é quem parece."),
+           3: ("PARTE 3", "O Encontro com a Princesa", "Ela esperou anos por alguém. Mas será que esperou pela pessoa certa?"),
+           4: ("PARTE 4", "O Duelo", "Algumas palavras ferem mais do que flechas."),
+           5: ("PARTE 5", "O Espelho", "Todo espelho guarda um segredo. Este vai contá-lo."),
+           6: ("PARTE 6", "O Jardim", "Nem todo destino é escolhido por quem o vive."),
+           7: ("EPÍLOGO", "{O Próximo Viajante}", "Toda história que termina nesta casa... começa de novo.")}
+
+
+def c2_cap(e, n):
+    """O cartão de capítulo, como num filme: a parte, o título e uma frase de prévia que não revela o mistério."""
+    a, t, f = C2_CAPS[n]
+    t = t.replace("{O Viajante}", c2_ele(e, "O Viajante", "A Viajante")).replace("{O Próximo Viajante}", "O Próximo Viajante")
+    return [a, t, f]
+
+
+def c2_cena_chat(fala, altura, cena, extra=None, jog=None, sai=0, cap=None, **kw):
     """Diálogos sem piscar: a cena só recarrega quando muda o cenário. A fala e o estado da cena (velas, pose, quem está na sala...)
     vão num marcador escondido na página; a cena lê o marcador e só troca a legenda ou remonta por dentro, sem recarregar."""
     extra = dict(extra or {})
@@ -21884,7 +21940,8 @@ def c2_cena_chat(fala, altura, cena, extra=None, jog=None, sai=0, **kw):
     dv = json.dumps(v, ensure_ascii=False, sort_keys=True)
     st.markdown("<style>iframe{background:#000;color-scheme:dark}</style>"   # sem clarão branco entre um cenário e outro
                 f"<div class='c2-fala-pai' style='display:none' data-q='{_html.escape(q or '', quote=True)}' data-t='{_html.escape(t or '', quote=True)}' "
-                f"data-v='{_html.escape(dv, quote=True)}' data-sai='{sai:.2f}' data-id='{time.time():.3f}'></div>", unsafe_allow_html=True)
+                f"data-v='{_html.escape(dv, quote=True)}' data-cap='{_html.escape(json.dumps(cap, ensure_ascii=False) if cap else '', quote=True)}' "
+                f"data-sai='{sai:.2f}' data-id='{time.time():.3f}'></div>", unsafe_allow_html=True)
 
 
 def casa2_cena_html(cena, fala=None, jog=None, who=None, ang=0.0, modo="cena", audio=None, velas=0, pose=None, mestre_sala=False, palavra=None, topicos=None, chamas=None, coroa=False, extra=None):
@@ -22013,8 +22070,8 @@ def casa2_iniciar():
 
 
 # ---------- PRÓLOGO: Natasha prepara a irmã para o "viajante destemido" (só no fim se entende o "farei de tudo")
-_PRO, _ABR = {"extra": {"CASA_QV": "prologo"}}, {"extra": {"CASA_QV": "prologo", "CASA_ABRACO": True}, "dur": 5.5}
-PROLOGO = [("quarto", "", "", dict(_PRO, dur=2.2)),
+_PRO, _ABR = {"extra": {"CASA_QV": "prologo", "CASA_INTRO": True}}, {"extra": {"CASA_QV": "prologo", "CASA_ABRACO": True}, "dur": 5.5}   # CASA_INTRO: a abertura com título (as falas usam as mesmas variáveis, então a cena não recarrega)
+PROLOGO = [("quarto", "", "", dict(_PRO, dur=12.5)),   # tela preta com o título e o autor; depois clareia devagar e mostra as duas sentadas
            ("quarto", "NATASHA", "Oi, Sofia. Você gostou do café que eu preparei?", _PRO),
            ("quarto", "NATASHA", "O Lázaro já não tem forças nem para isso.", _PRO),
            ("quarto", "NATASHA", "Já pedi um novo criado para nos ajudar.", _PRO),
@@ -23408,7 +23465,7 @@ def c2_natasha_intro(e):
     pt, pr = {"extra": {"CASA_VELA_PORTA": True}}, {"extra": {"CASA_QV": "proposta"}}   # a conversa na porta do quarto dela, no corredor
     tj = lambda k, **o: dict({"extra": {"CASA_QV": "traje", "CASA_TRAJE": k, "CASA_PRINCIPE": k >= 3}}, **o)
     lz = {"extra": {"CASA_VELA_PORTA": True, "CASA_VELA_LZ": True}}
-    c2_fila(e, [("vela", "", "", {"extra": {"CASA_VELA_LZ": True}, "dur": 9.8}),   # Lázaro, de pé, leva o viajante até a porta da Natasha e bate
+    c2_fila(e, [("vela", "", "", {"extra": {"CASA_VELA_LZ": True}, "dur": 13.6, "cap": c2_cap(e, 2)}),   # Lázaro, de pé, leva o viajante até a porta da Natasha e bate
                 ("vela", "LÁZARO", f"Natasha, {c2_ele(e, 'o novo criado chegou', 'a nova criada chegou')}.", lz),
                 ("vela", V, f"Boa noite. Sou {c2_ele(e, 'o criado', 'a criada')} que veio servir à princesa.", pt),
                 ("vela", "NATASHA", f"Então você é {c2_ele(e, 'o novo criado', 'a nova criada')}? Que bom que chegou. Talvez tenha aparecido justamente na hora certa.", pt),
@@ -23534,7 +23591,7 @@ def c2_final_casa(e):
     andar_ = c2_ele(e, "andarilho corajoso", "andarilha corajosa")
     passos = [("coliseu", "", "", dict(bj, dur=9.5)),   # a arena se desfaz no quintal; Sofia corre até ele e o beija
               ("coliseu", S_, "Antes de irmos, preciso me despedir da minha irmã.", {"extra": {"CASA_COL": "beijo", "CASA_BEIJO_FIM": True}}),
-              ("caminho", "", "", {"extra": {"CASA_CAMINHO": "irma"}, "dur": 7}),
+              ("caminho", "", "", {"extra": {"CASA_CAMINHO": "irma"}, "dur": 10.8, "cap": c2_cap(e, 5)}),
               ("quarto", "", "", dict(ep, dur=4.5)),
               ("quarto", N, "Eu consegui. Acreditaram na profecia... até o meu pai. Ele prometeu um viajante destemido... e mandou um andarilho qualquer.", ep),
               ("quarto", N, "Profecia? Uma mera lenda que eu inventei. Escrevi com o meu próprio sangue. Agora o trono é meu.", ep),
@@ -23550,7 +23607,7 @@ def c2_final_casa(e):
               ("quarto", N, "Você matou o braço direito do meu pai! O homem que deu o seu sangue várias vezes por ele e que nos protegia.", so),
               ("quarto", N, "Você até poderá ficar aqui, mas será nosso serviçal!", so),
               ("quarto", N, "Terá que passar pano na casa, preparar a comida, cuidar das plantas e do jardim. E dormirá em uma cadeira lá fora!", so),
-              ("rede", "", "", dict(rd(CASA_SEM_MESTRE=True, CASA_JARDIM="rega"), dur=8)),   # sem falas: o herói rega o jardim...
+              ("rede", "", "", dict(rd(CASA_SEM_MESTRE=True, CASA_JARDIM="rega"), dur=11.8, cap=c2_cap(e, 6))),   # sem falas: o herói rega o jardim...
               ("rede", "", "", dict(rd(CASA_SEM_MESTRE=True, CASA_JARDIM="senta"), dur=6.5)),   # ...e vai se sentar na cadeira, ao lado da edícula
               ("rede", "", "", dict(rd(CASA_REI=True, CASA_TRANSFORMA=True), dur=20)),   # o Mestre sai da névoa, gira e vira o Rei; a câmera mostra ele e o viajante sentado
               ("rede", M, "Cadeira dura, não é, estrangeiro?", coroa),
@@ -23573,7 +23630,7 @@ def c2_final_casa(e):
     passos += [("rede", M, t, coroa) for t in REI_CONSELHO[:-1]]
     passos += [("rede", M, REI_CONSELHO[-1], rd(CASA_REI=True, CASA_REI_SAI=True)),
                ("rede", "", "", dict(rd(CASA_SEM_MESTRE=True), dur=5.5)),   # o Rei some; o viajante fica na cadeira, refletindo
-               ("porta", "", "", dict(fin("sobe"), dur=9.6)),   # a fachada, como no início: a câmera chega à porta e, como o Mestre, ela surge
+               ("porta", "", "", dict(fin("sobe"), dur=13.4, cap=c2_cap(e, 7))),   # a fachada, como no início: a câmera chega à porta e, como o Mestre, ela surge
                ("porta", N, "Ora, ora... mais um viajante na minha porta. Veio ser o novo criado? Que desperdício. Tenho algo muito melhor para você. Vá até a princesa e diga, palavra por palavra:", fin("fala")),
                ("porta", N, "\"Minha obra na Terra finalmente foi reconhecida, e agora poderei levar alguém especial comigo.\"", fin("fala")),
                ("porta", N, "\"Como já encontrei minha salvação, os Deuses apontaram você para mim e me revelaram toda a verdade.\"", fin("fala")),
@@ -24079,7 +24136,7 @@ def c2_princesa_iniciar(e):
     e["confianca"] = "alta"
     V = "VIAJANTE"
     en, so = {"extra": {"CASA_QV": "sofia_encontro"}}, {"extra": {"CASA_QV": "sofia_encontro", "CASA_SEM_NAT": True}}
-    c2_fila(e, [("caminho", "", "", {"dur": 12.8}),
+    c2_fila(e, [("caminho", "", "", {"dur": 16.6, "cap": c2_cap(e, 3)}),
                 ("quarto", "NATASHA", f"Sofia, quero lhe apresentar uma pessoa. {c2_ele(e, 'Este é o viajante', 'Esta é a viajante')} de quem lhe falei. {c2_ele(e, 'Ele', 'Ela')} veio conhecê-la.", en),
                 ("quarto", "PRINCESA", f"Então você é {c2_ele(e, 'o viajante', 'a viajante')} que veio me levar embora?", en),
                 ("quarto", V, f"Sou eu, princesa. Fui {c2_ele(e, 'o primeiro', 'a primeira')} a cruzar a porta desta casa.", en),
@@ -24116,7 +24173,8 @@ def c2_confronto(e):
     """O confronto é uma cena fechada: o viajante conta a mentira, Lázaro explode de ódio e o Mestre chama o duelo. Ninguém digita aqui."""
     V, ed = "VIAJANTE", {"velas": 4, "pose": "pe", "extra": {"CASA_ODIO": True}}   # na edícula, Lázaro de pé, as quatro velas acesas
     L, M = "LÁZARO", "MESTRE DO DESTINO"
-    c2_fila(e, [("cicatriz", V, f"Lázaro, vim me despedir. Eu sou {c2_ele(e, 'amigo', 'amiga')} do Rei... e fui {c2_ele(e, 'prometido', 'prometida')} à princesa. Vou levá-la comigo.", ed),
+    c2_fila(e, [("cicatriz", "", "", dict(ed, dur=5.8, cap=c2_cap(e, 4))),
+                ("cicatriz", V, f"Lázaro, vim me despedir. Eu sou {c2_ele(e, 'amigo', 'amiga')} do Rei... e fui {c2_ele(e, 'prometido', 'prometida')} à princesa. Vou levá-la comigo.", ed),
                 ("cicatriz", L, f"{c2_ele(e, 'Amigo', 'Amiga')} do Rei? {c2_ele(e, 'Prometido', 'Prometida')}?... Você entrou aqui dizendo que era {c2_ele(e, 'um criado', 'uma criada')}.", ed),
                 ("cicatriz", L, f"Eu guardo esta casa desde o tempo do Rei e nunca vi você por aqui. O Rei jamais falou de você!", ed),
                 ("cicatriz", L, "Eu te abri o meu coração. E você veio tirar de mim a única coisa que eu ainda esperava.", ed),
@@ -24302,7 +24360,7 @@ def casa_jogo_novo():
     except Exception:
         pass
     if e["cena"] == "abertura":
-        jogo_html(casa2_cena_html("cicatriz", jog=e["look"], modo="abertura", audio=e["audio"]), 460)
+        jogo_html(casa2_cena_html("cicatriz", jog=e["look"], modo="abertura", audio=e["audio"], extra={"CASA_CAP": c2_cap(e, 1)}), 460)
         st.markdown("<style>.st-key-c2_ab{position:absolute!important;left:-9999px!important;height:1px;overflow:hidden}</style>", unsafe_allow_html=True)
         with st.container(key="c2_ab"):
             fim_ab = st.text_input("ab", key="c2_ab_txt", label_visibility="collapsed")
