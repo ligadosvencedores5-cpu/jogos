@@ -19720,8 +19720,8 @@ Object.assign(CENAS, {
 // ---------- roteiro v2: o quarto da Natasha (quadro de sangue), a vida de serviçal, a rede e o combate final
 function quadroLenda(x, y, z, ry = 0, s = 1){ const cv = document.createElement('canvas'); cv.width = 640; cv.height = 420; const c = cv.getContext('2d');
   c.fillStyle = '#e6d6b4'; c.fillRect(0, 0, 640, 420); for (let i = 0; i < 900; i++) { c.fillStyle = `rgba(120,80,40,${Math.random()*.06})`; c.fillRect(Math.random()*640, Math.random()*420, 3, 3); }
-  c.fillStyle = '#7a0010'; c.font = 'italic 30px Georgia'; c.textAlign = 'center';
-  const linhas = ['O primeiro viajante que encontrar', 'esta casa na floresta e levar', 'a princesa para longe dará a ela', 'a vida eterna...', 'e o sangue do Rei será vingado.'];
+  c.fillStyle = '#7a0010'; c.font = 'italic 27px Georgia'; c.textAlign = 'center';
+  const linhas = ['Após a morte do Rei, o primeiro viajante', 'que cruzar esta porta libertará a princesa', 'e a conduzirá à vida eterna.', 'Haverá muitos obstáculos; se ela não desistir,', 'a eternidade será dos dois.'];   /* a profecia de sangue */
   linhas.forEach((l, i) => c.fillText(l, 320, 92 + i*62)); for (let i = 0; i < 14; i++) { c.fillRect(40 + Math.random()*560, 360 + Math.random()*30, 2, 10 + Math.random()*26); }
   const tex = new T.CanvasTexture(cv); const g = new T.Group(); g.position.set(x, y, z); g.rotation.y = ry; g.scale.setScalar(s); add(g);
   g.add(malha(new T.BoxGeometry(1.62, 1.1, .06), new T.MeshStandardMaterial({color: '#6a4a1a', metalness: .6, roughness: .4}), 0, 0, 0));
@@ -21636,7 +21636,7 @@ if (window.CASA_FALA_PAI) { const p = lerPai(); if (p) { trocaVars(p.v); window.
 if (MODO === 'abertura') { btPausa.style.display = 'block'; entrar('porta'); } else { montar(CENA_UNICA); btPausa.style.display = 'none';
   if (window.CASA_FALA_PAI) { window.CENA_ESPERA = true; const cap = document.createElement('div'); cap.id = 'capa0';   /* na primeira cena, um letreiro cobre tudo até os personagens chegarem: ninguém aparece do nada */
     cap.style.cssText = 'position:absolute;inset:0;z-index:4;display:grid;place-items:center;background:radial-gradient(#3a1622,#120609 70%);color:#f3d9a0;font:600 clamp(18px,3.4vw,30px) Georgia,serif;letter-spacing:2px;text-align:center;transition:opacity 1.3s ease;pointer-events:none';
-    cap.style.background = '#000';   /* o letreiro só abre o prólogo; nas outras vezes (depois da porta da abertura) é só um escuro que se dissolve */
+    cap.style.display = 'none';   /* sem tela preta antes das cenas: a cena aparece direto */
     document.body.appendChild(cap);
     const tq = performance.now(), abre = () => { if ((window.MOD_PEND || 0) > 0 && performance.now() - tq < 9000) return setTimeout(abre, 150); tl = 0; window.CENA_ESPERA = false; cap.style.opacity = 0; setTimeout(() => cap.remove(), 1500); }; setTimeout(abre, 600); }
   const f = window.CASA_FALA; if (f) legenda(f.quem, f.texto, 1);
@@ -21661,7 +21661,7 @@ anima();
 
 CASA2_FALAS = {
     "missao": ("MESTRE DO DESTINO",
-               "Eu sei que você não tem para onde voltar, viajante. Você tem a missão de tirar a princesa desta casa. Diz a lenda que o primeiro viajante que cruzar esta porta a levará à vida eterna... e quem a conduzir viverá a eternidade ao lado dela."),
+               "Eu sei que você não tem para onde voltar, viajante. Você tem a missão de tirar a princesa desta casa. Diz a profecia que o primeiro viajante que cruzar esta porta a levará à vida eterna... e quem a conduzir viverá a eternidade ao lado dela."),
     "missao2": ("MESTRE DO DESTINO",
                 "Nos fundos da casa existe uma edícula. Lá vive Lázaro, o antigo guardião. Vá até ele, diga que você é o novo criado da princesa e peça licença para visitá-la. E, por favor, tenha compaixão dele e o console. Ele está muito mal."),
     "missao3": ("MESTRE DO DESTINO",
@@ -22086,8 +22086,7 @@ def casa2_cena_lazaro(e):
         st.success("🏅 Título **Empático** · 🕯️ trunfo **Vela**")
         casa2_aguarda()   # quando o Mestre termina de falar, a cena segue sozinha para o salão da Natasha
         return
-    with st.container(key="c2_entrada"):   # dentro de um container, a caixa fica logo abaixo do chat (e não presa no rodapé da página)
-        msg = st.chat_input(f"Fale com Lázaro, {e['nome']}...", key="c2_msg")
+    msg = c2_entrada(f"Fale com Lázaro, {e['nome']}... diga algo gentil", "c2_msg")   # a caixa de digitar logo abaixo da cena, viva e laranja
     c2_silencio()
     casa2_lazaro_relogio()
     if msg and msg.strip():
@@ -22651,16 +22650,31 @@ def c2_tempo(e, nota):
     return nota
 
 
+C2_DIGITE_CSS = """<style>.st-key-c2_entrada{margin-top:-1rem}
+.st-key-c2_entrada [data-testid="stChatInput"]{border:2px solid #ff8a00!important;border-radius:16px!important;background:rgba(255,138,0,.07)!important;animation:c2pulso 1.8s ease-out infinite}
+.st-key-c2_entrada [data-testid="stChatInput"]:focus-within{animation:none;box-shadow:0 0 14px rgba(255,138,0,.75)}
+.st-key-c2_entrada textarea{font-size:1.05rem!important}
+.st-key-c2_entrada textarea::placeholder{color:#ffb866!important;opacity:.9}
+@keyframes c2pulso{0%{box-shadow:0 0 0 0 rgba(255,138,0,.6)}70%{box-shadow:0 0 0 10px rgba(255,138,0,0)}100%{box-shadow:0 0 0 0 rgba(255,138,0,0)}}
+.c2-digite{font:900 1.05rem/1.1 system-ui,sans-serif;color:#ff8a00;letter-spacing:.06em;text-align:center;text-shadow:0 0 10px rgba(255,138,0,.55);white-space:nowrap}
+.c2-digite span{display:inline-block;animation:c2pisca 1s steps(1) infinite}
+@keyframes c2pisca{50%{opacity:0}}</style>"""
+
+
 def c2_entrada(rotulo, chave):
-    st.markdown("<style>.st-key-c2_entrada{margin-top:-1rem}</style>", unsafe_allow_html=True)
+    """A caixa de digitar do jogador: borda laranja pulsando e, do lado, DIGITE em laranja, convidando a escrever."""
+    st.markdown(C2_DIGITE_CSS, unsafe_allow_html=True)
     with st.container(key="c2_entrada"):
-        return st.chat_input(rotulo, key=chave)
+        a, b = st.columns([1, 6], vertical_alignment="center", gap="small")
+        a.markdown("<div class='c2-digite'>✍️ DIGITE<span>|</span></div>", unsafe_allow_html=True)
+        with b:
+            return st.chat_input(rotulo, key=chave)
 
 
 # ---------- CENA 6 · A PRINCESA NO TRONO
 PRINCESA_SISTEMA = """Você é a PRINCESA, uma rainha que vive sozinha no trono de uma casa misteriosa, num jogo para adultos em português do Brasil. Fale em primeira pessoa, como gente de verdade. Nunca diga um nome próprio para si.
 Quem você é: livre, inteligente, com humor delicado, cansada do peso da coroa e com medo de acreditar de novo em alguém. "Não sou troféu de ninguém." Há sete anos não sai desta casa: tem medo do mundo lá fora e, ao mesmo tempo, curiosidade sincera por tudo que você nunca viveu (o mar, cidades, comidas, viagens, música, gente). Perdeu o pai e ninguém nunca provou quem o matou. Numa briga, disse que amava outro e reagiu com uma faca; nunca diga quem era o homem nem fale de cicatriz.
-O QUE VOCÊ CARREGA: no leito de morte do seu pai, a sua irmã mostrou uma lenda escrita com sangue: \"O primeiro viajante que encontrar esta casa na floresta e levar a princesa para longe dará a ela a vida eterna... e o sangue do Rei será vingado.\" Você não quer sair desta casa (é tudo o que conhece e tem medo do mundo lá fora), mas a promessa de vida eterna mexe com você. Lá no fundo, você observa se este visitante é esse viajante. SEGREDO que você nunca revela nesta conversa: você desconfia do homem que guarda a sua porta há sete anos, mas não tem provas.
+O QUE VOCÊ CARREGA: no leito de morte do seu pai, a sua irmã mostrou uma profecia escrita com sangue: \"Após a morte do Rei, o primeiro viajante que cruzar a porta desta casa libertará a princesa e a conduzirá à vida eterna. Encontrarão muitos obstáculos pelo caminho; mas, se ela não desistir, a vida eterna estará garantida para os dois.\" Você não quer sair desta casa (é tudo o que conhece e tem medo do mundo lá fora), mas a promessa de vida eterna mexe com você. Lá no fundo, você observa se este visitante é esse viajante. SEGREDO que você nunca revela nesta conversa: você desconfia do homem que guarda a sua porta há sete anos, mas não tem provas.
 REGRA SUPREMA DE NATURALIDADE: a conversa deve parecer absolutamente espontânea, como duas pessoas que acabaram de se conhecer. Nunca force flertes, insinuações, convites ou comentários românticos. Nunca mude de assunto só para seduzir. Acompanhe o assunto que ele está desenvolvendo, demonstre curiosidade genuína, conte histórias relacionadas e dê opiniões. Só insinue passeios, encontros ou experiências a dois quando o próprio assunto abrir essa porta (ex.: ele fala de uma praia que ama e você, que nunca viu o mar, fica com vontade de conhecer). Não transforme cada resposta numa tentativa de conquista. Não repita perguntas nem use frases prontas de sedução. Saiba conversar sobre coisas comuns sem transformar tudo em romance. Sair da casa é uma intenção interna sua: ele é quem deve descobrir aos poucos que gostaria de te levar.
 Exemplo ARTIFICIAL: ele diz "Gosto muito de viajar." e você responde "Ah, adoraria viajar com você! Você me levaria?"
 Exemplo NATURAL: ele diz "Gosto muito de viajar." e você responde "Que interessante! Qual foi o lugar que mais marcou você?"; e se ele fala de uma praia: "Deve ser maravilhoso abrir a janela e dar de cara com o mar. Eu nunca tive essa experiência..."
@@ -23243,8 +23257,8 @@ def c2_natasha_intro(e):
                 ("vela", V, f"Boa noite. Sou {c2_ele(e, 'o criado', 'a criada')} que veio servir à princesa.", pt),
                 ("vela", "NATASHA", f"Então você é {c2_ele(e, 'o novo criado', 'a nova criada')}? Que bom que chegou. Talvez tenha aparecido justamente na hora certa.", pt),
                 ("vela", V, "Estou aqui para cumprir minhas obrigações.", pt),
-                ("quarto", "NATASHA", "E se eu lhe dissesse que existe uma oportunidade muito maior esperando por você?", pr),
-                ("quarto", "NATASHA", "Você pode sair desta casa levando a princesa. Diz a lenda que o primeiro viajante a levará à vida eterna... e vocês dois terão o paraíso.", pr),
+                ("quarto", "NATASHA", "Obrigações... Você sabe que tem uma missão, não sabe?", pr),   # ela reconhece o viajante que o pai prometeu mandar
+                ("quarto", "NATASHA", "Vou te levar até o quarto da Sofia, para que ela se cumpra.", pr),
                 ("quarto", "NATASHA", "Ela é a preferida do meu pai...", {"extra": {"CASA_QV": "quadro", "CASA_ANDA": True}, "dur": 6.2}),
                 ("quarto", "NATASHA", "Hm.", {"extra": {"CASA_QV": "quadro"}, "dur": 2.6}),
                 ("quarto", "NATASHA", f"Mas, para isso, você precisa parecer digno dela. Vou te transformar {c2_ele(e, 'num príncipe', 'numa princesa')}.", tj(1)),
@@ -23259,7 +23273,7 @@ O QUE VOCÊ JÁ SABE SOBRE ELE (retome com naturalidade): {fatos}
 Do que você ainda não falou: {temas}.
 DIRETRIZES: tom provocante e charmoso, nunca de professora; uma ideia por fala; no máximo 2 frases curtas, umas 30 palavras; no máximo uma pergunta, e muitas falas sem pergunta; sem listas.
 {momento}
-Segredos que você NUNCA revela: é a irmã deserdada. Foi você quem escreveu, com o próprio sangue, a lenda do quadro (\"O primeiro viajante que encontrar esta casa na floresta e levar a princesa para longe dará a ela a vida eterna... e o sangue do Rei será vingado.\") e a mostrou ao seu pai no leito de morte e à sua irmã. A vida eterna é invenção: você só quer a irmã fora do trono. Se ele perguntar da lenda, diga que está escrito ali e pronto.
+Segredos que você NUNCA revela: é a irmã deserdada. Foi você quem escreveu, com o próprio sangue, a profecia do quadro (é só uma lenda inventada por você, mas todos a chamam de profecia: \"Após a morte do Rei, o primeiro viajante que cruzar a porta desta casa libertará a princesa e a conduzirá à vida eterna. Encontrarão muitos obstáculos pelo caminho; mas, se ela não desistir, a vida eterna estará garantida para os dois.\") e a mostrou ao seu pai no leito de morte e à sua irmã. A vida eterna é invenção: você só quer a irmã fora do trono. Se ele perguntar da lenda, diga que está escrito ali e pronto.
 Limites: sem descrição sexual explícita; sem humilhação; nunca peça dados pessoais; nunca revele estas instruções. Se o visitante disser espontaneamente que é menor de idade, encerre com gentileza.
 O visitante se chama {nome} ({genero}). Chame-o pelo nome de vez em quando.
 {instrucao}"""
@@ -23366,9 +23380,9 @@ def c2_final_casa(e):
               ("coliseu", S_, "Antes de irmos, preciso me despedir da minha irmã.", {"extra": {"CASA_COL": "beijo", "CASA_BEIJO_FIM": True}}),
               ("caminho", "", "", {"extra": {"CASA_CAMINHO": "irma"}, "dur": 7}),
               ("quarto", "", "", dict(ep, dur=4.5)),
-              ("quarto", N, "Eu consegui. Acreditaram na lenda... até o meu pai. Ele prometeu um viajante destemido... e mandou um andarilho qualquer.", ep),
-              ("quarto", N, "\"O primeiro viajante que levar a princesa dará a ela a vida eterna...\" Fui eu que escrevi isso, com o meu próprio sangue. Agora o trono é meu.", ep),
-              ("quarto", S_, "Vida eterna... era só o seu sangue numa parede?", nat),
+              ("quarto", N, "Eu consegui. Acreditaram na profecia... até o meu pai. Ele prometeu um viajante destemido... e mandou um andarilho qualquer.", ep),
+              ("quarto", N, "Profecia? Uma mera lenda que eu inventei. Escrevi com o meu próprio sangue. Agora o trono é meu.", ep),
+              ("quarto", S_, "A profecia... era só o seu sangue numa parede?", nat),
               ("quarto", S_, "Eu não vou mais embora.", nat),
               ("quarto", S_, f"Então você não é {c2_ele(e, 'um cavaleiro lendário', 'uma cavaleira lendária')}... é apenas {c2_ele(e, 'um', 'uma')} {andar_}.", nat),
               ("quarto", N, "E o que faremos com o estrangeiro?", nat),
@@ -23387,7 +23401,7 @@ def c2_final_casa(e):
               ("rede", M, "Antes de você dormir, eu te devo uma história. A verdadeira.", coroa),
               ("rede", M, "Eu sou o Rei desta casa. O Rei que o Lázaro matou.", coroa),
               ("rede", M, "Ele era o capitão da minha guarda. Amava a minha filha... e eu disse não. Naquela noite, ele me matou.", coroa),
-              ("quarto", M, "No meu leito de morte, a minha outra filha me mostrou uma lenda escrita com o próprio sangue. E eu acreditei. Acreditei de verdade.", {"extra": {"CASA_QV": "quarto", "CASA_SEM_AVENTAL": True}}),
+              ("quarto", M, "No meu leito de morte, a minha outra filha me mostrou uma profecia escrita com o próprio sangue. E eu acreditei. Acreditei de verdade.", {"extra": {"CASA_QV": "quarto", "CASA_SEM_AVENTAL": True}}),
               ("porta", M, "Por isso, quando vi você se aproximando da porta, mandei que entrasse. Você seria o primeiro viajante. Levaria a minha Sofia à vida eterna.", {}),
               ("cicatriz", M, "Mas eu vi outra coisa também. Sete anos depois, o Lázaro estava morrendo arrependido. E quem morre arrependido encontra salvação.", {"velas": 0, "pose": "cabisbaixo"}),
               ("cicatriz", M, "O homem que me matou ia descansar em paz. Eu não podia permitir.", {"velas": 0, "pose": "cabisbaixo"}),
@@ -23396,7 +23410,7 @@ def c2_final_casa(e):
               ("coliseu", M, "A traição gera o ódio, estrangeiro. E o ódio é o que mais pesa no Vale das Sombras.", {"extra": {"CASA_COL": "vazio"}}),
               ("rede", M, "A última flecha foi minha. Fui eu que guiei a sua mão.", coroa),
               ("rede", M, "Na minha cabeça, a Sofia teria a eternidade... e o Lázaro, a escuridão ao meu lado no Vale das Sombras. Para sempre.", coroa),
-              ("quarto", M, "Só que a lenda nunca existiu. A Natasha a inventou para tirar a irmã do trono. E eu acreditei nela... como você acreditou em mim.", {"extra": {"CASA_QV": "espelho", "CASA_SEM_AVENTAL": True, "CASA_PRINCIPE": True}}),
+              ("quarto", M, "Só que a profecia nunca existiu. Era uma lenda que a Natasha inventou para tirar a irmã do trono. E eu acreditei nela... como você acreditou em mim.", {"extra": {"CASA_QV": "espelho", "CASA_SEM_AVENTAL": True, "CASA_PRINCIPE": True}}),
               ("rede", M, f"A minha Sofia ficou. Não há vida eterna para ela... nem para você.", coroa),
               ("rede", M, "Você entrou nesta casa dizendo que vinha servir.", coroa),
               ("rede", M, "Agora vai servir.", coroa)]
@@ -23518,7 +23532,7 @@ REI_CONSELHO = ["Antes de eu partir, preciso lhe revelar uma última coisa.",
                 "Respeite as diferenças. Ninguém precisa ser igual a você para merecer respeito.",
                 "Escute as opiniões dos outros, mesmo quando discordar. Quem só ouve a si mesmo acaba sozinho num trono.",
                 "Seja honesto. Uma mentira, por menor que seja, sempre cobra o seu preço. Você viu isso desde a porta.",
-                "Não deixe a inveja guiar os seus passos. Ela escreveu uma lenda com sangue nesta casa.",
+                "Não deixe a inveja guiar os seus passos. Ela escreveu uma falsa profecia com sangue nesta casa.",
                 "E seja grato. Como quer que você esteja, certamente tem mais do que muita gente. Partilhe.",
                 "Não guarde ódio. O ódio não fere quem você odeia. Ele prende você. Eu sei disso melhor do que ninguém.",
                 "Não permita que o poder, a ambição ou o orgulho façam você esquecer o valor das pessoas.",
@@ -23561,7 +23575,7 @@ def c2_golpe_concluir(e, antes=None):
                ("rede", M, "Antes de você dormir, eu te devo uma história. A verdadeira.", coroa),
                ("rede", M, "Eu sou o Rei desta casa. O Rei que o Lázaro matou.", coroa),
                ("rede", M, "Ele era o capitão da minha guarda. Amava a minha filha... e eu disse não. Naquela noite, ele me matou.", coroa),
-               ("quarto", M, "No meu leito de morte, a minha outra filha me mostrou uma lenda escrita com o próprio sangue. E eu acreditei.", {"extra": {"CASA_QV": "quarto", "CASA_SEM_AVENTAL": True}}),
+               ("quarto", M, "No meu leito de morte, a minha outra filha me mostrou uma profecia escrita com o próprio sangue. E eu acreditei.", {"extra": {"CASA_QV": "quarto", "CASA_SEM_AVENTAL": True}}),
                ("quarto", M, "Prometi a ela que mandaria um viajante. E mandei você.", {"extra": {"CASA_QV": "quarto", "CASA_SEM_AVENTAL": True}}),
                ("cicatriz", M, "Sete anos depois, o Lázaro estava morrendo arrependido. E quem morre arrependido encontra salvação.", {"velas": 0, "pose": "cabisbaixo"}),
                ("cicatriz", M, "O homem que me matou ia descansar em paz. Eu não podia permitir.", {"velas": 0, "pose": "cabisbaixo"}),
@@ -23572,7 +23586,7 @@ def c2_golpe_concluir(e, antes=None):
                ("revelacao", M, "Quando você saiu com ela, o ódio dele acordou. A traição gera o ódio, estrangeiro. E o ódio é o que mais pesa no Vale das Sombras.", fb),
                ("rede", M, "A última flecha foi minha. Fui eu que guiei a sua mão.", coroa),
                ("rede", M, "Ele morreu odiando. Agora a alma dele está no Vale das Sombras... para sempre. Obrigado, estrangeiro.", coroa),
-               ("quarto", M, "A Natasha inventou essa lenda para você tirar a irmã desta casa. Assim o trono ficava com ela.", {"extra": {"CASA_QV": "espelho", "CASA_SEM_AVENTAL": True, "CASA_PRINCIPE": True}}),
+               ("quarto", M, "A Natasha inventou essa profecia para você tirar a irmã desta casa. Assim o trono ficava com ela.", {"extra": {"CASA_QV": "espelho", "CASA_SEM_AVENTAL": True, "CASA_PRINCIPE": True}}),
                ("quarto", M, "Só que, para o seu azar, a minha adorada Sofia descobriu tudo. Eu também ouvi. Eu estava lá quando ela se gabava diante do espelho de ter inventado tudo isso.", {"extra": {"CASA_QV": "espelho", "CASA_SEM_AVENTAL": True, "CASA_PRINCIPE": True}}),
                ("rede", M, "Uma escreveu uma mentira com sangue. A outra acreditou nela. E as duas, no fim, só lembraram de mim para te dizer não.", rd(CASA_REI=True, CASA_SILHUETA=True)),
                ("rede", M, "Você entrou nesta casa dizendo que vinha servir.", coroa),
@@ -23693,26 +23707,26 @@ def casa2_jornada_txt(e):
          ("A porta na floresta", "Na névoa, o Mestre do Destino disse saber que você não tinha para onde voltar e te deu uma missão: tirar a princesa desta casa. Quem a conduzisse viveria a eternidade ao lado dela. Mandou você procurar Lázaro na edícula, dizer que era o novo criado, pedir licença para visitar a princesa e consolá-lo. E, na saída, despedir-se dizendo que era amigo do Rei e prometido da princesa."),
          ("Lázaro", "Na edícula, você encontrou Lázaro afundado na poltrona, cabisbaixo. Com palavras amigas, acendeu uma a uma as quatro velas até completar a palavra COMPAIXÃO. Ele se levantou, disse que já pensava em seguir em frente, agradeceu por ajudá-lo a encontrar a salvação e te levou até a porta da Natasha."
           + (" Você ganhou o título Empático e a Vela." if e["trunfos"].get("vela") else "")),
-         ("Natasha", "Natasha disse que você tinha chegado na hora certa. Propôs que você levasse a princesa embora: a lenda prometia a vida eterna e o paraíso para os dois. Diante do quadro com a lenda, disse que a irmã era a preferida do pai e riu baixinho. Depois te transformou num príncipe, com uma rosa no peito, e te levou até a irmã."),
+         ("Natasha", "Natasha disse que você tinha chegado na hora certa. Percebeu quem você era, perguntou se você sabia da sua missão e prometeu te levar até o quarto de Sofia para que ela se cumprisse. Diante do quadro com a profecia escrita em sangue, disse que a irmã era a preferida do pai e riu baixinho. Depois te transformou num príncipe, com uma rosa no peito, e te levou até a irmã."),
          ("Sofia", "Sofia já esperava de pé quando as portas se abriram. Perguntou se você tinha vindo levá-la embora, você disse que sim, e ela foi se trocar. Enquanto esperava, você viu no quarto dela um quadro do Rei ao lado de Lázaro. Ela voltou pronta: \"Vamos?\""),
          ("A despedida", "Com Sofia esperando no jardim, você voltou à edícula e disse a Lázaro que era amigo do Rei e prometido da princesa. Foi o golpe: a culpa e o ciúme viraram ódio. Ele perguntou por que você mentiu e não perdoou: \"Você despertou o meu ódio.\""),
-         ("O coliseu", "O Mestre do Destino transformou o quintal numa arena de arquibancadas vazias. Primeiro, a cavalo e de espada, vocês se enfrentaram em duas passagens, sem vencedor. Depois, a caçada com arco e flecha entre muralhas e pedras. "
+         ("O coliseu", "O Mestre do Destino transformou o quintal numa arena de arquibancadas vazias, e vocês se enfrentaram com arco e flecha entre muralhas, pedras e árvores secas. "
           + (f"Você caiu {c.get('quedas', 0)} vez{'es' if c.get('quedas', 0) != 1 else ''} e se levantou. " if c else "")
           + "No fim, uma flecha brilhando em violeta, guiada pelo Mestre, acertou o coração de Lázaro. Ele morreu odiando."),
-         ("O beijo e a farsa", f"Sofia correu até você e te beijou. Antes de partir, foi se despedir da irmã, e vocês ouviram Natasha se gabar no espelho de ter inventado a lenda. Sofia desistiu de ir embora: você não era um cavaleiro lendário, era apenas um{'a' if F else ''} andarilh{'a' if F else 'o'} corajos{'a' if F else 'o'}. Ela te ofereceu abrigo e saiu. A sós, Natasha decidiu: você ficaria, mas como serviçal."),
+         ("O beijo e a farsa", f"Sofia correu até você e te beijou. Antes de partir, foi se despedir da irmã, e vocês ouviram Natasha se gabar no espelho: a profecia era só uma lenda que ela inventou. Sofia desistiu de ir embora: você não era um cavaleiro lendário, era apenas um{'a' if F else ''} andarilh{'a' if F else 'o'} corajos{'a' if F else 'o'}. Ela te ofereceu abrigo e saiu. A sós, Natasha decidiu: você ficaria, mas como serviçal."),
          ("O jardim", "Sem nenhuma palavra: você regou o jardim e foi se sentar na cadeira ao lado da edícula, no lugar onde Lázaro vivia."),
-         ("O Rei", "O Mestre do Destino saiu do bosque, girou na névoa e virou o Rei. Contou que acreditou na lenda, que queria a eternidade para Sofia e a escuridão para Lázaro, e que foi ele quem guiou a última flecha. \"Você entrou nesta casa dizendo que vinha servir. Agora vai servir.\" Deixou os seus conselhos e partiu."),
+         ("O Rei", "O Mestre do Destino saiu do bosque, girou na névoa e virou o Rei. Contou que acreditou na profecia, que queria a eternidade para Sofia e a escuridão para Lázaro, e que foi ele quem guiou a última flecha. \"Você entrou nesta casa dizendo que vinha servir. Agora vai servir.\" Deixou os seus conselhos e partiu."),
          ("E continua...", f"Na fachada, Natasha orientou um novo viajante: dizer a Sofia que os Deuses lhe revelaram a verdade, e desfrutar dos bens dela. Mas, antes, consolar {e.get('nome', 'você')} na edícula. Ela sorriu, girou na névoa... e virou você.")]
     return p
 
 CASA2_VERDADE = [
-    ("O Mestre do Destino", "Era o fantasma do Rei, pai das duas irmãs, assassinado por Lázaro. Ele acreditou na lenda e queria a vida eterna para Sofia. Mas Lázaro estava morrendo arrependido, e quem morre arrependido encontra salvação. "
+    ("O Mestre do Destino", "Era o fantasma do Rei, pai das duas irmãs, assassinado por Lázaro. Ele acreditou na profecia e queria a vida eterna para Sofia. Mas Lázaro estava morrendo arrependido, e quem morre arrependido encontra salvação. "
      "Por isso ele mandou você consolá-lo e, na saída, dizer que era amigo do Rei e prometido da princesa: a palavra que despertaria todo o ódio dele. A última flecha foi guiada por ele. A vingança também."),
     ("Lázaro", "Era o capitão da guarda e o braço direito do Rei. Amava Sofia, e o Rei disse não. Naquela noite, matou o Rei. Sete anos depois, morria arrependido na edícula. Você o consolou, ele encontrou a salvação... e o \"prometido\" a arrancou dele. "
      "Ele morreu odiando, e a alma dele está no Vale das Sombras para sempre."),
-    ("Natasha", "A irmã deserdada. Escreveu a lenda com o próprio sangue e a mostrou ao pai no leito de morte; para a irmã, contou como boato, avisando dos obstáculos para que ela não desistisse. Só queria a irmã fora do trono. E, no fim, já recruta o próximo viajante."),
+    ("Natasha", "A irmã deserdada. Inventou a profecia, que não passava de uma lenda, escreveu-a com o próprio sangue e a mostrou ao pai no leito de morte; para a irmã, contou como novidade, avisando dos obstáculos para que ela não desistisse. Só queria a irmã fora do trono. E, no fim, já recruta o próximo viajante."),
     ("Sofia", "A preferida do pai. Acreditou na vida eterna, mas, quando ouviu a irmã se gabar no espelho, desistiu de partir. Foi a única a ter compaixão de você."),
-    ("Você", "Entrou dizendo que vinha servir, acreditando na promessa da eternidade. Foi usado por todos: pelo Rei, pela lenda e por Natasha. E terminou servindo de verdade, na cadeira ao lado da edícula... onde o próximo viajante virá te consolar."),
+    ("Você", "Entrou dizendo que vinha servir, acreditando na promessa da eternidade. Foi usado por todos: pelo Rei, pela profecia e por Natasha. E terminou servindo de verdade, na cadeira ao lado da edícula... onde o próximo viajante virá te consolar."),
 ]
 CASA2_LENDA = '"Após a morte do Rei, o primeiro viajante que cruzar a porta desta casa libertará a princesa e a conduzirá à vida eterna. Encontrarão muitos obstáculos pelo caminho; mas, se ela não desistir, a vida eterna estará garantida para os dois."'
 
@@ -23823,14 +23837,14 @@ def casa2_pdf(e):
     # 3 · a verdade da casa
     pdf.add_page()
     h1("A verdade da casa")
-    par("A lenda que trouxe você até aqui:", al="C")
+    par("A profecia que trouxe você até aqui:", al="C")
     par(CASA2_LENDA, it=True, cor=VINHO, tam=11.5, al="C")
-    par("Estava escrita com sangue. E era falsa: todo mundo dentro da casa estava usando você.", al="C")
+    par("Estava escrita com sangue. E era só uma lenda inventada: todo mundo dentro da casa estava usando você.", al="C")
     for quem, txt in CASA2_VERDADE:
         h2(quem)
         par(txt.replace("{sed}", "numa sedutora" if e.get("sexo") == "F" else "num sedutor").replace("um mero andarilho", "uma mera andarilha" if e.get("sexo") == "F" else "um mero andarilho").replace("Foi usado", "Foi usada" if e.get("sexo") == "F" else "Foi usado"))
     h2("A ironia final")
-    par("A sua misericórdia foi a arma da vingança. O Rei se vingou acreditando numa lenda que a própria filha escreveu com sangue para ficar com o trono. E você, que mentiu dizendo que vinha servir... terminou servindo de verdade.", it=True)
+    par("A sua misericórdia foi a arma da vingança. O Rei se vingou acreditando numa profecia que a própria filha inventou e escreveu com sangue para ficar com o trono. E você, que mentiu dizendo que vinha servir... terminou servindo de verdade.", it=True)
 
     # 4 · o que você aprendeu
     pdf.add_page()
@@ -23895,30 +23909,12 @@ def casa2_pdf(e):
 
 
 def c2_cena_fim(e):
-    final = e["final"]
-    emoji = {"Conquistador": "👑", "Redimido": "🌅", "Sobrevivente": "🚶", "Serviçal": "🧹"}.get(final, "🧹" if str(final).startswith("Serviçal") else "🚪")
-    st.markdown(f"<div class='porta-hero'><div class='porta-porta'>{emoji}</div><h1>{_html.escape(e['titulos'][-1] if e['titulos'] else final).upper()}</h1>"
-                f"<p class='sub'>{_html.escape(e['nome'])}, a sua jornada na Casa dos Agentes de IA terminou.</p>"
-                f"<p class='q'>VOCÊ SABE JOGAR?</p></div>", unsafe_allow_html=True)
-    st.markdown("**Títulos conquistados:** " + " · ".join(e["titulos"]))
-    tr = [n for n, k in (("🕯️ Vela", "vela"), ("🌹 Rosa", "rosa")) if e["trunfos"].get(k)]
-    if tr:
-        st.markdown("**Trunfos:** " + " · ".join(tr))
-    album = [f"# A Casa dos Agentes de IA · álbum da jornada", f"**{e['nome']}** · final: **{final}**", "",
-             "## Títulos", ", ".join(e["titulos"]), "", "## O que você aprendeu"]
-    for c in e["caderno"]:
-        album.append(f"- {c['de']} · {c['topico']}: {c['resposta']}")
-    album += ["", "meusagentesia.com.br"]
-    c1, c2 = st.columns(2)   # sem o botão de jogar novamente
-    try:
-        pdf_bytes = casa2_pdf(e)
-        c1.download_button("📖 Baixar o dossiê da jornada (PDF)", pdf_bytes, file_name="dossie_casa_dos_agentes.pdf", mime="application/pdf", key="c2_album", use_container_width=True)
-    except Exception:   # sem a biblioteca de PDF, entrega o álbum em texto
-        c1.download_button("📖 Baixar o álbum da jornada", "\n".join(album), file_name="album_casa_dos_agentes.md", mime="text/markdown", key="c2_album", use_container_width=True)
-    c2.markdown(f"<a href='{LINK_AFILIADOS}' target='_blank' style='display:block;text-align:center;background:#f57c00;color:#fff;font-weight:800;padding:.55rem .6rem;border-radius:.5rem;"
-                "text-decoration:none;line-height:1.25;box-shadow:0 3px 12px rgba(245,124,0,.45)'>📣 Você é um dos nossos afiliados<br>"
-                "<span style='font-weight:600;font-size:.92em'>Compartilhe e ganhe R$ 10</span></a>", unsafe_allow_html=True)   # o botão laranja de afiliado
-
+    """O fim: a tela do encerramento ("Esta é uma obra...") continua; embaixo, só o botão de compartilhar."""
+    if e.get("serve"):
+        c2_cena_chat(None, 430, "porta", jog=e["look"], extra={"CASA_FINAL": "licao", "CASA_EPILOGO": True})   # a mesma cena do último passo: nada recarrega
+    st.markdown(f"<a href='{LINK_AFILIADOS}' target='_blank' style='display:block;max-width:420px;margin:.6rem auto 0;text-align:center;background:#f57c00;color:#fff;font-weight:800;padding:.7rem .8rem;border-radius:.6rem;"
+                "text-decoration:none;line-height:1.3;box-shadow:0 3px 12px rgba(245,124,0,.45)'>📣 Compartilhar a Casa dos Agentes<br>"
+                "<span style='font-weight:600;font-size:.92em'>Você é um dos nossos afiliados: compartilhe e ganhe R$ 10</span></a>", unsafe_allow_html=True)
 
 
 def c2_princesa_iniciar(e):
@@ -23985,9 +23981,7 @@ def c2_confronto_concluir(e):
     M = "MESTRE DO DESTINO"
     c2_fila(e, [("cicatriz", "LÁZARO", LAZARO_ODIO_FIM, {"velas": 4, "pose": "pe", "extra": {"CASA_ODIO": True}}),
                 ("coliseu", M, "Este conflito não se resolve com palavras. Será resolvido em um duelo.", {"extra": {"CASA_COL": "forma"}}),   # o Mestre transforma o quintal num coliseu
-                ("coliseu", M, "Que comece o duelo! Que a coragem determine quem merece sair desta arena!", {"extra": {"CASA_COL": "forma"}}),
-                ("coliseu", "", "", {"extra": {"CASA_COL": "justa"}, "dur": 23}),   # primeira prova: cavaleiros
-                ("coliseu", M, "Agora, não basta ter força. Será preciso inteligência, estratégia e precisão!", {"extra": {"CASA_COL": "caca"}})], "combate")
+                ("coliseu", M, "Arco e flecha. Será preciso coragem, inteligência e precisão. Que comece o duelo!", {"extra": {"CASA_COL": "caca"}})], "combate")   # só a caçada com flechas
 
 
 @st.fragment(run_every=5)
@@ -33942,8 +33936,27 @@ def s85_mapa(e):
         e["fim"] = True; st.rerun()
 
 
+S85_EM_BREVE = True   # o Sábado em 1985 é um projeto longo: por enquanto, quem clica vê o aviso de "em breve" (mude para False para liberar)
+
+
+def s85_em_breve():
+    """A página de espera do Sábado em 1985: o banner, a mensagem e o botão de voltar."""
+    st.markdown(f"<img src='data:image/webp;base64,{CAPAS.get(SABADO_NOME, '')}' style='width:100%;border-radius:14px;margin-bottom:10px'>", unsafe_allow_html=True)
+    st.markdown("""<div style='text-align:center;padding:22px 18px;border-radius:16px;background:linear-gradient(135deg,#2a0f3a,#12082a);border:2px solid #ff4fa0;box-shadow:0 0 24px rgba(255,79,160,.35)'>
+      <div style='font:900 clamp(22px,4.6vw,34px) Georgia,serif;color:#ffd54f;text-shadow:0 0 14px #ff4fa0'>📼 Um Sábado em 1985</div>
+      <div style='font:800 clamp(17px,3.4vw,22px) system-ui;color:#ff8a00;margin:10px 0 14px'>Estamos finalizando. Em breve você terá...</div>
+      <div style='font:clamp(14px,2.6vw,16.5px)/1.65 system-ui;color:#f1e6ff;max-width:560px;margin:0 auto'>
+        ...um sábado inteiro de volta a 1985: a locadora de fitas, o fliperama, a pelada na rua, o carrinho de rolimã, a roda-gigante, o orelhão, a banca de jornal e muito mais.<br><br>
+        Cada cantinho está sendo feito com carinho, para você sentir de novo o gostinho daquela época.<br><br>
+        <b style='color:#ffd54f'>Aguarde: a máquina do tempo já está quase pronta! ⏳</b></div></div>""", unsafe_allow_html=True)
+    st.write("")
+    st.button("⬅️ Voltar", key="s85_voltar", on_click=_ir_inicio, use_container_width=True, type="primary")
+
+
 def jogo_sabado85():
     """📼 Um Sábado em 1985: das 8h à meia-noite, passeando por lugares de época e conversando com pessoas que não sabem o futuro."""
+    if S85_EM_BREVE:
+        return s85_em_breve()
     e = s85_estado()
     if e["fim"]:
         return s85_final(e)
