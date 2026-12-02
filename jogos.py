@@ -20253,23 +20253,39 @@ CENAS.vela = function(){ cena.background = new T.Color('#030202'); cena.fog = ne
 // ---------- 🎭 O FINAL: na fachada, Natasha (no lugar do Mestre) orienta o próximo viajante; depois gira na névoa e vira o boneco do jogador, que dá a lição olhando para a câmera
 // abertura: tela preta com o título e o autor; o título some e a tela clareia devagar mostrando as duas irmãs já sentadas (os modelos carregam no escuro)
 function introCasa(){ if (window._introFeito) return; window._introFeito = 1;
-  const d = document.createElement('div'); d.id = 'intro_casa'; d.innerHTML = "<div id='in_tit'>A CASA DOS AGENTES DE IA</div><div id='in_aut'>Autor: Orlando Rousseau</div>";
+  const d = document.createElement('div'); d.id = 'intro_casa'; d.innerHTML = "<div id='in_tit'>A CASA DOS AGENTES DE IA</div><div id='in_aut'>Autor: Orlando Rousseau</div><div id='in_ded'>Dedico esta obra à brevidade da vida<br>e à infinita e incomensurável grandeza da alma.</div>";
   const css = document.createElement('style');
   css.textContent = "#intro_casa{position:absolute;inset:0;z-index:60;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity 4.5s ease-in-out;pointer-events:none;padding:0 6%;box-sizing:border-box}" +
     "#in_tit{font:400 clamp(22px,5.4vw,46px) Georgia,serif;letter-spacing:.22em;margin-right:-.22em;color:#f1e3bf;text-align:center;opacity:0;transform:scale(.96);transition:opacity 2.4s ease,transform 5s ease;text-shadow:0 0 26px rgba(232,200,110,.35)}" +
-    "#in_aut{margin-top:1.1em;font:italic clamp(13px,2.4vw,19px) Georgia,serif;letter-spacing:.12em;color:#cfc5b0;opacity:0;transition:opacity 2s ease}";
+    "#in_aut{margin-top:1.1em;font:italic clamp(13px,2.4vw,19px) Georgia,serif;letter-spacing:.12em;color:#cfc5b0;opacity:0;transition:opacity 2s ease}" +
+    "#in_ded{position:absolute;left:8%;right:8%;top:50%;transform:translateY(-50%);font:italic clamp(15px,3vw,24px)/1.7 Georgia,serif;letter-spacing:.04em;color:#e8dcc0;text-align:center;opacity:0;transition:opacity 2.4s ease;text-shadow:0 0 18px rgba(232,200,110,.25)}";
   document.head.appendChild(css); document.body.appendChild(d); const fala = document.getElementById('fala'); if (fala) fala.style.visibility = 'hidden';
-  const tit = d.querySelector('#in_tit'), aut = d.querySelector('#in_aut'), t0 = performance.now();
+  const tit = d.querySelector('#in_tit'), aut = d.querySelector('#in_aut'), ded = d.querySelector('#in_ded'), t0 = performance.now();
   setTimeout(() => { tit.style.opacity = 1; tit.style.transform = 'scale(1)'; }, 600); setTimeout(() => aut.style.opacity = 1, 1700);
   setTimeout(() => { tit.style.transition = aut.style.transition = 'opacity 1.3s ease'; tit.style.opacity = aut.style.opacity = 0; }, 5000);
+  setTimeout(() => ded.style.opacity = 1, 6700); setTimeout(() => { ded.style.transition = 'opacity 1.6s ease'; ded.style.opacity = 0; }, 12300);   // a dedicatória, sozinha na tela preta
   // só clareia quando os bonecos já estiverem prontos (ou, no máximo, aos 7,5 s), para ninguém aparecer do nada
-  const clarear = () => { const pronto = !(window.MOD_PEND > 0), dt = performance.now() - t0; if (dt < 6300 || (!pronto && dt < 7500)) return setTimeout(clarear, 150);
+  const clarear = () => { const pronto = !(window.MOD_PEND > 0), dt = performance.now() - t0; if (dt < 14000 || (!pronto && dt < 15200)) return setTimeout(clarear, 150);
     d.style.opacity = 0; setTimeout(() => { d.remove(); if (fala) fala.style.visibility = ''; }, 4700); };
-  setTimeout(clarear, 6300); }
+  setTimeout(clarear, 14000); }
 function camDois(t){ cam.position.set(.05 + .12*Math.sin(t*.06), 1.55 + .03*Math.sin(t*.09), .95 - .1*Math.sin(t*.045)); cam.lookAt(2.3, 1.2 + .02*Math.sin(t*.11), -1.15); }
+function risadaNat(n){   // 🤭 a risada da Natasha: sílabas "ha" com pitch caindo, formantes de vogal e o ar entre elas (1 = presa, 2 = escapando, 3 = gargalhada)
+  try { const A = window._acR = window._acR || new (window.AudioContext || window.webkitAudioContext)(); if (A.resume) A.resume();
+    const sil = n === 1 ? 6 : n === 2 ? 9 : 15, base = n === 1 ? 300 : n === 2 ? 350 : 420, vol = n === 1 ? .16 : n === 2 ? .26 : .42, out = A.createGain(); out.gain.value = vol; out.connect(A.destination);
+    const fs_ = (n === 1 ? [[380, 3], [950, 4]] : [[820, 4], [1220, 5], [2700, 6]]).map(([f, q]) => { const b = A.createBiquadFilter(); b.type = 'bandpass'; b.frequency.value = f; b.Q.value = q; b.connect(out); return b; });
+    const nb = A.createBuffer(1, Math.floor(A.sampleRate*.25), A.sampleRate), d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random()*2 - 1;
+    let t = A.currentTime + .03;
+    for (let k = 0; k < sil; k++) { const fim = k/sil, f = base*(1 - fim*.3)*(1 + (Math.random() - .5)*.08), dur = (n === 1 ? .09 : .12) + (n === 3 && k > sil - 4 ? .08 : 0), amp = n === 3 ? (k < 3 ? .6 + k*.2 : 1 - fim*.45) : 1 - fim*.5;
+      const s_ = A.createBufferSource(); s_.buffer = nb; const gs = A.createGain(); gs.gain.setValueAtTime(0, t - .03); gs.gain.linearRampToValueAtTime(.5*amp, t - .005); gs.gain.exponentialRampToValueAtTime(.01, t + dur*.6); s_.connect(gs); fs_.forEach(b => gs.connect(b)); s_.start(t - .03); s_.stop(t + dur);   // o "h" do ha
+      const o = A.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f*1.1, t); o.frequency.exponentialRampToValueAtTime(f*.86, t + dur);
+      const g = A.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(amp, t + .018); g.gain.exponentialRampToValueAtTime(.01, t + dur); o.connect(g); fs_.forEach(b => g.connect(b)); o.start(t); o.stop(t + dur + .02);
+      t += dur + (n === 1 ? .16 : .07) + Math.random()*.04 + (n === 3 && k === 7 ? .28 : 0); }
+    if (n === 3) { const s_ = A.createBufferSource(); s_.buffer = nb; s_.loop = true; const gs = A.createGain(), hp = A.createBiquadFilter(); hp.type = 'bandpass'; hp.Q.value = 2; hp.frequency.setValueAtTime(900, t + .1); hp.frequency.linearRampToValueAtTime(2200, t + .7);   // o fôlego puxado no fim da gargalhada
+      gs.gain.setValueAtTime(0, t + .1); gs.gain.linearRampToValueAtTime(.35, t + .5); gs.gain.linearRampToValueAtTime(0, t + .8); s_.connect(hp); hp.connect(gs); gs.connect(out); s_.start(t + .1); s_.stop(t + .85); }
+  } catch (e) {} }
 function natIronica(nat, MF){   // Natasha irônica: queixo erguido, cabeça de lado, meio-sorriso; as mãos acompanham o que ela diz
   const u = nat.userData, v = VIVOS.find(x => x.g === nat), cx0 = v ? v.cx : 0; if (!u.bD || !u.bE) return; if (MF === 'fala' && v) v.gest = false;
-  const b0 = {o: 0, z: -.08, c: -.3}, cur = {o: u.bD.o.rotation.x, z: u.bD.o.rotation.z, c: u.bD.c.rotation.x}, e0 = {o: u.bE.o.rotation.x, z: u.bE.o.rotation.z, c: u.bE.c.rotation.x}; let incl = 0, tU = null;
+  const b0 = {o: 0, z: -.08, c: -.3}, cur = {o: u.bD.o.rotation.x, z: u.bD.o.rotation.z, c: u.bD.c.rotation.x}, e0 = {o: u.bE.o.rotation.x, z: u.bE.o.rotation.z, c: u.bE.c.rotation.x}; let incl = 0, tU = null, ultRl = -1, somRl = false;
   // 🧙 o cajado de bruxa: madeira escura e retorcida, com uma esfera roxa acesa na ponta; ela o segura com a mão esquerda, apoiado no chão
   const baston = new T.Group(); add(baston); const mad = new T.MeshStandardMaterial({color: lin('#2a1a10'), roughness: .85, transparent: true});
   { const h = new T.Mesh(new T.CylinderGeometry(.018, .028, 1.56, 8), mad); h.position.y = .78; h.castShadow = true; baston.add(h);
@@ -20287,8 +20303,9 @@ function natIronica(nat, MF){   // Natasha irônica: queixo erguido, cabeça de 
     fios.children.forEach((f, i) => f.rotation.set(.04*Math.sin(t*2 + i), 0, .04*Math.cos(t*1.7 + i))); });
   nat.userData.cajado = baston; const gripE = {o: -.28, z: -.2, c: -.7};   /* o braço esquerdo afastado do corpo, segurando o cajado ao lado dela */   // o braço esquerdo dobrado, segurando o cajado
   EXTRAS.push(t => { const Mn = MOD_ATIVOS.find(m => m.g === nat);   // o canto da boca sobe de um lado só
-    { const txF = FALA.txt || '', acabou = FALA.quem === 'Sedutora' && txF.includes('salvação...') && t > FALA.ate - .4;   /* "...a alma dele também tem salvação": ela termina e abre o sorriso sarcástico */
+    { const txF = FALA.txt || '', acabou = FALA.quem === 'Sedutora' && txF.includes('salvação!') && t > FALA.ate - .4;   /* "...tem... salvação!": ela termina explodindo de rir */
       const alvoS = MF === 'vira' ? 1.35 : acabou ? 1.35 : .85; nat.userData.sorr = (nat.userData.sorr == null ? .85 : nat.userData.sorr) + (alvoS - (nat.userData.sorr == null ? .85 : nat.userData.sorr))*.08; if (Mn) Mn.ironia = nat.userData.sorr;
+      if (MF === 'vira') { const k = Math.max(0, 1 - t/3.4); if (k && u.tor) u.tor.rotation.x = -.12*k + .05*k*Math.sin(t*24); if (k && u.cab) u.cab.rotation.x += -.34*k; if (Mn) Mn.boquiaberto = k*(.4 + .28*Math.abs(Math.sin(t*12))); }   /* ainda rindo, a cabeça para trás */
       if ((acabou || (MF === 'vira' && t < 1.6)) && u.cab) { u.cab.rotation.z = .18 + .02*Math.sin(t*2); const v0 = VIVOS.find(x => x.g === nat); if (v0) v0.cx = -.12; } }   /* cabeça de lado e queixo erguido: o deboche */
     baston.visible = nat.visible; if (nat.visible) { if (MF !== 'fala') { u.bE.o.rotation.x = gripE.o; u.bE.o.rotation.z = gripE.z; u.bE.c.rotation.x = gripE.c; }
       let m = maoW(nat, 'E'); const Mh = MOD_ATIVOS.find(q => q.g === nat);   // a palma da mão do modelo 3D (entre o pulso e os dedos), a mais perto da mão-guia: o cajado passa por dentro dela
@@ -20310,6 +20327,8 @@ function natIronica(nat, MF){   // Natasha irônica: queixo erguido, cabeça de 
     else if (tipo === 'raiva') a = {o: -.95, z: .15, c: -1.85 + .18*Math.sin(t*15)};   // o punho cerrado tremendo: "a filha que ele tanto odiava!"
     else if (tipo === 'desdem') a = {o: -.45 - .12*Math.max(0, Math.sin(t*1.1)), z: .4 + .08*Math.sin(t*2.1), c: -1.35 - .3*Math.max(0, Math.sin(t*2.2))};   // a mão girando no ar, com desdém
     else a = b0;
+    const rl = FALA.quem === 'Sedutora' && tx ? (tx.includes('(risos)') ? (tx.includes('alma') ? 2 : 1) : tx.includes('salvação!') ? 3 : 0) : 0, depois = t > FALA.ate - .15, boom = rl === 3 && depois;   // 🤭 a crise de riso
+    if (rl === 1 || rl === 2) a = {o: -.9, z: -1.05, c: -1.65}; else if (boom) a = {o: -1.25 + .06*Math.sin(t*9), z: .6, c: -.55};   // a mão tapando a boca; na explosão, o braço jogado para o alto
     for (const k of ['o', 'z', 'c']) { cur[k] += (a[k] - cur[k])*ks; e0[k] += (gripE[k] - e0[k])*ks; }   /* o braço esquerdo segura o cajado */
     u.bD.o.rotation.x = cur.o; u.bD.o.rotation.z = cur.z; u.bD.c.rotation.x = cur.c; u.bE.o.rotation.x = e0.o; u.bE.o.rotation.z = e0.z; u.bE.c.rotation.x = e0.c;
     const alvoI = tipo === 'coracao' ? -.16 : tipo === 'pena' ? .2 : .11; incl += (alvoI - incl)*ks; if (u.cab) u.cab.rotation.z = incl + .02*Math.sin(t*.7);
@@ -20318,7 +20337,13 @@ function natIronica(nat, MF){   // Natasha irônica: queixo erguido, cabeça de 
     // 🌀 enlouquecida: olhos arregalados, trancos de cabeça e risinhos que sacodem os ombros
     if (Mn) Mn.arregala = (tipo === 'coracao' ? .15 : .55) + .1*Math.sin(t*1.7);
     { const fase = (t*.43) % 1, tr = fase < .08 ? Math.sin(fase/.08*Math.PI) : 0; if (u.cab) { u.cab.rotation.y += .22*tr*(Math.floor(t*.43) % 2 ? 1 : -1); u.cab.rotation.x += .08*tr; } }
-    if (fala && (tx.includes('hihi') || tipo === 'raiva') && u.tor) u.tor.rotation.x = .03*Math.sin(t*22)*(tipo === 'raiva' ? .6 : 1); }); }
+    if (fala && (tx.includes('hihi') || tipo === 'raiva') && u.tor) u.tor.rotation.x = .03*Math.sin(t*22)*(tipo === 'raiva' ? .6 : 1);
+    if (rl !== ultRl) { ultRl = rl; somRl = false; } if (rl && !somRl && (rl === 3 ? boom : depois)) { somRl = true; risadaNat(rl); }
+    const rr = rl === 1 ? (depois ? 1 : .3) : rl === 2 ? (depois ? 1 : .55) : boom ? 1 : rl === 3 ? .35 : 0;   // quanto o riso sacode o corpo
+    if (rr && u.tor) u.tor.rotation.x = (rl === 2 ? .22 : boom ? -.12 : .05) + (rl === 1 ? .028 : .05)*rr*Math.sin(t*(rl === 1 ? 19 : 24));   // 1: os ombros tremendo · 2: curvada, apoiada no cajado · 3: o corpo para trás
+    if (rr && u.cab) { u.cab.rotation.x += rl === 2 ? .2 : boom ? -.38 : .1; u.cab.rotation.z += .04*rr*Math.sin(t*11); }
+    if (Mn) { Mn.boquiaberto = boom ? .45 + .28*Math.abs(Math.sin(t*12)) : rl === 2 && depois ? .1 + .1*Math.abs(Math.sin(t*10)) : 0; if (rr) Mn.arregala = 0; }
+    if (boom) { const k = Math.max(0, 1 - (t - FALA.ate)/1.2); baston.userData.lo.intensity = 1 + 3*k; baston.userData.orbe.scale.setScalar(1 + .7*k); } }); }
 function finalNatasha(){ const MF = window.CASA_FINAL, cl = x => Math.max(0, Math.min(1, x)), sv = x => x*x*(3 - 2*x), P0 = [0, 2.2];
   const nat = MF === 'licao' ? null : pessoa(SED, P0[0], P0[1], 0, 'cintura'); if (nat && MF !== 'fala') charme(nat); if (nat) natIronica(nat, MF);
   const eu = MF === 'vira' || MF === 'licao' ? pessoa(JOG, P0[0], P0[1], 0, 'pe', .5, {}) : null;
@@ -22247,7 +22272,7 @@ def casa2_iniciar():
 
 # ---------- PRÓLOGO: Natasha prepara a irmã para o "viajante destemido" (só no fim se entende o "farei de tudo")
 _PRO, _ABR = {"extra": {"CASA_QV": "prologo", "CASA_INTRO": True}}, {"extra": {"CASA_QV": "prologo", "CASA_ABRACO": True}, "dur": 5.5}   # CASA_INTRO: a abertura com título (as falas usam as mesmas variáveis, então a cena não recarrega)
-PROLOGO = [("quarto", "", "", dict(_PRO, dur=12.5)),   # tela preta com o título e o autor; depois clareia devagar e mostra as duas sentadas
+PROLOGO = [("quarto", "", "", dict(_PRO, dur=20.2)),   # tela preta com o título, o autor e a dedicatória; depois clareia devagar e mostra as duas sentadas
            ("quarto", "NATASHA", "Oi, Sofia. Você gostou do café que eu preparei?", _PRO),
            ("quarto", "NATASHA", "O Lázaro já não tem forças nem para isso.", _PRO),
            ("quarto", "NATASHA", "Já pedi um novo criado para nos ajudar.", _PRO),
@@ -23819,8 +23844,12 @@ def c2_final_casa(e):
                ("porta", N, "Sabe o que é? O meu papaizinho... não conseguiu tirá-la daqui. E agora sobrou para essa desgraçada a missão. Para mim! A filha que ele tanto odiava!", fin("fala")),
                ("porta", N, f"Mas, antes, vá até a edícula e fale com {c2_ele(e, 'o', 'a')} {e['nome']}. {c2_ele(e, 'Ele', 'Ela')} vai conduzir você.", fin("fala")),
                ("porta", N, f"E não se esqueça de {c2_ele(e, 'consolá-lo', 'consolá-la')}... {c2_ele(e, 'Ele', 'Ela')} cometeu um crime horrível e está morrendo de arrependimento.", fin("fala")),
-               ("porta", N, f"Não deixe que {c2_ele(e, 'ele', 'ela')} morra com essa tristeza. Diga a {c2_ele(e, 'ele', 'ela')} que a alma {c2_ele(e, 'dele', 'dela')} tem salvação...", fin("fala")),
-               ("porta", "", "", dict(fin("vira"), dur=10))]   # o sorriso; ela gira na névoa e vira o boneco do jogador
+               ("porta", N, f"Não deixe que {c2_ele(e, 'ele', 'ela')} morra com essa tristeza.", fin("fala")),
+               # 🤭 a crise de riso: ela não consegue dizer "salvação" com a cara séria (o riso é do corpo e do som; o texto só mostra "(risos)")
+               ("porta", N, f"Diga a {c2_ele(e, 'ele', 'ela')}... (risos)", dict(fin("fala"), dur=5.2)),
+               ("porta", N, f"Diga a {c2_ele(e, 'ele', 'ela')} que a alma... (risos)", dict(fin("fala"), dur=5.6)),
+               ("porta", N, f"Diga a {c2_ele(e, 'ele', 'ela')} que a alma {c2_ele(e, 'dele', 'dela')}... tem... salvação!", dict(fin("fala"), dur=4.6)),
+               ("porta", "", "", dict(fin("vira"), dur=10))]   # ela explode na gargalhada, gira na névoa e vira o boneco do jogador
     passos += [("porta", V, t, fin("licao")) for t in LICAO_FINAL]
     passos += [("porta", "", "", dict(fin("licao", CASA_EPILOGO=True), dur=C2_EPILOGO_SEG))]   # tela preta: FIM... E CONTINUA
     e["resultado"] = "Serviçal"
