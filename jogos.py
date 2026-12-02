@@ -21651,7 +21651,9 @@ if (MODO === 'abertura') { btPausa.style.display = 'block'; entrar('porta'); } e
             tl = 0; window.CENA_ESPERA = false; snap.style.transition = 'opacity 1.1s ease'; snap.style.opacity = 0; }; setTimeout(revela, 150); }   // a cena nova aparece por baixo da antiga, sem tela preta
         if (window.CASA_EPILOGO && window.iniciaEpilogo) window.iniciaEpilogo();
         const pw = document.getElementById('palavra'); if (pw) pw.textContent = window.CASA_PALAVRA || ''; }
-      const k = p.q + '|' + p.t; if (k !== ult) { ult = k; p.t ? legenda(p.q, p.t, 1) : legenda(); } }, 200); }
+      const k = p.q + '|' + p.t; if (k !== ult) { ult = k; p.t ? legenda(p.q, p.t, 1) : legenda(); } }, 200);
+    setInterval(() => { try {   // enquanto o personagem fala (e a fala ainda está sendo escrita), o convite "DIGITE" fica quieto; quando ele termina, volta a piscar
+      const falando = (FALA.quem && tl < FALA.ate) || (_digTxt && txtEl.textContent.length < _digTxt.length); window.parent.document.body.classList.toggle('c2-falando', !!falando); } catch (e) {} }, 200); }
   if (window.CASA_SEQ) { const SEQ = window.CASA_SEQ, t0s = performance.now(); let at = -1;   // falas seguidas na mesma cena: só a legenda muda, a cena não recarrega
     setInterval(() => { const u = (performance.now() - t0s)/1000; let i = 0; while (i + 1 < SEQ.length && u >= SEQ[i + 1].t) i++;
       if (i !== at) { at = i; const s = SEQ[i]; s.texto ? legenda(s.quem, s.texto, 1) : legenda(); } }, 150); } if (window.CASA_PALAVRA) document.getElementById('palavra').textContent = window.CASA_PALAVRA;
@@ -22651,7 +22653,10 @@ def c2_tempo(e, nota):
 
 
 C2_DIGITE_CSS = """<style>.st-key-c2_entrada{margin-top:-1rem}
-.st-key-c2_entrada [data-testid="stChatInput"]{border:2px solid #ff8a00!important;border-radius:16px!important;background:rgba(255,138,0,.07)!important;animation:c2pulso 1.8s ease-out infinite}
+.st-key-c2_entrada [data-testid="stChatInput"]{border:2px solid #ff8a00!important;border-radius:16px!important;background:rgba(255,138,0,.07)!important;transition:border-color .4s}
+body:not(.c2-falando) .st-key-c2_entrada [data-testid="stChatInput"]{animation:c2pulso 1.8s ease-out infinite}
+body.c2-falando .st-key-c2_entrada [data-testid="stChatInput"]{border-color:rgba(255,138,0,.35)!important}
+.c2-digite{transition:opacity .4s}body.c2-falando .c2-digite{opacity:.25}body.c2-falando .c2-digite span{animation:none;opacity:0}
 .st-key-c2_entrada [data-testid="stChatInput"]:focus-within{animation:none;box-shadow:0 0 14px rgba(255,138,0,.75)}
 .st-key-c2_entrada textarea{font-size:1.05rem!important}
 .st-key-c2_entrada textarea::placeholder{color:#ffb866!important;opacity:.9}
@@ -39249,6 +39254,9 @@ st.sidebar.button("🚪 Sair", on_click=sair)
 
 if not escolhido:
     tela_inicio()
+    st.stop()
+if escolhido == SABADO_NOME and S85_EM_BREVE:   # o Sábado em 1985 ainda não abriu: só a página de "em breve", com o botão de voltar
+    s85_em_breve()
     st.stop()
 # durante a jornada da Casa, a tela fica só com o jogo e o chat: nada de distração
 CASA_IMERSIVA = (escolhido == CASA_NOME and S.get("casa2_tela") == "jogo" and not (S.get("casa2") or {}).get("final"))
