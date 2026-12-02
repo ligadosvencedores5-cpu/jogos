@@ -19523,12 +19523,12 @@ function visema(){ if (window.VIS_FIXO) return window.VIS_FIXO; if (!FALA.txt) r
 function boca(M){ const B = M.B, H = B.Bip01_Head; if (!H) return; const nomes = ['Bip01_LMouthCorner', 'Bip01_RMouthCorner', 'Bip01_MUpperLip', 'Bip01_MBottomLip'];
   if (!M.lab) { M.lab = {}; for (const n of nomes) if (B[n]) M.lab[n] = B[n].position.clone(); }
   for (const n in M.lab) B[n].position.copy(M.lab[n]);
-  if (Math.abs(M.vL) < .01 && M.vA < .01) return;
+  if (Math.abs(M.vL) < .01 && M.vA < .01 && !M.ironia) return;   /* calada, o sorriso irônico continua no rosto */
   H.updateMatrixWorld(true); const hp = H.getWorldPosition(new T.Vector3()), q = M.g.getWorldQuaternion(new T.Quaternion()), lat = new T.Vector3(1, 0, 0).applyQuaternion(q), fr = new T.Vector3(0, 0, 1).applyQuaternion(q), up = new T.Vector3(0, 1, 0);
   const mexe = (b, off) => { b.updateMatrixWorld(true); const w = b.getWorldPosition(new T.Vector3()), par = b.parent, a = par.worldToLocal(w.clone()), z = par.worldToLocal(w.clone().add(off)); b.position.add(z.sub(a)); };
   const W = .009*(window.BOCA_K || 1);
   for (const n of ['Bip01_LMouthCorner', 'Bip01_RMouthCorner']) if (B[n]) { const lado = Math.sign(B[n].getWorldPosition(new T.Vector3()).sub(hp).dot(lat)) || 1;
-    mexe(B[n], lat.clone().multiplyScalar(lado*W*(M.vL > 0 ? M.vL : M.vL*1.1)).add(fr.clone().multiplyScalar(W*.5*Math.max(0, -M.vL))).add(up.clone().multiplyScalar(-W*.25*M.vA)).add(M.ironia ? up.clone().multiplyScalar(W*M.ironia*(lado > 0 ? .9 : .2)).add(lat.clone().multiplyScalar(lado*W*.35*M.ironia)) : new T.Vector3())); }
+    mexe(B[n], lat.clone().multiplyScalar(lado*W*(M.vL > 0 ? M.vL : M.vL*1.1)).add(fr.clone().multiplyScalar(W*.5*Math.max(0, -M.vL))).add(up.clone().multiplyScalar(-W*.25*M.vA)).add(M.ironia ? up.clone().multiplyScalar(W*M.ironia*(lado > 0 ? 1.5 : .35)).add(lat.clone().multiplyScalar(lado*W*.55*M.ironia)) : new T.Vector3())); }
   if (B.Bip01_MUpperLip) mexe(B.Bip01_MUpperLip, up.clone().multiplyScalar(W*.45*M.vA).add(fr.clone().multiplyScalar(W*.6*Math.max(0, -M.vL))));
   if (B.Bip01_MBottomLip) mexe(B.Bip01_MBottomLip, up.clone().multiplyScalar(-W*.4*M.vA).add(fr.clone().multiplyScalar(W*.6*Math.max(0, -M.vL)))); }
 function cloneSkinned(src){ const mapa = new Map(), c = src.clone(true); const os = [], cs = []; src.traverse(o => os.push(o)); c.traverse(o => cs.push(o)); os.forEach((o, i) => mapa.set(o, cs[i]));
@@ -20048,7 +20048,7 @@ function lareira(x, z, ry = 0){ const g = new T.Group(); g.position.set(x, 0, z)
 function figurinoMalha(geo, cor, o = {}){ const m = new T.Mesh(geo, new T.MeshStandardMaterial(Object.assign({color: lin(cor), roughness: .55, side: T.DoubleSide}, o))); m.castShadow = true; add(m); return m; }
 function figurinoMontar(M, L){ if (L.nome === 'Princesa' && window.CASA_QV === 'sofia_pronta') { M.capa = figurinoMalha(new T.CylinderGeometry(.2, .5, 1.3, 20, 1, true, Math.PI*.55, Math.PI*.9), '#26344f', {roughness: .7}); M.gola = figurinoMalha(new T.TorusGeometry(.14, .025, 8, 20), '#c9a24a', {metalness: .8, roughness: .3}); M.gola.visible = false; }
   const princ = (L === JOG || L === SERV || (L.nome || '').startsWith('Voce')) && (JOG.principe || window.CASA_PRINCIPE), avental = (L === JOG || L === SERV || (L.nome || '').startsWith('Voce')) && JOG.avental && !window.CASA_SEM_AVENTAL, rei = L.nome === 'Rei';
-  if (princ || rei) { M.capa = figurinoMalha(new T.CylinderGeometry(.2, .46, 1.25, 20, 1, true, Math.PI*.55, Math.PI*.9), rei ? '#6a0a14' : '#8a1020', {roughness: .6});
+  if ((princ && window.CASA_CENA !== 'combate') || rei) { M.capa = figurinoMalha(new T.CylinderGeometry(.2, .46, 1.25, 20, 1, true, Math.PI*.55, Math.PI*.9), rei ? '#6a0a14' : '#8a1020', {roughness: .6});
     M.gola = figurinoMalha(new T.TorusGeometry(.15, .028, 8, 20), rei ? '#f2efe8' : '#c99a3a', rei ? {roughness: .95} : {metalness: .8, roughness: .3}); if (!rei) { M.gola.visible = false; M.gola.userData.sempreOculto = true; } }
   if (princ) { M.casaco = figurinoMalha(new T.CylinderGeometry(.205, .245, .9, 20, 1, true), '#1d3a7a', {roughness: .5}); M.cinto = figurinoMalha(new T.TorusGeometry(.2, .02, 6, 20), '#c99a3a', {metalness: .85, roughness: .3});
     M.dragonas = [0, 1].map(() => { const d = figurinoMalha(new T.SphereGeometry(.04, 10, 6), '#c99a3a', {metalness: .85, roughness: .3}); d.geometry.scale(1.3, .45, 1.1); return d; }); M.botasP = [0, 1].map(() => figurinoMalha(new T.CylinderGeometry(.085, .075, 1, 14), '#141414', {roughness: .35}));
@@ -20145,28 +20145,63 @@ function camDois(t){ cam.position.set(.05 + .12*Math.sin(t*.06), 1.55 + .03*Math
 function natIronica(nat, MF){   // Natasha irônica: queixo erguido, cabeça de lado, meio-sorriso; as mãos acompanham o que ela diz
   const u = nat.userData, v = VIVOS.find(x => x.g === nat), cx0 = v ? v.cx : 0; if (!u.bD || !u.bE) return; if (MF === 'fala' && v) v.gest = false;
   const b0 = {o: 0, z: -.08, c: -.3}, cur = {o: u.bD.o.rotation.x, z: u.bD.o.rotation.z, c: u.bD.c.rotation.x}, e0 = {o: u.bE.o.rotation.x, z: u.bE.o.rotation.z, c: u.bE.c.rotation.x}; let incl = 0, tU = null;
-  EXTRAS.push(t => { const Mn = MOD_ATIVOS.find(m => m.g === nat); if (Mn) Mn.ironia = .85;   // o canto da boca sobe de um lado só
+  // 🧙 o cajado de bruxa: madeira escura e retorcida, com uma esfera roxa acesa na ponta; ela o segura com a mão esquerda, apoiado no chão
+  const baston = new T.Group(); add(baston); const mad = new T.MeshStandardMaterial({color: lin('#2a1a10'), roughness: .85, transparent: true});
+  { const h = new T.Mesh(new T.CylinderGeometry(.018, .028, 1.56, 8), mad); h.position.y = .78; h.castShadow = true; baston.add(h);
+    for (let k = 0; k < 3; k++) { const n = new T.Mesh(new T.SphereGeometry(.03, 8, 6), mad); n.position.set(0, .4 + k*.38, 0); n.scale.set(1, .6, 1); baston.add(n); }   // os nós da madeira
+    const garra = new T.Mesh(new T.TorusGeometry(.075, .016, 6, 14, Math.PI*1.5), mad); garra.position.y = 1.64; garra.rotation.z = Math.PI*.25; baston.add(garra);   // a ponta curva que segura a esfera
+    const orbe = new T.Mesh(new T.SphereGeometry(.055, 16, 12), brilho('#7a22d0', .9)); orbe.position.y = 1.64; baston.add(orbe); orbe.material.transparent = true;
+    const lo = new T.PointLight(0xb04dff, .9, 3.2, 2); lo.position.y = 1.64; baston.add(lo); baston.userData = {orbe, lo, mad}; }
+  const fios = new T.Group(); add(fios); { const mf = new T.MeshStandardMaterial({color: lin('#1c130d'), roughness: .9, transparent: true}); fios.userData.mf = mf; let sd = 7; const rnd = () => (sd = (sd*16807) % 2147483647)/2147483647;
+    for (let k = 0; k < 90; k++) { const az = rnd()*Math.PI*2, el = .05 + rnd()*1.3, r0 = .1, dir = new T.Vector3(Math.cos(el)*Math.sin(az), Math.sin(el), Math.cos(el)*Math.cos(az)); if (dir.z > .55 && dir.y < .5) continue;   /* nada caindo na frente do rosto */
+      const pts = [dir.clone().multiplyScalar(r0)]; let p = pts[0].clone(), d = dir.clone(); for (let i = 0; i < 4; i++) { d.add(new T.Vector3(rnd() - .5, rnd() - .4, rnd() - .5).multiplyScalar(1.3)).normalize(); p = p.clone().addScaledVector(d, .014 + rnd()*.022); pts.push(p); }
+      fios.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts), 8, .0012 + rnd()*.0014, 3, false), mf)); } }
+  nat.userData.fios = fios;
+  EXTRAS.push(t => { const Mh = MOD_ATIVOS.find(q => q.g === nat), H = Mh && Mh.B && Mh.B.Bip01_Head; fios.visible = !!H && nat.visible; if (!H) return;
+    const hp = H.getWorldPosition(new T.Vector3()), q = nat.getWorldQuaternion(new T.Quaternion()); fios.position.copy(hp).add(new T.Vector3(0, .1*(Mh.esc || 1), 0).add(new T.Vector3(0, 0, -.015).applyQuaternion(q))); fios.quaternion.copy(H.getWorldQuaternion(new T.Quaternion()).multiply(new T.Quaternion().setFromEuler(new T.Euler(0, 0, -Math.PI/2)))   /* o eixo da cabeça do modelo (conferido) */); fios.scale.setScalar(Mh.esc || 1);
+    fios.children.forEach((f, i) => f.rotation.set(.04*Math.sin(t*2 + i), 0, .04*Math.cos(t*1.7 + i))); });
+  nat.userData.cajado = baston; const gripE = {o: -.28, z: -.2, c: -.7};   /* o braço esquerdo afastado do corpo, segurando o cajado ao lado dela */   // o braço esquerdo dobrado, segurando o cajado
+  EXTRAS.push(t => { const Mn = MOD_ATIVOS.find(m => m.g === nat);   // o canto da boca sobe de um lado só
+    { const txF = FALA.txt || '', acabou = FALA.quem === 'Sedutora' && txF.includes('salvação...') && t > FALA.ate - .4;   /* "...a alma dele também tem salvação": ela termina e abre o sorriso sarcástico */
+      const alvoS = MF === 'vira' ? 1.35 : acabou ? 1.35 : .85; nat.userData.sorr = (nat.userData.sorr == null ? .85 : nat.userData.sorr) + (alvoS - (nat.userData.sorr == null ? .85 : nat.userData.sorr))*.08; if (Mn) Mn.ironia = nat.userData.sorr;
+      if ((acabou || (MF === 'vira' && t < 1.6)) && u.cab) { u.cab.rotation.z = .18 + .02*Math.sin(t*2); const v0 = VIVOS.find(x => x.g === nat); if (v0) v0.cx = -.12; } }   /* cabeça de lado e queixo erguido: o deboche */
+    baston.visible = nat.visible; if (nat.visible) { if (MF !== 'fala') { u.bE.o.rotation.x = gripE.o; u.bE.o.rotation.z = gripE.z; u.bE.c.rotation.x = gripE.c; }
+      let m = maoW(nat, 'E'); const Mh = MOD_ATIVOS.find(q => q.g === nat);   // a palma da mão do modelo 3D (entre o pulso e os dedos), a mais perto da mão-guia: o cajado passa por dentro dela
+      if (Mh && Mh.B) { let melhor = null, dm = 1e9; for (const l of ['L', 'R']) { const h = Mh.B['Bip01_' + l + '_Hand']; if (!h) continue; const f = Mh.B['Bip01_' + l + '_Finger2'] || Mh.B['Bip01_' + l + '_Finger1'];
+          const hp = h.getWorldPosition(new T.Vector3()), pp = f ? hp.clone().lerp(f.getWorldPosition(new T.Vector3()), .5) : hp, d = pp.distanceTo(m); if (d < dm) { dm = d; melhor = pp; } } if (melhor && dm < .35) m = melhor;
+        // fecha os dedos dessa mão em volta do cajado (uma vez só)
+        if (!baston.userData.dedos && melhor) { baston.userData.dedos = 1; const l = ['L', 'R'].find(l => { const h = Mh.B['Bip01_' + l + '_Hand']; return h && h.getWorldPosition(new T.Vector3()).distanceTo(melhor) < .2; }) || 'L';
+          const cs = [0, 0, 1];   /* o eixo em que os dedos do modelo se fecham (conferido de perto) */
+          const dobra = (n, a) => { const q0 = Mh.q0 && Mh.q0[n]; if (q0) q0.multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(cs[0], cs[1], cs[2]).normalize(), a)); };   /* a pose-base dos dedos: o esqueleto volta para ela a cada quadro */
+          for (const d of ['1', '2', '3', '4']) for (const seg of ['', '1', '2']) dobra('Bip01_' + l + '_Finger' + d + seg, seg === '' ? 1.15 : .95);
+          dobra('Bip01_' + l + '_Finger0', .5); } }
+      baston.position.set(m.x, nat.position.y, m.z);   /* ele sobe do chão junto com ela */ baston.userData.lo.intensity = .75 + .25*Math.sin(t*3.1); baston.userData.orbe.scale.setScalar(1 + .08*Math.sin(t*3.1)); }
     if (MF !== 'fala') return; const fala = FALA.quem === 'Sedutora' && t < FALA.ate, tx = FALA.txt || '', dt = tU == null ? .016 : Math.min(.2, Math.max(0, t - tU)), ks = 1 - Math.exp(-dt*4.5); tU = t;
-    const tipo = !fala ? 'quieta' : tx.startsWith('"') ? 'coracao' : tx.includes('acordo') ? 'oferece' : tx.includes('console') ? 'pena' : 'desdem';
+    const tipo = !fala ? 'quieta' : tx.startsWith('"') ? 'coracao' : tx.includes('acordo') ? 'oferece' : (tx.includes('consol') || tx.includes('morra')) ? 'pena' : tx.includes('papaizinho') ? 'raiva' : 'desdem';
     let a;   // alvo do braço direito (o esquerdo fica na cintura)
     if (tipo === 'coracao') a = {o: -.5, z: -.55, c: -1.55 + .05*Math.sin(t*1.4)};   // a mão no peito, fingindo emoção ao ditar a mentira
     else if (tipo === 'oferece') a = {o: -.72 - .06*Math.sin(t*1.2), z: .42, c: -.7};   // a palma aberta: tudo isso pode ser seu
     else if (tipo === 'pena') a = {o: -.5, z: .25 + .2*Math.sin(t*3.2), c: -1.5};   // um abano de mão: coitado...
+    else if (tipo === 'raiva') a = {o: -.95, z: .15, c: -1.85 + .18*Math.sin(t*15)};   // o punho cerrado tremendo: "a filha que ele tanto odiava!"
     else if (tipo === 'desdem') a = {o: -.45 - .12*Math.max(0, Math.sin(t*1.1)), z: .4 + .08*Math.sin(t*2.1), c: -1.35 - .3*Math.max(0, Math.sin(t*2.2))};   // a mão girando no ar, com desdém
     else a = b0;
-    for (const k of ['o', 'z', 'c']) { cur[k] += (a[k] - cur[k])*ks; e0[k] += ({o: .02*Math.sin(t*.6), z: .08, c: -.3}[k] - e0[k])*ks; }   /* o braço esquerdo solto, ao lado do corpo */
+    for (const k of ['o', 'z', 'c']) { cur[k] += (a[k] - cur[k])*ks; e0[k] += (gripE[k] - e0[k])*ks; }   /* o braço esquerdo segura o cajado */
     u.bD.o.rotation.x = cur.o; u.bD.o.rotation.z = cur.z; u.bD.c.rotation.x = cur.c; u.bE.o.rotation.x = e0.o; u.bE.o.rotation.z = e0.z; u.bE.c.rotation.x = e0.c;
     const alvoI = tipo === 'coracao' ? -.16 : tipo === 'pena' ? .2 : .11; incl += (alvoI - incl)*ks; if (u.cab) u.cab.rotation.z = incl + .02*Math.sin(t*.7);
     if (v) v.cx = cx0 - (tipo === 'coracao' ? .14 : .07) + (tipo === 'desdem' && fala ? .04*Math.sin(t*.9) : 0);   // o queixo erguido: olha o viajante de cima
-    if (u.tor) u.tor.rotation.z = .035*Math.sin(t*.5); }); }
+    if (u.tor) u.tor.rotation.z = .035*Math.sin(t*.5);
+    // 🌀 enlouquecida: olhos arregalados, trancos de cabeça e risinhos que sacodem os ombros
+    if (Mn) Mn.arregala = (tipo === 'coracao' ? .15 : .55) + .1*Math.sin(t*1.7);
+    { const fase = (t*.43) % 1, tr = fase < .08 ? Math.sin(fase/.08*Math.PI) : 0; if (u.cab) { u.cab.rotation.y += .22*tr*(Math.floor(t*.43) % 2 ? 1 : -1); u.cab.rotation.x += .08*tr; } }
+    if (fala && (tx.includes('hihi') || tipo === 'raiva') && u.tor) u.tor.rotation.x = .03*Math.sin(t*22)*(tipo === 'raiva' ? .6 : 1); }); }
 function finalNatasha(){ const MF = window.CASA_FINAL, cl = x => Math.max(0, Math.min(1, x)), sv = x => x*x*(3 - 2*x), P0 = [0, 2.2];
   const nat = MF === 'licao' ? null : pessoa(SED, P0[0], P0[1], 0, 'cintura'); if (nat && MF !== 'fala') charme(nat); if (nat) natIronica(nat, MF);
   const eu = MF === 'vira' || MF === 'licao' ? pessoa(JOG, P0[0], P0[1], 0, 'pe', .5, {}) : null;
   const luzF = new T.SpotLight(0xffe0c8, .75, 10, .35, .7); luzF.position.set(0, 4.2, 5.5); luzF.target.position.set(0, 1.2, 2.2); add(luzF); add(luzF.target);
   if (MF === 'sobe') { EXTRAS.push(t => { const k = cl((t - 6.6)/2); nat.position.y = -2.2*(1 - k) + .05*Math.sin(t*1.3)*(1 - k); nat.visible = k > .02; const a = cl(t/6.5), e_ = a*a*(3 - 2*a);   /* igual ao Mestre: a câmera chega à porta e, só então, ela surge do chão */
-    if (t < 6.6) { cam.position.set(.4*(1 - e_), 2.2 - .45*e_, 17 - 11.3*e_); cam.lookAt(0, 4.6 - 2.85*e_, 2.2*e_); } else { cam.position.set(0, 1.75, 5.7); cam.lookAt(0, 1.75, 2.2); } }); return; }
-  if (MF === 'fala') { EXTRAS.push(t => { cam.position.set(.05*Math.sin(t*.3), 1.72, 5.2 - Math.min(.5, t*.03)); cam.lookAt(0, 1.62, 2.2); }); return; }
-  if (MF === 'licao') { const v = VIVOS.find(x => x.g === eu); if (v) v.gest = true; EXTRAS.push(t => { cam.position.set(.04*Math.sin(t*.2), 1.68, 4.9 - Math.min(1.1, t*.025)); cam.lookAt(0, 1.6, 2.2); }); return; }
+    if (t < 6.6) { cam.position.set(.4*(1 - e_), 2.2 - .45*e_, 17 - 11.3*e_); cam.lookAt(0, 4.6 - 2.85*e_, 2.2*e_); } else { const k2 = sv(cl((t - 6.6)/2.6)); cam.position.set(0, 1.75 - .2*k2, 5.7 - 1.15*k2); cam.lookAt(0, 1.75 - .37*k2, 2.2); } }); return; }   /* ...e a câmera chega perto: ela fica do tamanho que o Mestre ocupava na tela */
+  if (MF === 'fala') { EXTRAS.push(t => { cam.position.set(.05*Math.sin(t*.3), 1.55, 4.55 - Math.min(.3, t*.02)); cam.lookAt(0, 1.38, 2.2); }); return; }
+  if (MF === 'licao') { const v = VIVOS.find(x => x.g === eu); if (v) v.gest = true; EXTRAS.push(t => { cam.position.set(.04*Math.sin(t*.2), 1.55, 4.55 - Math.min(.5, t*.02)); cam.lookAt(0, 1.4, 2.2); }); return; }
   // vira: o sorriso, o giro e a troca dentro da névoa (a mesma mágica do Mestre virando o Rei)
   const n = 420, pg = new T.BufferGeometry(), pp = new Float32Array(n*3), ang = [], rad = [], alt = [], vel = [];
   for (let i = 0; i < n; i++) { ang.push(Math.random()*6.28); rad.push(.3 + Math.random()*1.1); alt.push(Math.random()*3); vel.push(.6 + Math.random()*.9); }
@@ -20175,13 +20210,13 @@ function finalNatasha(){ const MF = window.CASA_FINAL, cl = x => Math.max(0, Mat
   const brilhoC = new T.PointLight(0xffd0f0, 0, 6, 2); brilhoC.position.set(0, 1.6, 2.8); add(brilhoC);
   const vN = VIVOS.find(x => x.g === nat), vE = VIVOS.find(x => x.g === eu); let ult = null;
   EXTRAS.push(t => { const dt = ult == null ? 0 : Math.min(.1, t - ult); ult = t;
-    const kg = cl((t - 1.4)/5.2), giro = 4*Math.PI*kg*kg*kg, kt = sv(cl((t - 3.4)/3.2));
+    const kg = cl((t - .9)/5.2), giro = 4*Math.PI*kg*kg*kg, kt = sv(cl((t - 2.9)/3.2));   /* o sorriso já vem da última fala: ela logo começa a girar */
     if (vN) vN.ry0 = giro; nat.rotation.y = giro; if (vE) vE.ry0 = giro; eu.rotation.y = giro;
-    sumirPessoa(nat, 1 - kt); sumirPessoa(eu, kt);
-    const kn = cl((t - 1.0)/1.2)*(1 - cl((t - 7.2)/1.6)); nevoa.material.opacity = .7*kn; const aperta = 1 - .5*sv(cl((t - 2.5)/2))*(1 - cl((t - 6.2)/1.2));
+    sumirPessoa(nat, 1 - kt); sumirPessoa(eu, kt); if (nat.userData.fios) { nat.userData.fios.userData.mf.opacity = 1 - kt; nat.userData.fios.visible = kt < .98 && nat.visible; } { const cj = nat.userData.cajado; if (cj) { cj.userData.mad.opacity = 1 - kt; cj.userData.orbe.material.opacity = 1 - kt; cj.userData.lo.intensity *= 1 - kt; cj.visible = kt < .98; } }
+    const kn = cl((t - .5)/1.2)*(1 - cl((t - 6.7)/1.6)); nevoa.material.opacity = .7*kn; const aperta = 1 - .5*sv(cl((t - 2.5)/2))*(1 - cl((t - 6.2)/1.2));
     for (let i = 0; i < n; i++) { ang[i] += vel[i]*dt*(1 + 4*kg); alt[i] += vel[i]*.45*dt; if (alt[i] > 3.1) alt[i] = 0; const r = rad[i]*aperta; pp[i*3] = P0[0] + Math.cos(ang[i])*r; pp[i*3 + 1] = alt[i]; pp[i*3 + 2] = P0[1] + Math.sin(ang[i])*r; } pg.attributes.position.needsUpdate = true;
-    brilhoC.intensity = 2*kn + 8*Math.exp(-((t - 5.0)**2)/.12);
-    cam.position.set(.05*Math.sin(t*.3), 1.72, 5.0 - .3*sv(cl(t/9))); cam.lookAt(0, 1.6, 2.2); });
+    brilhoC.intensity = 2*kn + 8*Math.exp(-((t - 4.5)**2)/.12);
+    cam.position.set(.05*Math.sin(t*.3), 1.58, 4.6 - .2*sv(cl(t/9))); cam.lookAt(0, 1.4, 2.2); });
   EXTRAS.push(t => { if (t < .1) { sumirPessoa(eu, 0); } }); }
 // ---------- 🏟️ O COLISEU: o Mestre transforma o quintal numa arena; a justa a cavalo; a arena que volta a ser jardim; o beijo
 function cavalo(cor = '#3a2416', pano = '#7a1020', faixa = '#c9a24a'){ const g = new T.Group(); add(g);
@@ -20223,11 +20258,11 @@ function arenaColiseu(R = 15){ const g = new T.Group(); add(g); const P = texPed
   for (let k = 0; k < 24; k++) { const a = k/24*Math.PI*2; if (Math.abs(Math.cos(a)) > .97) continue; const ar = new T.Mesh(new T.BoxGeometry(1.1, 2.4, .1), new T.MeshBasicMaterial({color: lin('#0c0806')})); ar.position.set(Math.sin(a)*(R - .04), 1.5, Math.cos(a)*(R - .04)); ar.rotation.y = a + Math.PI; g.add(ar);
     const ab = new T.Mesh(new T.CircleGeometry(.55, 16, 0, Math.PI), ar.material); ab.position.set(Math.sin(a)*(R - .04), 2.7, Math.cos(a)*(R - .04)); ab.rotation.y = a + Math.PI; g.add(ab); }
   const deg = new T.MeshStandardMaterial({map: P, roughness: 1});
-  const degL = new T.MeshStandardMaterial({map: P, roughness: 1, side: T.BackSide}), degT = new T.MeshStandardMaterial({color: lin('#5e5244'), roughness: 1, side: T.DoubleSide});
-  for (let i = 0; i < 7; i++) { const r = R + .25 + i*1.25, h = 4.4 + .85*(i + 1); const d = new T.Mesh(new T.CylinderGeometry(r, r, .85, 64, 1, true), degL); d.position.y = h - .42; g.add(d);   /* as arquibancadas: degraus em anel (vazios no meio) */
+  const degL = new T.MeshStandardMaterial({map: P, roughness: 1, side: T.BackSide}), degT = new T.MeshStandardMaterial({color: lin('#9a8870'), roughness: 1, side: T.DoubleSide});
+  for (let i = 0; i < 7; i++) { const r = R + .25 + i*1.25, h = 4.4 + .6*(i + 1); const d = new T.Mesh(new T.CylinderGeometry(r, r, .6, 64, 1, true), degL); d.position.y = h - .3; g.add(d);   /* as arquibancadas: degraus em anel (vazios no meio) */
     const tp = new T.Mesh(new T.RingGeometry(r, r + 1.25, 64), degT); tp.rotation.x = -Math.PI/2; tp.position.y = h; g.add(tp); }
   { const tp0 = new T.Mesh(new T.RingGeometry(R, R + .25, 64), degT); tp0.rotation.x = -Math.PI/2; tp0.position.y = 4.2; g.add(tp0); }
-  for (let k = 0; k < 32; k++) { const a = k/32*Math.PI*2, r = R + 9.2; const col = new T.Mesh(new T.CylinderGeometry(.35, .4, 3.4, 10), deg); col.position.set(Math.sin(a)*r, 11.9, Math.cos(a)*r); g.add(col); }
+  for (let k = 0; k < 32; k++) { const a = k/32*Math.PI*2, r = R + 9.2; const col = new T.Mesh(new T.CylinderGeometry(.35, .4, 3.4, 10), deg); col.position.set(Math.sin(a)*r, 10.2, Math.cos(a)*r); g.add(col); }
   const portoes = []; for (const s of [-1, 1]) { const pv = new T.Group(); pv.position.set(-1.3, 0, s*(R - .1)); g.add(pv); const f = new T.Mesh(new T.BoxGeometry(2.6, 3.3, .14), new T.MeshStandardMaterial({map: texMadeira('#3a2414', '#2a180c'), roughness: .7})); f.position.set(1.3, 1.65, 0); pv.add(f);
     for (const y of [.6, 1.65, 2.7]) { const b = new T.Mesh(new T.BoxGeometry(2.7, .1, .18), new T.MeshStandardMaterial({color: lin('#2a2a2a'), metalness: .7, roughness: .4})); b.position.set(1.3, y, 0); pv.add(b); } portoes.push(pv); }
   const chamas = []; for (let k = 0; k < 16; k++) { const a = k/16*Math.PI*2 + .1, x = Math.sin(a)*(R - .35), z = Math.cos(a)*(R - .35); const pe = new T.Mesh(new T.CylinderGeometry(.05, .07, .7, 8), new T.MeshStandardMaterial({color: lin('#2a1a10')})); pe.position.set(x, 3.3, z); g.add(pe);
@@ -20274,10 +20309,12 @@ CENAS.coliseu = function(){ const MODO_C = window.CASA_COL || 'forma';
       if (ms) { ms.position.y = .1 + .08*Math.sin(t*1.3) + .4*sv(cl((t - .8)/1.5)); ms.rotation.y = .3*Math.sin(t*.4); }
       // o beijo: ela chega correndo, os dois se aproximam, as cabeças se inclinam (nada explícito)
       if (sof && !FIM_B) { const kb = sv(cl((t - 5.2)/1.6)); if (window._arcoB) window._arcoB.visible = t < 4.4;
-        if (kb > 0) { const vv = VIVOS.find(x => x.g === eu); const ryE = Math.PI - Math.PI/2*kb; eu.position.set(-.22*kb, 0, 1.2 - .2*kb); eu.rotation.y = ryE; if (vv) { vv.ry0 = ryE; vv.cy = 0; vv.cx = .22*kb; }
-          sof.position.set(.6 - .4*kb, 0, 1.0); sof.rotation.y = -Math.PI/2; if (vS) { vS.ry0 = -Math.PI/2; vS.cy = 0; vS.cx = -.2*kb; }
-          const uS = sof.userData, uE = eu.userData; if (uS.bE) { uS.bE.o.rotation.x = -1.45*kb; uS.bE.o.rotation.z = .3*kb; uS.bD.o.rotation.x = -1.45*kb; uS.bD.o.rotation.z = -.3*kb; uS.bE.c.rotation.x = -1.35*kb; uS.bD.c.rotation.x = -1.35*kb; }
-          if (uE.bE) { uE.bE.o.rotation.x = -.45*kb; uE.bE.o.rotation.z = .4*kb; uE.bE.c.rotation.x = -1.3*kb; uE.bD.o.rotation.x = -.45*kb; uE.bD.o.rotation.z = -.4*kb; uE.bD.c.rotation.x = -1.3*kb; } if (uE.tor) uE.tor.rotation.x = .08*kb; } }
+        if (kb > 0) { const vv = VIVOS.find(x => x.g === eu); const ryE = Math.PI - Math.PI/2*kb, B = {dx: .12, hE: .75, hS: -.58, yaw: .16, pe: .05, sO: -1.55, sZ: .25, sC: -1.9, eO: -.12, eZ: -.12, eC: -.85, tor: .14};   /* conferido de frente, de trás, de cima e dos lados: os braços dela no pescoço dele, as mãos dele na cintura dela, nada atravessa */   /* calibrado olhando de perfil e dos dois lados: os rostos se encontram e nenhuma mão atravessa o corpo do outro */
+          // o beijo, de perfil: os corpos encostam, ela na ponta dos pés erguendo o rosto, ele baixando a cabeça; os braços dela envolvem o pescoço dele e os dele, a cintura dela
+          eu.position.set(-B.dx*kb, 0, 1.2 - .2*kb); eu.rotation.y = ryE; if (vv) { vv.ry0 = ryE; vv.cy = B.yaw*kb; vv.cx = B.hE*kb; }
+          sof.position.set(.6 - (.6 - B.dx)*kb, B.pe*kb, 1.0); sof.rotation.y = -Math.PI/2; if (vS) { vS.ry0 = -Math.PI/2; vS.cy = B.yaw*kb; vS.cx = B.hS*kb; }
+          const uS = sof.userData, uE = eu.userData; if (uS.bE) { uS.bE.o.rotation.x = B.sO*kb; uS.bE.o.rotation.z = -B.sZ*kb; uS.bD.o.rotation.x = B.sO*kb; uS.bD.o.rotation.z = B.sZ*kb;   /* os braços abrem para os lados e se fecham por trás do pescoço dele (antes se cruzavam e entravam no peito) */ uS.bE.c.rotation.x = B.sC*kb; uS.bD.c.rotation.x = B.sC*kb; }
+          if (uE.bE) { uE.bE.o.rotation.x = B.eO*kb; uE.bE.o.rotation.z = -B.eZ*kb; uE.bE.c.rotation.x = B.eC*kb; uE.bD.o.rotation.x = B.eO*kb; uE.bD.o.rotation.z = B.eZ*kb; uE.bD.c.rotation.x = B.eC*kb; } if (uE.tor) uE.tor.rotation.x = B.tor*kb; } }
       // câmera
       if (sobe) { const a = .6 + t*.07, r = 11 - 2.5*sv(cl(t/9)); cam.position.set(Math.sin(a)*r, 3.2 + 2*sv(cl((t - 2)/6)), Math.cos(a)*r); cam.lookAt(0, 1.6 + 1.2*sv(cl((t - 2)/6)), 0); }
       else if (FIM_B) { cam.position.set(1.3, 1.66, 2.9); cam.lookAt(.2, 1.5, 1.0); }
@@ -21286,7 +21323,7 @@ Object.assign(CENAS, {
       const eu = pessoa(JOG, 1.1, -.75, Math.PI, 'pe'); andar(eu, [1.1, -.75], [.12, -2.85], 1.2, 3.4, .8);
       EXTRAS.push(t => { const k = Math.min(1, t/4.2), q = Math.max(0, Math.min(1, (t - 4.2)/3.5)), e_ = q*q*(3 - 2*q);
         if (q <= 0) { cam.position.set(1.4 - .5*k, 1.75, 1.3 - 1.4*k); cam.lookAt(.25, 1.7, -3.0); }
-        else { cam.position.set(.9 - .5*e_, 1.75 + .55*e_, -.1 - 1.7*e_); cam.lookAt(0, 1.75 + .95*e_, -3.9); } }); }
+        else { cam.position.set(.9 - .3*e_, 1.75 + .25*e_, -.1 - .7*e_); cam.lookAt(.05, 1.75 + .75*e_, -3.9); } }); }   /* termina por cima do ombro dele: o viajante olhando o quadro do Rei com Lázaro enquanto ela se troca */
     if (M === 'espelho_porta') {   // a porta se abre devagar: Sofia e o viajante ouvem a Natasha se gabando no espelho
       const pd = new T.MeshStandardMaterial({map: texDamasco('#3a0e22', '#4e1530'), roughness: .9});
       for (const [x, w] of [[-1.9, 5.2], [3.45, 2.1]]) { const p = new T.Mesh(new T.BoxGeometry(w, 4.2, .12), pd); p.position.set(x, 2.1, 1.45); add(p); }
@@ -21332,7 +21369,7 @@ Object.assign(CENAS, {
       const eu = pessoa(JOG, .05, .55, mira(.05, .55, 1.3, -.6), 'pe'); const ve = VIVOS.find(x => x.g === eu); EXTRAS.push(t => { if (ve && t > 1.2) { const a = mira(.05, .55, .95, -.35); ve.ry0 += (a - ve.ry0)*.04; eu.rotation.y = ve.ry0; } });
       cam.position.set(-1.2, 1.8, 2.6); cam.lookAt(1.0, 1.3, -.6); }
     if (M === 'farsa') { const s = pessoa(SED, .95, -.35, mira(.95, -.35, .05, .55), 'cintura'); charme(s); pessoa(JOG, .05, .55, mira(.05, .55, .95, -.35), 'pe');
-      const sp = new T.SpotLight(0xffc0d0, 1.2, 8, .5, .5); sp.position.set(1.6, 3.4, 1.4); sp.target = s; add(sp); cam.position.set(-1.15, 1.7, 1.25); cam.lookAt(.95, 1.5, -.35); }
+      const sp = new T.SpotLight(0xffc0d0, 1.2, 8, .5, .5); sp.position.set(1.6, 3.4, 1.4); sp.target = s; add(sp); cam.position.set(-.3, 1.72, 1.65); cam.lookAt(.95, 1.48, -.35); }   /* por cima do ombro dele, sem a cabeça cobrir a Natasha */
     if (M === 'espelho') { const s = pessoa(SED, 3.0, -2.2, Math.PI/2, 'cintura'); charme(s);
       const p = pessoa(PRIN, .7, .2, 2.35, 'pe'); tiara(p); chega(p, [2.3, 2.2], 1.3, -.6, 3.0, -2.2, .1, .8); const eu = pessoa(JOG, .05, .55, 2.3, 'pe'); chega(eu, [2.4, 3.0], .05, .55, 3.0, -2.2, .5);   /* ela entra pela porta onde estava espiando */
       cam.position.set(-.9, 1.85, 2.8); cam.lookAt(2.4, 1.3, -1.6); }
@@ -21519,11 +21556,12 @@ Object.assign(CENAS, {
           if (U.bE) { U.bE.o.rotation.x = -.12*ga*(1 + Math.sin(t*.6 + 1)); U.bE.c.rotation.x = -.3*ga - .12; } }); } { const v = VIVOS.find(x => x.g === rei); if (v) v.cx += .25; }   // o Rei olha para a frente, não para o céu   // a mesma luz quente do retrato: o Rei do Vale é o Rei do quadro
       if (window.CASA_TRANSFORMA) {   // na varanda da frente ele arregala os olhos; a câmera vira para o fundo; o Mestre sai do bosque, a névoa o cobre e ele vira o Rei; surge o Vale com o guardião e as serpentes
         const cl = x => Math.max(0, Math.min(1, x)), sv = x => x*x*(3 - 2*x), fade = (o, k) => o.traverse(m => { if (m.material) for (const mt of [].concat(m.material)) { mt.transparent = true; mt.opacity = k; mt.depthWrite = k > .98; } });
-        const C = [6.4, -3.2], INI = [14.5, -6.2], ms = mestre(INI[0], INI[1], -.75), bg0 = new T.Color('#050814'), bg1 = cena.background.clone(), fg1 = cena.fog.color.clone();
+        const LZI = [7.6, -4.9], LZF = [12.6, -12.8], C = [6.4, -3.2], INI = [14.5, -6.2], ms = mestre(INI[0], INI[1], -.75), bg0 = new T.Color('#050814'), bg1 = cena.background.clone(), fg1 = cena.fog.color.clone();
         cena.background.copy(bg0); cena.fog.color.copy(bg0); cena.fog.density = .07; lua.visible = true; sol.visible = false;
         // o bosque à noite (pinheiros escuros), que some quando o Vale aparece
         const bosque = new T.Group(); add(bosque); const pin = new T.MeshStandardMaterial({color: lin('#14281c'), roughness: 1}), tronco = new T.MeshStandardMaterial({color: lin('#2a1c12'), roughness: 1});
-        for (let k = 0; k < 46; k++) { const x = 6 + Math.random()*14, z = -4.5 - Math.random()*12; if (Math.hypot(x - (INI[0] + C[0])/2, z - (INI[1] + C[1])/2) < 2.2 || Math.abs((z - C[1]) - (x - C[0])*(INI[1] - C[1])/(INI[0] - C[0])) < 1.1 && x > C[0] - .5) continue;
+        for (let k = 0; k < 46; k++) { const x = 6 + Math.random()*14, z = -4.5 - Math.random()*12; { const dx = LZF[0] - LZI[0], dz = LZF[1] - LZI[1], tt = Math.max(0, Math.min(1, ((x - LZI[0])*dx + (z - LZI[1])*dz)/(dx*dx + dz*dz))); if (Math.hypot(x - LZI[0] - dx*tt, z - LZI[1] - dz*tt) < 1.5) continue; }   /* a trilha por onde Lázaro se afasta */
+          if (Math.hypot(x - (INI[0] + C[0])/2, z - (INI[1] + C[1])/2) < 2.2 || Math.abs((z - C[1]) - (x - C[0])*(INI[1] - C[1])/(INI[0] - C[0])) < 1.1 && x > C[0] - .5) continue;
           const h = 3 + Math.random()*3, tr_ = new T.Mesh(new T.CylinderGeometry(.08, .12, h*.35, 6), tronco); tr_.position.set(x, h*.17, z); bosque.add(tr_); for (let c = 0; c < 3; c++) { const co = new T.Mesh(new T.ConeGeometry(1.0 - c*.25, h*.45, 9), pin); co.position.set(x, h*(.38 + c*.2), z); bosque.add(co); } }
         // redemoinho de névoa que cobre o Mestre
         const n = 520, pg = new T.BufferGeometry(), pp = new Float32Array(n*3), ang = new Float32Array(n), rad = new Float32Array(n), alt = new Float32Array(n), vel = new Float32Array(n);
@@ -21535,6 +21573,19 @@ Object.assign(CENAS, {
         const P0 = [C[0], C[1]], P1 = [5.4, -.4], P2 = [RF[0], RF[1]], bez = (k, i) => (1 - k)*(1 - k)*P0[i] + 2*(1 - k)*k*P1[i] + k*k*P2[i];
         const rosto = new T.Vector3(SENT.x + .1, 1.22, SENT.z - .03), frente = new T.Vector3(SENT.x + Math.sin(SENT.ry)*1.05, 1.3, SENT.z + Math.cos(SENT.ry)*1.05);
         fade(rei, 0); const W0 = .3;   // começa direto no Mestre saindo da névoa (nada de mostrar a casa)
+        // 🔥 a alma de Lázaro, que morreu odiando: enquanto o Mestre se aproxima, ele caminha na direção oposta, para o fundo do bosque, cercado de centelhas de fogo, e some na paisagem
+        const lzA = pessoa(CIC, LZI[0], LZI[1], 0, 'pe', .5, {}); cicatriz(lzA); andar(lzA, LZI, LZF, W0 + .2, 10.2, .55);
+        const nc = 220, cg = new T.BufferGeometry(), cp = new Float32Array(nc*3), cvida = new Float32Array(nc), cvel = new Float32Array(nc), cdx = new Float32Array(nc), cdz = new Float32Array(nc);
+        for (let i = 0; i < nc; i++) { cvida[i] = Math.random(); cvel[i] = .5 + Math.random()*1.1; cdx[i] = (Math.random() - .5)*1.1; cdz[i] = (Math.random() - .5)*1.1; }
+        cg.setAttribute('position', new T.BufferAttribute(cp, 3)); const cvF = document.createElement('canvas'); cvF.width = cvF.height = 32; { const c2 = cvF.getContext('2d'), g2 = c2.createRadialGradient(16, 16, 0, 16, 16, 16); g2.addColorStop(0, 'rgba(255,170,50,1)'); g2.addColorStop(.35, 'rgba(240,80,10,.85)'); g2.addColorStop(1, 'rgba(255,60,0,0)'); c2.fillStyle = g2; c2.fillRect(0, 0, 32, 32); }
+        const centelhas = new T.Points(cg, new T.PointsMaterial({size: .26, color: '#ff7a20', map: new T.CanvasTexture(cvF), transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending})); add(centelhas);
+        const brasa = new T.PointLight(0xff5a14, 0, 4.5, 2); add(brasa); let tLz = null;
+        EXTRAS.push(t => { const dt = tLz == null ? 0 : Math.min(.1, t - tLz); tLz = t; const u = t - W0, some = Math.max(0, Math.min(1, (u - 8.2)/2.4)), aparece = Math.max(0, Math.min(1, u/1.5));
+          sumirPessoa(lzA, 1 - some); const px = lzA.position.x, pz = lzA.position.z;
+          for (let i = 0; i < nc; i++) { cvida[i] += dt*cvel[i]*.55; if (cvida[i] > 1) { cvida[i] = 0; cdx[i] = (Math.random() - .5)*1.1; cdz[i] = (Math.random() - .5)*1.1; }
+            const k = cvida[i], ang = t*1.8 + i; cp[i*3] = px + cdx[i]*(.4 + k*.6) + .12*Math.sin(ang); cp[i*3 + 1] = .1 + k*2.6; cp[i*3 + 2] = pz + cdz[i]*(.4 + k*.6) + .12*Math.cos(ang); }
+          cg.attributes.position.needsUpdate = true; centelhas.material.opacity = .95*aparece*(1 - some*.85); centelhas.visible = some < .99;
+          brasa.position.set(px, 1.1, pz); brasa.intensity = (2.4 + .8*Math.sin(t*9) + .5*Math.sin(t*23))*aparece*(1 - some); });
         EXTRAS.push(t => { const dt = tA == null ? 0 : Math.min(.1, t - tA); tA = t; const u = t - W0;
           const Mj = MOD_ATIVOS.find(m => m.g === j);
           // 1) 0-3.5 s: cochilando na cadeira... de repente abre os olhos, arregalados: viu alguma coisa
@@ -21561,7 +21612,7 @@ Object.assign(CENAS, {
             uR.pE.q.rotation.x = -.34*sn*a; uR.pD.q.rotation.x = .34*sn*a; uR.pE.j.rotation.x = .45*Math.max(0, sn)*a; uR.pD.j.rotation.x = .45*Math.max(0, -sn)*a; if (andando) { uR.bE.o.rotation.x = .2*sn; uR.bD.o.rotation.x = -.2*sn; } }
           // câmera: só o bosque e a névoa (sem a casa) -> aproxima durante a transformação -> corta para o plano dos dois: o Rei e o viajante sentado
           cena.fog.density += .1*(1 - sv(cl(u/3.8)));   // ele surge de dentro da névoa
-          if (u < 11.2) { const k = sv(cl(u/10.8)); cam.position.set(5.0 + .7*k + .03*Math.sin(t*.4), 1.6 - .05*k, 1.5 - 2.4*k); cam.lookAt(ms.position.x*(1 - kt) + C[0]*kt, 1.5, ms.position.z*(1 - kt) + C[1]*kt); }
+          if (u < 11.2) { const k = sv(cl(u/10.8)), kl = 1 - sv(cl((u - 7)/3)); cam.position.set(5.0 + .7*k + .03*Math.sin(t*.4), 1.6 - .05*k, 1.5 - 2.4*k); cam.lookAt((ms.position.x*(1 - kt) + C[0]*kt)*(1 - .35*kl) + lzA.position.x*.35*kl, 1.5, (ms.position.z*(1 - kt) + C[1]*kt)*(1 - .35*kl) + lzA.position.z*.35*kl); }   /* no começo a câmera olha entre o Mestre que chega e Lázaro que se afasta */
           else camDois(t); }); }
       if (window.CASA_REI_SAI) { andar(rei, [RF[0], RF[1]], [9.5, -11], 1.0, 6.5, .7); EXTRAS.push(t => { const k = Math.max(0, Math.min(1, (t - 3.5)/3.5)); for (const M of MOD_ATIVOS) if (M.g === rei) M.r.traverse(o => { if (o.isMesh) { o.material.transparent = true; o.material.opacity = 1 - k; } }); }); }
     } else if (!window.CASA_SEM_MESTRE) MESTRE_G = mestre(1.6, -1.7, -.7, !!window.CASA_COROA);
@@ -21592,13 +21643,13 @@ CENAS.combate = function(){
   function velaParede(x, z){ ci(.035, .035, .18, '#efe6d2', x, 1.6, z); cx(.16, .04, .16, '#3a2a1a', x, 1.5, z); if (COL) ci(.07, .1, 1.5, '#5a4e40', x, .74, z);   /* na arena, cada vela das vidas fica num pedestal de pedra */ const f1 = malha(new T.ConeGeometry(.03, .1, 8), brilho('#ffb347', 2.5), x, 1.74, z); add(f1);
     const f2 = malha(new T.ConeGeometry(.017, .06, 8), brilho('#fff3c4', 3), x, 1.72, z); add(f2); const l = luz(0xff9a3c, .9, 4.5, x + (x < 0 ? .25 : -.25), 1.8, z, false);
     const v = {acesa: true, set(on){ this.acesa = on; f1.visible = f2.visible = on; l.intensity = on ? .9 : 0; }}; return v; }
-  const minhas = []; for (let i = 0; i < MAXV; i++) minhas.push(velaParede(-2.0, 2.2 - i*.55));
+  const minhas = []; for (let i = 0; i < MAXV; i++) minhas.push(velaParede(-2.0, -.4 - i*.5));
   const dele = []; for (let i = 0; i < 4; i++) dele.push(velaParede(2.0, -6.6 - i*.6));
   const geral = luz(0xff7040, .6, 14, 0, 2.6, -4);
-  const J = pessoa(JOG, 0, 0, Math.PI, 'pe', .5, {oE: -1.5, cE: -.05, ozE: .1, oD: -1.45, cD: -1.6, ozD: -.15}); arcoEm(J); const escJ = escudoEm(J); escJ.position.set(.42, 1.05, .05); escJ.rotation.y = Math.PI/2;
-  const Lz = pessoa(CIC2, 0, -9, 0, 'pe', .5, {oE: -1.5, cE: -.05, ozE: .1, oD: -1.45, cD: -1.6, ozD: -.15}); cicatriz(Lz); const arcoL = arcoEm(Lz, '#3a2a1a'); const escL = escudoEm(Lz); escL.position.set(.42, 1.05, .05); escL.rotation.y = Math.PI/2;
+  const J = pessoa(JOG, 0, 0, Math.PI, 'pe', .5, {oE: -1.5, cE: -.05, ozE: .1, oD: -1.45, cD: -1.6, ozD: -.15}); arcoEm(J); const escJ = escudoEm(J); escJ.position.set(.42, 1.05, .05); escJ.rotation.y = Math.PI/2; escJ.visible = false;
+  const Lz = pessoa(CIC2, 0, -9, 0, 'pe', .5, {oE: -1.5, cE: -.05, ozE: .1, oD: -1.45, cD: -1.6, ozD: -.15}); cicatriz(Lz); const arcoL = arcoEm(Lz, '#3a2a1a'); const escL = escudoEm(Lz); escL.position.set(.42, 1.05, .05); escL.rotation.y = Math.PI/2; escL.visible = false;
   const brilhoArco = luz(0xff2020, 0, 3, 0, 1.3, -8.6);
-  const SOF = pessoa(PRIN, -1.45, 1.2, Math.PI - .5, 'tenso'); tiara(SOF);
+  const SOF = COL ? pessoa(PRIN, -3.35, -2.2, mira(-3.35, -2.2, 0, -4.5), 'tenso') : pessoa(PRIN, -1.45, 1.2, Math.PI - .5, 'tenso'); tiara(SOF);   /* na arena, ela assiste de lado, atrás da mureta */
   const M = COL ? mestre(0, 3.4, Math.PI) : new T.Group(); M.visible = false; window.__combM = M;   // o Mestre só aparece na hora da flecha certeira, atrás do viajante
   const auraM = new T.PointLight(0xb98cff, 0, 7, 1.6); auraM.position.set(0, 2.2, 3.0); add(auraM);
   const holofote = new T.SpotLight(0xffd8b0, 0, 16, .3, .5); holofote.position.set(0, 3.8, -2); holofote.target = Lz; add(holofote);
@@ -21610,18 +21661,18 @@ CENAS.combate = function(){
   #fim{position:absolute;inset:0;display:none;place-items:center;background:#000d;color:#f4efe6;font:16px/1.6 system-ui;text-align:center;padding:20px}`;
   document.head.appendChild(css);
   const ui = document.createElement('div'); ui.innerHTML = `<div id="hud"><span id="hv"></span><span id="hl"></span></div><div id="agora">AGORA! ↑</div>
-   <div id="ctl"><button data-k="esq">◀</button><button data-k="esc">🛡️</button><button data-k="tiro">🏹</button><button data-k="dir">▶</button></div>
-   <div id="ini"><div><div style="font:700 20px Georgia;color:#ffd54f;margin-bottom:8px">${COL ? 'A caçada na arena' : 'O duelo no corredor'}</div><div style="display:flex;gap:18px;justify-content:center;flex-wrap:wrap;text-align:left;margin:6px 0"><div>💻 <b>No computador</b><br><b>← →</b> mover<br><b>↑</b> ou <b>espaço</b> atirar<br><b>↓</b> segure para o escudo</div><div>📱 <b>No celular</b><br><b>◀ ▶</b> mover<br><b>🏹</b> atirar<br><b>🛡️</b> segure para o escudo</div></div>Com o escudo levantado, não dá para atirar.<br>A flecha dele <b>brilha vermelho</b> antes de sair.<br><button id="go">Começar</button></div></div>
+   <div id="ctl"><button data-k="esq">◀</button><button data-k="tiro">🏹</button><button data-k="dir">▶</button></div>
+   <div id="ini"><div><div style="font:700 20px Georgia;color:#ffd54f;margin-bottom:8px">${COL ? 'A caçada na arena' : 'O duelo no corredor'}</div><div style="display:flex;gap:18px;justify-content:center;flex-wrap:wrap;text-align:left;margin:6px 0"><div>💻 <b>No computador</b><br><b>← →</b> mover<br><b>↑</b> ou <b>espaço</b> atirar</div><div>📱 <b>No celular</b><br><b>◀ ▶</b> mover<br><b>🏹</b> atirar</div></div>Só arco e flecha: para fugir das flechas dele, <b>saia da frente</b>.<br>A flecha dele <b>brilha vermelho</b> antes de sair.<br><button id="go">Começar</button></div></div>
    <div id="fim"><div>⬇️ Toque em <b>Continuar a história</b>, logo abaixo.</div></div>`; document.body.appendChild(ui);
   const K = {esq: false, dir: false, esc: false};
-  const mapa = {ArrowLeft: 'esq', ArrowRight: 'dir', ArrowDown: 'esc', a: 'esq', d: 'dir', s: 'esc'};
+  const mapa = {ArrowLeft: 'esq', ArrowRight: 'dir', a: 'esq', d: 'dir'};   /* sem escudo: só arco e flecha */
   addEventListener('keydown', ev => { if (mapa[ev.key]) { K[mapa[ev.key]] = true; ev.preventDefault(); } if (ev.key === 'ArrowUp' || ev.key === 'w' || ev.key === ' ') { atirar(); ev.preventDefault(); } });
   addEventListener('keyup', ev => { if (mapa[ev.key]) K[mapa[ev.key]] = false; });
   ui.querySelectorAll('#ctl button').forEach(b => { const k = b.dataset.k; const on = e => { e.preventDefault(); if (k === 'tiro') atirar(); else K[k] = true; }, off = e => { e.preventDefault(); if (k !== 'tiro') K[k] = false; };
     b.addEventListener('pointerdown', on); b.addEventListener('pointerup', off); b.addEventListener('pointerleave', off); b.addEventListener('pointercancel', off); });
   let AC = null; function som(f, d, tipo = 'sine', v = .2){ try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); const o = AC.createOscillator(), g = AC.createGain(); o.type = tipo; o.frequency.value = f; g.gain.setValueAtTime(v, AC.currentTime); g.gain.exponentialRampToValueAtTime(.001, AC.currentTime + d); o.connect(g); g.connect(AC.destination); o.start(); o.stop(AC.currentTime + d); } catch (e) {} }
   // ---- estado
-  const S_ = {fase: 'intro', vidas: MAXV, lv: 4, hp: 2, px: 0, lx: 0, lz: -9, ltx: 0, cd: 0, prox: 2.5, tele: 0, burst: 0, escL: true, escT: 2, hes: 0, rosa: !!TRF.rosa, quedas: 0, tent: 0, t0: 0, ev: 0, falaAte: 0, cair: 0, lcair: 0, contou: 0, quebrado: false};
+  const S_ = {fase: 'intro', vidas: MAXV, lv: 4, hp: 2, px: 0, lx: 0, lz: -9, ltx: 0, cd: 0, prox: 2.5, tele: 0, burst: 0, escL: false, escT: 2, hes: 0, rosa: !!TRF.rosa, quedas: 0, tent: 0, t0: 0, ev: 0, falaAte: 0, cair: 0, lcair: 0, contou: 0, quebrado: true};
   const flechas = [];
   ui.querySelector('#go').onclick = () => { ui.querySelector('#ini').style.display = 'none'; S_.fase = 'luta'; som(220, .2); };
   function hud(){ ui.querySelector('#hv').textContent = 'Você: ' + '🕯️'.repeat(Math.max(0, S_.vidas)); ui.querySelector('#hl').textContent = 'Lázaro: ' + '🕯️'.repeat(Math.max(0, S_.lv)); }
@@ -21706,7 +21757,7 @@ CENAS.combate = function(){
     // jogador
     if (S_.cair > 0) { S_.cair -= dt; const k = S_.cair > .9 ? (1.8 - S_.cair)/.9 : S_.cair/.9; J.rotation.x = 1.25*Math.max(0, Math.min(1, k)); }
     else { J.rotation.x = 0; if (['luta'].includes(S_.fase)) { if (K.esq) S_.px -= 2.6*dt; if (K.dir) S_.px += 2.6*dt; S_.px = Math.max(-1.5, Math.min(1.5, S_.px)); } }
-    J.position.x = S_.px; const ergue = K.esc && S_.cair <= 0 && S_.fase === 'luta'; escJ.position.set(ergue ? -.32 : .42, ergue ? 1.4 : 1.05, ergue ? .45 : .05); escJ.rotation.y = ergue ? .45 : Math.PI/2;
+    J.position.x = S_.px; const ergue = K.esc && S_.cair <= 0 && S_.fase === 'luta'; escJ.visible = false;
     S_.cd = Math.max(0, S_.cd - dt);
     // Lázaro
     if (S_.lcair > 0) { S_.lcair -= dt; const k = S_.lcair > 1.1 ? (2.2 - S_.lcair)/1.1 : S_.lcair/1.1; Lz.rotation.x = -1.2*Math.max(0, Math.min(1, k)); } else if (S_.fase !== 'morte') Lz.rotation.x = 0;
@@ -21756,15 +21807,15 @@ function montar(nome){ limparCena(); MOD_ATIVOS.length = 0; CENAS[nome](); { con
 const NOMES_3D = {'O REI': 'Rei', 'LÁZARO': 'Lazaro', 'SALVATORE': 'Gangster', 'NATASHA': 'Sedutora', 'PRINCESA': 'Princesa', 'DONA NEUSA': 'Neusa', 'SEU VALDIR': 'Valdir', 'SEU TONICO': 'Tonico', 'JURA': 'Jura', 'KÁTIA': 'Katia', 'ROSE': 'Rose', 'SEU MANOEL': 'Manoel', 'SEU JOÃO': 'Joao', 'DONA CIDA': 'Cida', 'BETINHO': 'Betinho', 'PROFESSORA MARLENE': 'Marlene', 'GUARDA AMARAL': 'Amaral', 'SEU ZÉ': 'Ze', 'MARCÃO': 'Marcao', 'SANDRA': 'Sandra', 'SEU OSVALDO': 'Osvaldo', 'DONA ZILDA': 'Zilda', 'TIO BETO': 'Beto', 'PAULINHA': 'Paula', 'SEU GERALDO': 'Geraldo', 'SEU ARLINDO': 'Arlindo', 'DIDI': 'Didi', 'TIÃO': 'Tiao', 'DONA FÁTIMA': 'Fatima', 'GUGA': 'Guga', 'TICÃO': 'Ticao', 'DUDA': 'Duda', 'TATI': 'Tati', get VIAJANTE(){ return JOG.nome; }}; let FALA = {quem: '', ate: 0}, _ultFala = '';
 let _digTxt = '', _digT0 = 0, _digI = 0;   /* as falas aparecem sendo digitadas, letra por letra */
 function legenda(quem, texto, prog){ if (!texto) { box.style.display = 'none'; _digTxt = ''; _ultFala = ''; FALA = {quem: '', ate: 0}; clearInterval(_digI); return; } box.style.display = 'block';
-  if (texto !== _ultFala) { _ultFala = texto; const ms = performance.now(), dur = .35 + texto.length/13.5; FALA = {quem: quem === 'VIAJANTE' ? (JOG.nome || '') : (NOMES_3D[quem] || ''), txt: texto.toLowerCase(), ms, dur, get ate(){ return tl + (ms + dur*1000 - performance.now())/1000; }}; }   /* a boca acompanha o ritmo da fala, sílaba por sílaba */
+  if (texto !== _ultFala) { _ultFala = texto; const ms = performance.now(), dur = .15 + texto.length*.052;   /* a boca para junto com a digitação (52 ms por letra) */ FALA = {quem: quem === 'VIAJANTE' ? (JOG.nome || '') : (NOMES_3D[quem] || ''), txt: texto.toLowerCase(), ms, dur, get ate(){ return tl + (ms + dur*1000 - performance.now())/1000; }}; }   /* a boca acompanha o ritmo da fala, sílaba por sílaba */
   const emCima = quem === 'LÁZARO' && ['revelacao', 'duelo', 'serv3', 'combate'].includes(window.CASA_CENA); box.style.top = emCima ? '4%' : 'auto'; box.style.bottom = emCima ? 'auto' : '4%'; const doPrologo = window.CASA_QV === 'prologo'; const COR_FALA = {'NATASHA': 'rgba(110,12,48,.9)', 'PRINCESA': 'rgba(22,52,120,.9)', 'LÁZARO': 'rgba(78,54,30,.92)', 'O REI': 'rgba(128,88,12,.94)', 'SALVATORE': 'rgba(62,68,84,.92)', 'MESTRE DO DESTINO': 'rgba(52,26,92,.92)', 'VIAJANTE': 'rgba(18,82,52,.9)'};
   box.style.background = COR_FALA[quem] || ''; box.style.border = quem === 'O REI' ? '1.5px solid #ffd54f' : ''; { const qn = document.getElementById('fala_quem'); if (qn) qn.style.color = quem === 'O REI' ? '#fff' : ''; } box.style.textAlign = '';   // cada personagem com a sua cor, do começo ao fim   // cada irmã com a sua cor (Natasha vinho, Sofia azul)   // no prólogo, o nome de cada irmã aparece em dourado para saber quem fala
   const semNome = !quem || (window.CASA_SO_LEGENDA && quem !== 'MESTRE DO DESTINO'); quemEl.textContent = semNome ? '' : (quem === 'PRINCESA' ? 'SOFIA' : quem === 'VIAJANTE' ? (JOG.nome || 'VOCÊ').toUpperCase() : quem); quemEl.style.display = semNome ? 'none' : 'block'; if (texto !== _digTxt) { _digTxt = texto; _digT0 = performance.now(); clearInterval(_digI); txtEl.textContent = '';
-    _digI = setInterval(() => { const n = Math.ceil((performance.now() - _digT0)/30); txtEl.textContent = texto.slice(0, n); if (n >= texto.length) clearInterval(_digI); }, 30); } }   // o nome de quem fala sempre aparece em dourado
+    _digI = setInterval(() => { const n = Math.ceil((performance.now() - _digT0)/52); txtEl.textContent = texto.slice(0, n); if (n >= texto.length) clearInterval(_digI); }, 52); } }   /* digitação no ritmo de quem fala */   // o nome de quem fala sempre aparece em dourado
 function tocar(chave){ const src = AUD[chave]; if (!src) return null; const a = new Audio(src); a.play().catch(() => { btSom.style.display = 'block'; btSom.onclick = () => { a.play(); btSom.style.display = 'none'; }; }); return a; }
 const F = window.CASA_FALAS || {};
 // duração de cada fala: com voz, a do áudio; sem voz, tempo de leitura
-function durFala(chave, texto){ const a = audioAtual; if (AUD[chave] && a && isFinite(a.duration) && a.duration > 0) return a.duration + .8; return 2.5 + texto.length*.055; }
+function durFala(chave, texto){ const a = audioAtual; if (AUD[chave] && a && isFinite(a.duration) && a.duration > 0) return a.duration + .8; return 2.8 + texto.length*.062; }
 const ROTEIRO = [
   ['porta', 6.5], ['mestre_surge', 2.0], ['missao', null], ['missao2', null], ['missao3', null], ['missao4', null], ['mestre_some', 1.6], ['abre', 4.2], ['sala', 2.2], ['lazaro', null], ['fim', 1e9]];
 function entrar(f){ fase = f; faseT0 = tl;
@@ -21814,9 +21865,9 @@ function capitulo(d, inicial, aoEscurecer, aoFim){ const velho = document.getEle
   o.style.opacity = inicial ? 1 : 0; document.body.appendChild(o); const fala = document.getElementById('fala'); if (fala) fala.style.visibility = 'hidden';
   requestAnimationFrame(() => o.style.opacity = 1); const t0 = performance.now(), partes = [...o.children];
   setTimeout(() => { if (aoEscurecer) aoEscurecer(); partes.forEach((p, i) => setTimeout(() => p.style.opacity = 1, i*350)); }, inicial ? 150 : 950);
-  const acabar = () => { const dt = performance.now() - t0; if (dt < 4000 || ((window.MOD_PEND || 0) > 0 && dt < 7000)) return setTimeout(acabar, 150);
+  const acabar = () => { const dt = performance.now() - t0; if (dt < 5300 || ((window.MOD_PEND || 0) > 0 && dt < 8000)) return setTimeout(acabar, 150);
     partes.forEach(p => p.style.opacity = 0); setTimeout(() => { o.style.transition = 'opacity 1.1s ease'; o.style.opacity = 0; setTimeout(() => { o.remove(); if (fala) fala.style.visibility = ''; if (aoFim) aoFim(); }, 1150); }, 550); };
-  setTimeout(acabar, 4000); }
+  setTimeout(acabar, 5300); }
 // troca o estado da cena: o que era da cena anterior (a palavra COMPAIXÃO, quem estava na sala...) é apagado antes
 const BASE_VARS = {}; for (const k of Object.keys(window)) if (/^CASA_/.test(k)) BASE_VARS[k] = window[k];
 function trocaVars(js){ let v = {}; try { v = JSON.parse(js); } catch (e) {} for (const k of Object.keys(window)) if (/^CASA_/.test(k) && !(k in BASE_VARS) && k !== 'CASA_FALA_PAI') delete window[k];
@@ -21887,7 +21938,7 @@ C2_EPILOGO_TXT = ("Esta é uma obra criada para entreter, emocionar e ensinar, p
 # encerramento: a cena escurece devagar até o preto, surge FIM, depois o texto final; a trilha continua e se despede baixando o volume
 C2_EPILOGO_JS = """window.iniciaEpilogo = function(){ if (window._epi) return; window._epi = 1;
 const d = document.createElement('div'); d.id = 'epilogo';
-d.innerHTML = "<div id='ep_fim'>FIM<div id='ep_cont'>... E CONTINUA</div></div><div id='ep_txt'>" + %s.map(t => '<p>' + t + '</p>').join('') + "</div>";
+d.innerHTML = "<div id='ep_fim'>FIM</div><div id='ep_txt'>" + %s.map(t => '<p>' + t + '</p>').join('') + "</div>";
 const css = document.createElement('style');
 css.textContent = "#epilogo{position:absolute;inset:0;z-index:50;background:#000;opacity:0;transition:opacity 7s ease-in;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6%%;box-sizing:border-box}" +
   "#ep_fim{font:400 clamp(44px,9vw,84px) Georgia,serif;letter-spacing:.32em;margin-right:-.32em;color:#f1e3bf;opacity:0;transform:scale(.94);transition:opacity 3s ease,transform 4s ease;text-shadow:0 0 28px rgba(232,200,110,.35)}" +
@@ -22044,7 +22095,7 @@ LAZARO_FIM = ["Sabe de uma coisa? As suas palavras e a sua presença já me dera
 
 def casa2_dur_fala(chave, com_voz):
     txt = CASA2_FALAS[chave][1]
-    return (len(txt)/13 + 1.6) if com_voz else (2.5 + len(txt)*.055)
+    return (len(txt)/13 + 1.6) if com_voz else (2.8 + len(txt)*.062)
 
 
 def casa2_iniciar():
@@ -22771,7 +22822,7 @@ CASA2_VOZES.setdefault("PRINCESA", ("coral", "Voz feminina firme e delicada, de 
 
 
 def c2_dur(texto):
-    return (len(texto)/13 + 2.5) if casa2_premium_ativo() else max(4.0, 3 + len(texto)*.055)
+    return (len(texto)/13 + 2.5) if casa2_premium_ativo() else max(4.5, 3.2 + len(texto)*.062)
 
 
 # ---------- filas: sequências de cena que andam sozinhas (falas fixas do roteiro)
@@ -22827,6 +22878,8 @@ def c2_cena_fila(e):
     muda = prox is not None and (prox[0] != cena3d or (prox[3] or {}).get("extra", {}).get("CASA_EPILOGO"))   # o próximo passo é outro cenário: escurece antes
     sai = 0
     c2_cena_chat((quem, texto) if texto else None, 430, cena3d, jog=e["look"], sai=sai, **kw2)
+    if ((kw or {}).get("extra") or {}).get("CASA_EPILOGO"):   # o encerramento: o botão de compartilhar já vem junto com o texto final
+        c2_botao_compartilhar()
     if e.get("pendente_voz"):
         casa2_falar(e.pop("pendente_voz"))
     c2_fila_relogio()
@@ -23465,7 +23518,7 @@ def c2_natasha_intro(e):
     pt, pr = {"extra": {"CASA_VELA_PORTA": True}}, {"extra": {"CASA_QV": "proposta"}}   # a conversa na porta do quarto dela, no corredor
     tj = lambda k, **o: dict({"extra": {"CASA_QV": "traje", "CASA_TRAJE": k, "CASA_PRINCIPE": k >= 3}}, **o)
     lz = {"extra": {"CASA_VELA_PORTA": True, "CASA_VELA_LZ": True}}
-    c2_fila(e, [("vela", "", "", {"extra": {"CASA_VELA_LZ": True}, "dur": 13.6, "cap": c2_cap(e, 2)}),   # Lázaro, de pé, leva o viajante até a porta da Natasha e bate
+    c2_fila(e, [("vela", "", "", {"extra": {"CASA_VELA_LZ": True}, "dur": 15.0, "cap": c2_cap(e, 2)}),   # Lázaro, de pé, leva o viajante até a porta da Natasha e bate
                 ("vela", "LÁZARO", f"Natasha, {c2_ele(e, 'o novo criado chegou', 'a nova criada chegou')}.", lz),
                 ("vela", V, f"Boa noite. Sou {c2_ele(e, 'o criado', 'a criada')} que veio servir à princesa.", pt),
                 ("vela", "NATASHA", f"Então você é {c2_ele(e, 'o novo criado', 'a nova criada')}? Que bom que chegou. Talvez tenha aparecido justamente na hora certa.", pt),
@@ -23591,26 +23644,26 @@ def c2_final_casa(e):
     andar_ = c2_ele(e, "andarilho corajoso", "andarilha corajosa")
     passos = [("coliseu", "", "", dict(bj, dur=9.5)),   # a arena se desfaz no quintal; Sofia corre até ele e o beija
               ("coliseu", S_, "Antes de irmos, preciso me despedir da minha irmã.", {"extra": {"CASA_COL": "beijo", "CASA_BEIJO_FIM": True}}),
-              ("caminho", "", "", {"extra": {"CASA_CAMINHO": "irma"}, "dur": 10.8, "cap": c2_cap(e, 5)}),
+              ("caminho", "", "", {"extra": {"CASA_CAMINHO": "irma"}, "dur": 12.2, "cap": c2_cap(e, 5)}),
               ("quarto", "", "", dict(ep, dur=4.5)),
               ("quarto", N, "Eu consegui. Acreditaram na profecia... até o meu pai. Ele prometeu um viajante destemido... e mandou um andarilho qualquer.", ep),
               ("quarto", N, "Profecia? Uma mera lenda que eu inventei. Escrevi com o meu próprio sangue. Agora o trono é meu.", ep),
               ("quarto", S_, "A profecia... era só o seu sangue numa parede?", nat),
               ("quarto", S_, "Eu não vou mais embora.", nat),
               ("quarto", S_, f"Então você não é {c2_ele(e, 'um cavaleiro lendário', 'uma cavaleira lendária')}... é apenas {c2_ele(e, 'um', 'uma')} {andar_}.", nat),
-              ("quarto", N, "E o que faremos com o estrangeiro?", nat),
-              ("quarto", S_, "Ele arriscou a própria vida por nós!", nat),
+              ("quarto", N, f"E o que faremos com {c2_ele(e, 'o estrangeiro', 'a estrangeira')}?", nat),
+              ("quarto", S_, f"{c2_ele(e, 'Ele', 'Ela')} arriscou a própria vida por nós!", nat),
               ("quarto", S_, "Você tem algum lugar para morar?", nat),
               ("quarto", V, "Não.", nat),
               ("quarto", S_, "Então pode ficar aqui.", nat),
               ("quarto", "", "", dict(sai, dur=4.2)),   # Sofia sai do quarto; Natasha se aproxima, a sós com ele
               ("quarto", N, "Você matou o braço direito do meu pai! O homem que deu o seu sangue várias vezes por ele e que nos protegia.", so),
               ("quarto", N, "Você até poderá ficar aqui, mas será nosso serviçal!", so),
-              ("quarto", N, "Terá que passar pano na casa, preparar a comida, cuidar das plantas e do jardim. E dormirá em uma cadeira lá fora!", so),
-              ("rede", "", "", dict(rd(CASA_SEM_MESTRE=True, CASA_JARDIM="rega"), dur=11.8, cap=c2_cap(e, 6))),   # sem falas: o herói rega o jardim...
+              ("quarto", N, "Terá que passar pano na casa, preparar a comida, cuidar das plantas e do jardim. E dormirá na edícula!", so),
+              ("rede", "", "", dict(rd(CASA_SEM_MESTRE=True, CASA_JARDIM="rega"), dur=13.2, cap=c2_cap(e, 6))),   # sem falas: o herói rega o jardim...
               ("rede", "", "", dict(rd(CASA_SEM_MESTRE=True, CASA_JARDIM="senta"), dur=6.5)),   # ...e vai se sentar na cadeira, ao lado da edícula
               ("rede", "", "", dict(rd(CASA_REI=True, CASA_TRANSFORMA=True), dur=20)),   # o Mestre sai da névoa, gira e vira o Rei; a câmera mostra ele e o viajante sentado
-              ("rede", M, "Cadeira dura, não é, estrangeiro?", coroa),
+              ("rede", M, f"Cadeira dura, não é, {c2_ele(e, 'estrangeiro', 'estrangeira')}?", coroa),
               ("rede", M, "Antes de você dormir, eu te devo uma história. A verdadeira.", coroa),
               ("rede", M, "Eu sou o Rei desta casa. O Rei que o Lázaro matou.", coroa),
               ("rede", M, "Ele era o capitão da minha guarda. Amava a minha filha... e eu disse não. Naquela noite, ele me matou.", coroa),
@@ -23620,7 +23673,7 @@ def c2_final_casa(e):
               ("rede", M, "O homem que me matou ia descansar em paz. Eu não podia permitir.", coroa),
               ("rede", M, "Por isso te pedi para consolá-lo. Não foi bondade. Foi preparo.", coroa),
               ("rede", M, f"E por isso te mandei dizer que era meu {c2_ele(e, 'amigo', 'amiga')} e {c2_ele(e, 'o prometido', 'a prometida')} da minha filha. Eu sabia que nenhuma palavra no mundo despertaria tanto ódio nele.", coroa),
-              ("rede", M, "A traição gera o ódio, estrangeiro. E o ódio é o que mais pesa no Vale das Sombras.", coroa),
+              ("rede", M, f"A traição gera o ódio, {c2_ele(e, 'estrangeiro', 'estrangeira')}. E o ódio é o que mais pesa no Vale das Sombras.", coroa),
               ("rede", M, "A última flecha foi minha. Fui eu que guiei a sua mão.", coroa),
               ("rede", M, "Na minha cabeça, a Sofia teria a eternidade... e o Lázaro, a escuridão ao meu lado no Vale das Sombras. Para sempre.", coroa),
               ("rede", M, "Só que a profecia nunca existiu. Era uma lenda que a Natasha inventou para tirar a irmã do trono. E eu acreditei nela... como você acreditou em mim.", coroa),
@@ -23630,13 +23683,17 @@ def c2_final_casa(e):
     passos += [("rede", M, t, coroa) for t in REI_CONSELHO[:-1]]
     passos += [("rede", M, REI_CONSELHO[-1], rd(CASA_REI=True, CASA_REI_SAI=True)),
                ("rede", "", "", dict(rd(CASA_SEM_MESTRE=True), dur=5.5)),   # o Rei some; o viajante fica na cadeira, refletindo
-               ("porta", "", "", dict(fin("sobe"), dur=13.4, cap=c2_cap(e, 7))),   # a fachada, como no início: a câmera chega à porta e, como o Mestre, ela surge
-               ("porta", N, "Ora, ora... mais um viajante na minha porta. Veio ser o novo criado? Que desperdício. Tenho algo muito melhor para você. Vá até a princesa e diga, palavra por palavra:", fin("fala")),
+               ("porta", "", "", dict(fin("sobe"), dur=14.8, cap=c2_cap(e, 7))),   # a fachada, como no início: a câmera chega à porta e, como o Mestre, ela surge
+               ("porta", N, "Então você é o novo criado... Criado, criado, criado... hihi. Que desperdício. Eu tenho algo muito melhor para você.", fin("fala")),   # enlouquecida pela inveja: descabelada, risinhos, trancos
+               ("porta", N, "Vá até a princesa e diga, palavra por palavra:", fin("fala")),
                ("porta", N, "\"Minha obra na Terra finalmente foi reconhecida, e agora poderei levar alguém especial comigo.\"", fin("fala")),
                ("porta", N, "\"Como já encontrei minha salvação, os Deuses apontaram você para mim e me revelaram toda a verdade.\"", fin("fala")),
                ("porta", N, "\"Você foi enganada pela sua irmã. Este mundo não é para você. Venha comigo!\"", fin("fala")),
                ("porta", N, "Ela tem muitos bens. Você vai desfrutando de tudo... enquanto ela espera, sentadinha, a tal vida eterna. Gostou do acordo?", fin("fala")),
-               ("porta", N, f"Ah, quase me esqueço: antes, passe na edícula e console {c2_ele(e, 'o', 'a')} {e['nome']}. {c2_ele(e, 'Coitado', 'Coitada')}, está tão mal... Diga a {c2_ele(e, 'ele', 'ela')} que a alma {c2_ele(e, 'dele', 'dela')} também tem salvação.", fin("fala")),
+               ("porta", N, "Sabe o que é? O meu papaizinho... não conseguiu tirá-la daqui. E agora sobrou para essa desgraçada a missão. Para mim! A filha que ele tanto odiava!", fin("fala")),
+               ("porta", N, f"Mas, antes, vá até a edícula e fale com {c2_ele(e, 'o', 'a')} {e['nome']}. {c2_ele(e, 'Ele', 'Ela')} vai conduzir você.", fin("fala")),
+               ("porta", N, f"E não se esqueça de {c2_ele(e, 'consolá-lo', 'consolá-la')}... {c2_ele(e, 'Ele', 'Ela')} cometeu um crime horrível e está morrendo de arrependimento.", fin("fala")),
+               ("porta", N, f"Não deixe que {c2_ele(e, 'ele', 'ela')} morra com essa tristeza. Diga a {c2_ele(e, 'ele', 'ela')} que a alma {c2_ele(e, 'dele', 'dela')} tem salvação...", fin("fala")),
                ("porta", "", "", dict(fin("vira"), dur=10))]   # o sorriso; ela gira na névoa e vira o boneco do jogador
     passos += [("porta", V, t, fin("licao")) for t in LICAO_FINAL]
     passos += [("porta", "", "", dict(fin("licao", CASA_EPILOGO=True), dur=C2_EPILOGO_SEG))]   # tela preta: FIM... E CONTINUA
@@ -24121,12 +24178,21 @@ def casa2_pdf(e):
     return bytes(pdf.output())
 
 
+def c2_botao_compartilhar():
+    """O botão de compartilhar do encerramento. Aparece sozinho quando surge o texto "Esta é uma obra..." (uns 12 s depois do FIM começar)
+    e é exatamente o mesmo elemento no último passo e na tela do fim, então não pisca nem some na troca."""
+    st.markdown(CSS_PORTA + "<style>.share-espera{opacity:0;animation:shareAparece 1.4s ease 12s forwards}@keyframes shareAparece{to{opacity:1}}</style>"
+                f"<div class='share-espera'><a class='share-vivo' href='{LINK_AFILIADOS}' target='_blank' style='display:block;max-width:440px;margin:.8rem auto 0;text-align:center;padding:.85rem .9rem;line-height:1.3'>📣 COMPARTILHAR A CASA DOS AGENTES<br>"
+                "<span style='font-weight:700;font-size:.9em'>Você é um dos nossos afiliados: compartilhe e ganhe R$&nbsp;10 💰</span></a></div>", unsafe_allow_html=True)
+
+
 def c2_cena_fim(e):
-    """O fim: a tela do encerramento ("Esta é uma obra...") continua; embaixo, só o botão de compartilhar."""
+    """O fim: a tela do encerramento ("Esta é uma obra...") continua; embaixo, o botão de compartilhar e a volta para os jogos."""
     if e.get("serve"):
         c2_cena_chat(None, 430, "porta", jog=e["look"], extra={"CASA_FINAL": "licao", "CASA_EPILOGO": True})   # a mesma cena do último passo: nada recarrega
-    st.markdown(CSS_PORTA + f"<a class='share-vivo' href='{LINK_AFILIADOS}' target='_blank' style='display:block;max-width:440px;margin:.8rem auto 0;text-align:center;padding:.85rem .9rem;line-height:1.3'>📣 COMPARTILHAR A CASA DOS AGENTES<br>"
-                "<span style='font-weight:700;font-size:.9em'>Você é um dos nossos afiliados: compartilhe e ganhe R$&nbsp;10 💰</span></a>", unsafe_allow_html=True)
+    c2_botao_compartilhar()
+    if e.get("serve"):
+        st.button("⬅️ Todos os jogos", key="c2_voltar_fim", on_click=_ir_inicio)
 
 
 def c2_princesa_iniciar(e):
@@ -24136,7 +24202,7 @@ def c2_princesa_iniciar(e):
     e["confianca"] = "alta"
     V = "VIAJANTE"
     en, so = {"extra": {"CASA_QV": "sofia_encontro"}}, {"extra": {"CASA_QV": "sofia_encontro", "CASA_SEM_NAT": True}}
-    c2_fila(e, [("caminho", "", "", {"dur": 16.6, "cap": c2_cap(e, 3)}),
+    c2_fila(e, [("caminho", "", "", {"dur": 18.0, "cap": c2_cap(e, 3)}),
                 ("quarto", "NATASHA", f"Sofia, quero lhe apresentar uma pessoa. {c2_ele(e, 'Este é o viajante', 'Esta é a viajante')} de quem lhe falei. {c2_ele(e, 'Ele', 'Ela')} veio conhecê-la.", en),
                 ("quarto", "PRINCESA", f"Então você é {c2_ele(e, 'o viajante', 'a viajante')} que veio me levar embora?", en),
                 ("quarto", V, f"Sou eu, princesa. Fui {c2_ele(e, 'o primeiro', 'a primeira')} a cruzar a porta desta casa.", en),
@@ -24173,7 +24239,7 @@ def c2_confronto(e):
     """O confronto é uma cena fechada: o viajante conta a mentira, Lázaro explode de ódio e o Mestre chama o duelo. Ninguém digita aqui."""
     V, ed = "VIAJANTE", {"velas": 4, "pose": "pe", "extra": {"CASA_ODIO": True}}   # na edícula, Lázaro de pé, as quatro velas acesas
     L, M = "LÁZARO", "MESTRE DO DESTINO"
-    c2_fila(e, [("cicatriz", "", "", dict(ed, dur=5.8, cap=c2_cap(e, 4))),
+    c2_fila(e, [("cicatriz", "", "", dict(ed, dur=7.2, cap=c2_cap(e, 4))),
                 ("cicatriz", V, f"Lázaro, vim me despedir. Eu sou {c2_ele(e, 'amigo', 'amiga')} do Rei... e fui {c2_ele(e, 'prometido', 'prometida')} à princesa. Vou levá-la comigo.", ed),
                 ("cicatriz", L, f"{c2_ele(e, 'Amigo', 'Amiga')} do Rei? {c2_ele(e, 'Prometido', 'Prometida')}?... Você entrou aqui dizendo que era {c2_ele(e, 'um criado', 'uma criada')}.", ed),
                 ("cicatriz", L, f"Eu guardo esta casa desde o tempo do Rei e nunca vi você por aqui. O Rei jamais falou de você!", ed),
@@ -24255,7 +24321,7 @@ import os as _os
 CASA_MUSICA_DIR = _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "musicas_casa")
 CASA_TRILHAS = {"01": "casa_01_abertura.mp3", "02": "casa_02_lazaro.mp3", "03": "casa_03_salvatore.mp3", "04": "casa_04_natasha.mp3",
                 "05": "casa_05_princesa.mp3", "06": "casa_06_duelo.mp3", "07": "casa_07_fuga.mp3", "08": "casa_08_calabouco.mp3",
-                "09": "casa_09_revelacao.mp3", "10": "casa_10_final.mp3", "11": "casa_11_despedida.mp3", "12": "casa_12_batalha.mp3", "13": "casa_13_mestre.mp3"}   # 11: piano e cordas de despedida, no final da varanda e do Rei
+                "09": "casa_09_revelacao.mp3", "10": "casa_10_final.mp3", "11": "casa_11_despedida.mp3", "12": "casa_12_batalha.mp3", "13": "casa_13_mestre.mp3", "14": "casa_14_bruxa.mp3"}   # 14: o tema da Natasha bruxa, do fim (surge na fachada, se transforma, lição e FIM)   # 11: piano e cordas de despedida, no final da varanda e do Rei
 _TRILHA_3D = {"coliseu": "12", "vela": "02", "batida": "08", "caminho": "04", "quarto": "04", "combate": "12", "servir": "08", "rede": "10", "gangster": "03", "sedutora": "04", "princesa": "05", "revelacao": "06", "duelo": "06", "fuga": "07", "calabouco": "08",
               "visita": "08", "mestre": "09", "serv1": "09", "serv2": "09", "serv3": "09", "cicatriz": "09", "porta": "09", "campo": "10"}
 
@@ -24263,12 +24329,16 @@ _TRILHA_3D = {"coliseu": "12", "vela": "02", "batida": "08", "caminho": "04", "q
 def c2_trilha(e):
     """Qual faixa toca agora, pelo clima da cena."""
     c = e.get("cena")
+    if c == "fim" and e.get("serve"):
+        return "14"   # a tela do FIM continua com a mesma música do final (o player não troca)
     if c == "fila":
         passo, apos = e["fila"][e["fila_i"]][0], e.get("apos")
         if apos == "abertura":   # o prólogo já toca a trilha da abertura, que segue sem trocar
             return "01"
         if apos == "fim" and e.get("serve"):   # golpe final, vida de serviçal e a rede: a rede segue com a trilha final, sem trocar
             i_rede = next((i for i, p in enumerate(e["fila"]) if p[0] == "rede"), 0)
+            if ((e["fila"][e["fila_i"]][3] or {}).get("extra") or {}).get("CASA_FINAL"):
+                return "14"   # a Natasha surge na fachada como bruxa e vira o participante: a música dela, até o FIM
             if e["fila_i"] >= i_rede and ((e["fila"][e["fila_i"]][3] or {}).get("extra") or {}).get("CASA_TRANSFORMA"):
                 return "13"   # o tema do Mestre volta quando ele sai do bosque e vira o Rei
             return "11" if e["fila_i"] >= i_rede else ("08" if passo in ("servir", "batida") else "04")   # a despedida toca no discurso do Rei até o fim
@@ -24288,7 +24358,7 @@ def casa2_musica(e):
     """Player discreto: toca sozinho em loop (o navegador libera depois do clique em Jogar) e serve de botão de pausa e volume.
     Com os mesmos parâmetros, o Streamlit mantém o mesmo player entre as mensagens, então a música não recomeça a cada fala."""
     faixa = c2_trilha(e)
-    for nome in [CASA_TRILHAS[faixa]] + [CASA_TRILHAS[{"11": "10", "12": "06", "13": "01"}[faixa]]] * (faixa in ("11", "12", "13")):   # sem as faixas novas no repositório, toca as de antes
+    for nome in [CASA_TRILHAS[faixa]] + [CASA_TRILHAS[{"11": "10", "12": "06", "13": "01", "14": "04"}[faixa]]] * (faixa in ("11", "12", "13", "14")):   # sem as faixas novas no repositório, toca as de antes
         arq = _os.path.join(CASA_MUSICA_DIR, nome)
         if not _os.path.exists(arq):   # também aceita as músicas soltas ao lado do jogos.py
             arq = _os.path.join(_os.path.dirname(CASA_MUSICA_DIR), nome)
@@ -24355,8 +24425,7 @@ def casa_jogo_novo():
     """A nova história, cena por cena (ver o roteiro). Abertura automática e conversa com Lázaro."""
     e = S.get("casa2") or casa2_iniciar()
     try:
-        if not (e["cena"] == "fim" and e.get("serve")):   # no fim da história a trilha já se despediu no encerramento
-            casa2_musica(e)
+        casa2_musica(e)   # sempre o mesmo player (no fim ele já foi silenciado pelo encerramento): a cena logo abaixo não muda de lugar e não recarrega
     except Exception:
         pass
     if e["cena"] == "abertura":
@@ -40974,7 +41043,7 @@ if escolhido == SABADO_NOME and S85_EM_BREVE:   # o Sábado em 1985 ainda não a
     s85_em_breve()
     st.stop()
 # durante a jornada da Casa, a tela fica só com o jogo e o chat: nada de distração
-CASA_IMERSIVA = (escolhido == CASA_NOME and S.get("casa2_tela") == "jogo" and not (S.get("casa2") or {}).get("final"))
+CASA_IMERSIVA = (escolhido == CASA_NOME and S.get("casa2_tela") == "jogo" and not ((S.get("casa2") or {}).get("final") and not (S.get("casa2") or {}).get("serve")))   # no fim da história nova a página não muda acima da cena: nada recarrega e a tela preta não volta
 if not CASA_IMERSIVA:
     st.button("⬅️ Todos os jogos", key="btn_voltar", on_click=_ir_inicio)
     st.header(escolhido)
