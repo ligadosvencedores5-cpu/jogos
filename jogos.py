@@ -21839,7 +21839,14 @@ Object.assign(CENAS, {
       const sp = new T.SpotLight(0xffd0e0, 1.2, 8, .5, .5); sp.position.set(.2, 3.4, 1.2); sp.target = s; add(sp); cam.position.set(.15, 1.62, 1.35); cam.lookAt(.05, 1.5, -.9); }
     if (M === 'traje') {   // a transformação, em detalhes: a escolha, o biombo, os ajustes, as botas e o último toque
       const K = window.CASA_TRAJE || 1; guardaRoupa(-4.1, .9, Math.PI/2);
-      const casaco = () => { const c = new T.Mesh(new T.BoxGeometry(.5, .8, .06), new T.MeshStandardMaterial({color: lin('#1d3a7a'), roughness: .5})); c.castShadow = true; add(c); return c; };
+      const casaco = () => { const c = new T.Group(), az = new T.MeshStandardMaterial({color: lin('#1d3a7a'), roughness: .55}); add(c);   // o casaco de príncipe no cabide: ombros, mangas, botões dourados e gola
+        const corpo = new T.Mesh(new T.CylinderGeometry(.2, .26, .78, 14, 1), az); corpo.scale.z = .32; corpo.castShadow = true; c.add(corpo);
+        for (const s_ of [-1, 1]) { const m = new T.Mesh(new T.CylinderGeometry(.055, .07, .62, 10), az); m.position.set(s_*.25, .02, 0); m.rotation.z = s_*.12; m.castShadow = true; c.add(m);
+          const pu = new T.Mesh(new T.CylinderGeometry(.072, .072, .06, 10), ouroM()); pu.position.set(s_*.29, -.29, 0); c.add(pu); }
+        const om = new T.Mesh(new T.BoxGeometry(.56, .06, .12), az); om.position.y = .37; c.add(om); const gola = new T.Mesh(new T.TorusGeometry(.07, .025, 6, 16, Math.PI), ouroM()); gola.position.set(0, .39, .05); gola.rotation.z = Math.PI; c.add(gola);
+        for (let k = 0; k < 4; k++) { const bt = new T.Mesh(new T.SphereGeometry(.018, 8, 6), ouroM()); bt.position.set(0, .25 - k*.15, .085); c.add(bt); }
+        const cb = new T.Mesh(new T.TorusGeometry(.05, .008, 6, 14, Math.PI*1.3), ouroM()); cb.position.set(0, .48, 0); c.add(cb); const bar = new T.Mesh(new T.CylinderGeometry(.008, .008, .5, 6), ouroM()); bar.rotation.z = Math.PI/2; bar.position.y = .41; c.add(bar);
+        return c; };
       if (K === 1) { const s = pessoa(SED, -3.2, .85, 0, 'pe'); charme(s); chega(s, [-2.4, -.4], -3.2, .85, -1.75, .7); const c = casaco(); c.position.set(-3.72, 1.45, .9); c.rotation.y = Math.PI/2;   // o casaco de príncipe pendurado no guarda-roupa
         const eu = pessoa(JOG, -1.75, .7, 0, 'pe'); chega(eu, [-.6, .2], -1.75, .7, -3.3, .85, .4); cam.position.set(-1.35, 1.65, 2.35); cam.lookAt(-2.75, 1.35, .75); }
       if (K === 2) { biombo(-2.1, .35, 0); const eu = pessoa(JOG, -2.1, -.2, 0, 'pe'); chega(eu, [-1.0, .9], -2.1, -.2, -2.1, 1, .1);
@@ -22491,7 +22498,7 @@ function trocaVars(js){ let v = {}; try { v = JSON.parse(js); } catch (e) {} for
   for (const k of Object.keys(BASE_VARS)) if (k !== 'CASA_FALA_PAI' && k !== 'CASA_MOD_BASES') window[k] = BASE_VARS[k];
   Object.assign(window, v); }
 if (window.CASA_FALA_PAI) { const p = lerPai(); if (p) { trocaVars(p.v); window._paiV = p.v; } Object.assign(JOG, window.CASA_JOG || {}); Object.assign(SERV, JOG, SERV_ROUPA); CENA_UNICA = CENAS[window.CASA_CENA] ? window.CASA_CENA : 'porta'; }
-if (MODO === 'abertura') { btPausa.style.display = 'block'; entrar('porta'); if (window.CASA_CAP) { pausado = true; capitulo(window.CASA_CAP, true, null, () => { pausado = false; }); } } else { montar(CENA_UNICA); btPausa.style.display = 'none';
+if (MODO === 'abertura') { btPausa.style.display = 'none'; entrar('porta');   /* sem botão de pausar: a história corre como um filme */ if (window.CASA_CAP) { pausado = true; capitulo(window.CASA_CAP, true, null, () => { pausado = false; }); } } else { montar(CENA_UNICA); btPausa.style.display = 'none';
   if (window.CASA_FALA_PAI) { window.CENA_ESPERA = true; const cap = document.createElement('div'); cap.id = 'capa0';   /* na primeira cena, um letreiro cobre tudo até os personagens chegarem: ninguém aparece do nada */
     cap.style.cssText = 'position:absolute;inset:0;z-index:4;display:grid;place-items:center;background:radial-gradient(#3a1622,#120609 70%);color:#f3d9a0;font:600 clamp(18px,3.4vw,30px) Georgia,serif;letter-spacing:2px;text-align:center;transition:opacity 1.3s ease;pointer-events:none';
     cap.style.background = '#000'; cap.style.transition = 'opacity 1.4s ease';   /* nasce preta, igual ao fim da abertura, e clareia devagar quando os bonecos já carregaram: sem piscada */
@@ -24879,9 +24886,7 @@ def c2_cena_fim(e):
     """O fim: a tela do encerramento ("Esta é uma obra...") continua; embaixo, o botão de compartilhar e a volta para os jogos."""
     if e.get("serve"):
         c2_cena_chat(None, 430, "porta", jog=e["look"], extra={"CASA_FINAL": "licao", "CASA_LICAO_SEG": e.get("licao_seg", 80), "CASA_EPILOGO": True})   # a mesma cena do último passo: nada recarrega
-    c2_botao_compartilhar()
-    if e.get("serve"):
-        st.button("⬅️ Todos os jogos", key="c2_voltar_fim", on_click=_ir_inicio)
+    c2_botao_compartilhar()   # a volta para os jogos fica só na barra lateral
 
 
 def c2_princesa_iniciar(e):
@@ -25057,8 +25062,8 @@ def casa2_musica(e):
             break
     else:
         return
-    st.markdown("<style>.st-key-c2_musica{max-width:300px;margin:0 auto -0.6rem auto;opacity:.55}.st-key-c2_musica:hover{opacity:1}"
-                ".st-key-c2_musica audio{height:32px}</style>", unsafe_allow_html=True)
+    # a música toca, mas o player (com o marcador de tempo) não aparece em nenhuma cena
+    st.markdown("<style>.st-key-c2_musica{position:absolute!important;left:-9999px!important;width:1px!important;height:1px!important;overflow:hidden!important;opacity:0}</style>", unsafe_allow_html=True)
     with st.container(key="c2_musica"):
         st.audio(arq, format="audio/mpeg", loop=True, autoplay=True)
 
@@ -25066,13 +25071,23 @@ def casa2_musica(e):
 
 
 CASA_DONO = "orlando"   # só quem entra no Fliperama com este nome vê o menu de testar cenas
-CASA_TESTE_CENAS = ["Prólogo (as duas irmãs)", "Lázaro (conversa das velas)", "Natasha: corredor, porta e transformação", "Sofia: o encontro e o quadro",
-                    "Confronto no corredor", "Conversa com Lázaro na mesa dos arcos", "Duelo de arco e flecha", "Despedida e espelho", "A escolha",
-                    "Golpe final com Sofia", "Golpe final com Natasha", "A rede e o Rei", "Encerramento (FIM)"]
+CASA_TESTE_CENAS = ["1. Prólogo e abertura (as duas irmãs, o eclipse, a edícula)",
+                    "2. Lázaro: a conversa das velas",
+                    "3. Natasha: corredor, porta e transformação em príncipe",
+                    "4. Sofia: o encontro, o quadro e a fuga",
+                    "5. Lázaro furioso e o Coliseu",
+                    "6. O duelo de arco e flecha",
+                    "7. O beijo e a despedida da irmã",
+                    "8. O espelho: a farsa da Natasha",
+                    "9. O jardim: o serviçal",
+                    "10. O Rei revela a verdade (e o Vale das Sombras)",
+                    "11. Natasha enlouquecida na porta",
+                    "12. O final: o recado e o romance",
+                    "13. Encerramento (FIM)"]
 
 
 def casa2_menu_teste():
-    """Atalho do dono para testar qualquer parte da história sem jogar tudo de novo."""
+    """Atalho do dono para testar qualquer parte da história sem jogar tudo de novo (na ordem do roteiro atual)."""
     with st.expander("🎬 Testar uma cena (só você vê isto)"):
         cena = st.selectbox("Ir direto para:", CASA_TESTE_CENAS, key="c2_teste_cena")
         if st.button("▶ Ir para a cena", key="c2_teste_ir", use_container_width=True):
@@ -25093,21 +25108,19 @@ def casa2_menu_teste():
             elif i == 4:
                 c2_confronto(e)
             elif i == 5:
-                c2_ir(e, "confronto_chat")
-            elif i == 6:
                 e["cena"] = "combate"
                 e.pop("t_combate", None)
-            elif i == 7:
+            elif i >= 6:   # do beijo até o FIM: a fila do final, começando no ponto escolhido
                 c2_combate_fim(e, "ok:1:2")
-            elif i == 8:
-                c2_ir(e, "escolha")
-            elif i >= 9:
-                e["titulos"] += ["Empático", "Arqueiro Lendário"]
-                c2_golpe_iniciar(e, "natasha" if i == 10 else "sofia")
-                if i == 11:
-                    e["fila_i"] = next(k for k, p in enumerate(e["fila"]) if p[0] == "rede")
-                if i == 12:
-                    e["fila_i"] = len(e["fila"]) - 1
+                ex = lambda p: ((p[3] or {}).get("extra") or {})
+                marca = {6: lambda p: True,
+                         7: lambda p: ex(p).get("CASA_QV") == "espelho_porta",
+                         8: lambda p: ex(p).get("CASA_JARDIM") == "rega",
+                         9: lambda p: ex(p).get("CASA_TRANSFORMA"),
+                         10: lambda p: ex(p).get("CASA_FINAL") == "sobe",
+                         11: lambda p: ex(p).get("CASA_FINAL") == "vira",
+                         12: lambda p: ex(p).get("CASA_EPILOGO")}[i]
+                e["fila_i"] = next((k for k, p in enumerate(e["fila"]) if marca(p)), 0)
                 e["fila_t0"] = time.time()
             st.rerun()
 
