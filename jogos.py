@@ -20028,9 +20028,10 @@ const CENAS = {
     luz(0x7f8cff, .6, 26, 0, 9, 9);
     const ar = add(malha(new T.TorusGeometry(1.08, .16, 10, 28, Math.PI), '#5c5c66', 0, 3.0, -.62)); 
     const topo = add(malha(new T.CircleGeometry(.95, 28, 0, Math.PI), '#5a3a1f', 0, 3.0, -.61));
-    cx(1.9, 3.0, .2, '#5a3a1f', 0, 1.5, -.62); for (const k of [-.6, -.2, .2, .6]) cx(.03, 3.0, .22, '#3a2410', k, 1.5, -.6); for (const k of [-.6, -.2, .2, .6]) { const r = cx(.03, .9, .02, '#3a2410', k, 3.25, -.6); r.scale.y = Math.sqrt(Math.max(.05, 1 - (k/.95)**2)); r.position.y = 3.0 + .45*r.scale.y; }
+    const nPorta = cena.children.length; cx(1.9, 3.0, .2, '#5a3a1f', 0, 1.5, -.62); for (const k of [-.6, -.2, .2, .6]) cx(.03, 3.0, .22, '#3a2410', k, 1.5, -.6); for (const k of [-.6, -.2, .2, .6]) { const r = cx(.03, .9, .02, '#3a2410', k, 3.25, -.6); r.scale.y = Math.sqrt(Math.max(.05, 1 - (k/.95)**2)); r.position.y = 3.0 + .45*r.scale.y; }
     for (const y of [.6, 2.4]) cx(1.92, .1, .24, '#2a2a2a', 0, y, -.58, {metalness: .7, roughness: .4});
     add(malha(new T.TorusGeometry(.12, .025, 8, 20), '#8a7a50', .55, 1.4, -.48, {metalness: .8, roughness: .3}));
+    window.PORTA_FRENTE = cena.children.slice(nPorta);   // a porta da frente (no final, Sofia a abre)
     tocha(-1.7, 2.3, -.45); tocha(1.7, 2.3, -.45); cx(.3, .08, .3, '#555', -1.7, 1.95, -.6); cx(.3, .08, .3, '#555', 1.7, 1.95, -.6);
     for (const [x, z, s] of [[-5.5, 1, 1.2], [5.6, .5, 1.3], [-7.5, -3, 1.5], [7.8, -2.5, 1.4], [-3.8, 3.5, .8], [4.3, 3.2, .9], [-9, 2, 1.6], [9.5, 1.5, 1.7]]) arvore(x, z, s);
     for (const [x, z] of [[-3.4, .6], [3.5, .6], [-4.2, 1.4], [4.1, 1.3]]) { const b = es(.45, '#1b3a24', x, .3, z); b.scale.set(1.3, .8, 1); }
@@ -20452,18 +20453,20 @@ function porta2(x, z, larg = 1.8, alt = 2.8){ const o = ouroM(), mad = new T.Mes
   for (const s of [-1, 1]) { const c = new T.Mesh(new T.BoxGeometry(.25, alt, .4), new T.MeshStandardMaterial({map: texPedra('#7a6e60', '#5e5448')})); c.position.set(x + s*(larg/2 + .12), alt/2, z); add(c); }
   return k => fol.forEach(([p, s]) => p.rotation.y = s*1.35*k); }
 CENAS.caminho = function(){ cena.background = new T.Color('#0c0806'); cena.fog = new T.FogExp2('#0c0806', .05); add(new T.HemisphereLight(0x664a33, 0x0c0806, .35));
-  const pd = new T.MeshStandardMaterial({map: texPedra('#3e3630', '#2a241e'), roughness: .9}); const ch = new T.Mesh(new T.PlaneGeometry(4, 22), new T.MeshStandardMaterial({map: texMadeira('#4a3020', '#3a2416'), roughness: .7})); ch.rotation.x = -Math.PI/2; ch.position.z = -6; ch.receiveShadow = true; add(ch);
-  for (const s of [-1, 1]) { const p = new T.Mesh(new T.PlaneGeometry(22, 4), pd); p.position.set(s*2, 2, -6); p.rotation.y = -s*Math.PI/2; p.receiveShadow = true; add(p); }
-  const tt = new T.Mesh(new T.PlaneGeometry(4, 22), new T.MeshStandardMaterial({color: lin('#1a120c')})); tt.rotation.x = Math.PI/2; tt.position.set(0, 4, -6); add(tt);
-  const tp = new T.Mesh(new T.PlaneGeometry(1.4, 20), new T.MeshStandardMaterial({map: texTapete('#7a121c', '#c9a24a', '#4a0a10'), roughness: .9})); tp.rotation.x = -Math.PI/2; tp.position.set(0, .006, -6); add(tp);
-  for (let z = 1; z >= -11; z -= 3) for (const s of [-1, 1]) { tocha(s*1.88, 2.3, z); const c = new T.Mesh(new T.BoxGeometry(.3, 4, .3), new T.MeshStandardMaterial({map: texPedra('#6a6058', '#4e463e')})); c.position.set(s*1.85, 2, z - 1.5); add(c); }
+  const pd = new T.MeshStandardMaterial({map: texPedra('#3e3630', '#2a241e'), roughness: .9}); const ch = new T.Mesh(new T.PlaneGeometry(4, 16.4), new T.MeshStandardMaterial({map: texMadeira('#4a3020', '#3a2416'), roughness: .7})); ch.rotation.x = -Math.PI/2; ch.position.z = -3; ch.receiveShadow = true; add(ch);
+  for (const s of [-1, 1]) { const p = new T.Mesh(new T.PlaneGeometry(16.4, 4), pd); p.position.set(s*2, 2, -3); p.rotation.y = -s*Math.PI/2; p.receiveShadow = true; add(p); }
+  const tt = new T.Mesh(new T.PlaneGeometry(4, 16.4), new T.MeshStandardMaterial({color: lin('#1a120c')})); tt.rotation.x = Math.PI/2; tt.position.set(0, 4, -3); add(tt);
+  const tp = new T.Mesh(new T.PlaneGeometry(1.4, 14.8), new T.MeshStandardMaterial({map: texTapete('#7a121c', '#c9a24a', '#4a0a10'), roughness: .9})); tp.rotation.x = -Math.PI/2; tp.position.set(0, .006, -3.8); add(tp);
+  for (let z = 1; z >= -8; z -= 3) for (const s of [-1, 1]) { tocha(s*1.88, 2.3, z); const c = new T.Mesh(new T.BoxGeometry(.3, 4, .3), new T.MeshStandardMaterial({map: texPedra('#6a6058', '#4e463e')})); c.position.set(s*1.85, 2, z - 1.5); add(c); }
   moldura(-1.95, 2.2, -4.5, .9, 1.2, texRetratoRei(), Math.PI/2); moldura(1.95, 2.2, -7.5, .9, 1.1, texDamasco('#3a2a1a', '#6a4a2a'), -Math.PI/2);
   for (const z of [-2, -8]) planta(-1.6, z, .9);
+  // o corredor termina na parede da porta; atrás dela fica o próprio quarto de Sofia (o mesmo da cena em que os três conversam)
+  for (const [x, y, w, h] of [[-1.575, 2, .85, 4], [1.575, 2, .85, 4], [0, 3.55, 2.3, .9]]) { const pw = new T.Mesh(new T.BoxGeometry(w, h, .3), pd); pw.position.set(x, y, -11.2); pw.castShadow = pw.receiveShadow = true; add(pw); }
   const abre = porta2(0, -11.2); const dentro = new T.PointLight(0xffd8a0, 0, 8, 2); dentro.position.set(0, 1.8, -12); add(dentro);
   const fundo = new T.Mesh(new T.PlaneGeometry(4, 4), new T.MeshBasicMaterial({color: lin('#f0d4a0')})); fundo.position.set(0, 2, -13); add(fundo);
   const CM = window.CASA_CAMINHO || '';
   if (CM === 'fuga') {   // ele sai de mãos dadas com Sofia, já de capa, em direção à porta da frente... e Lázaro surge no meio do corredor
-    dentro.intensity = 2.2; abre(1); const so = pessoa(Object.assign({}, PRIN, {cab: 'longo_ondulado'}), -.3, -9.6, 0, 'pe', .5, {}); tiara(so); const eu = pessoa(JOG, .3, -9.4, 0, 'pe', .5, {});
+    fundo.visible = false; quartoSofiaAtras().intensity = 2.4; dentro.intensity = 2.2; abre(1); const so = pessoa(Object.assign({}, PRIN, {cab: 'longo_ondulado'}), -.3, -9.6, 0, 'pe', .5, {}); tiara(so); const eu = pessoa(JOG, .3, -9.4, 0, 'pe', .5, {});
     andar(so, [-.3, -9.6], [-.3, -2.2], .3, 5.2, .9); andar(eu, [.3, -9.4], [.3, -2.0], .3, 5.2, .9);
     const lz = pessoa(CIC2, 1.55, -.3, -1.6, 'pe', .5, {}); cicatriz(lz); andar(lz, [1.55, -.3], [.35, -.5], 5.0, 1.0, 1.1, Math.PI + .15);   /* ele sai de trás da coluna e barra a passagem */
     EXTRAS.push(t => { const z = Math.min(-.2, -6.4 + t*1.2); cam.position.set(-.4, 1.75, z + 3.2); cam.lookAt(0, 1.45, z - 4); if (t > 5.0) { const k = Math.min(1, (t - 5.0)/1.2), e_ = k*k*(3 - 2*k); cam.position.set(-.4 + 1.6*e_, 1.72, -1.0 + 1.5*e_); cam.lookAt(-.1*e_, 1.48, -1.6); } });
@@ -20475,7 +20478,7 @@ CENAS.caminho = function(){ cena.background = new T.Color('#0c0806'); cena.fog =
     cam.position.set(.2, 2.0, 5.7); cam.lookAt(0, 1.35, -.3); return; }
   // Natasha bate e abre as portas: lá dentro, no quarto, Sofia já está de pé esperando, de frente para a porta e olhando para eles.
   // Natasha olha para trás ("vem") e os dois entram; a cena seguinte é o mesmo encontro, de perto, dentro do quarto.
-  fundo.position.z = -17; fundo.scale.set(1.2, 1.2, 1); fundo.material = new T.MeshStandardMaterial({map: texDamasco('#efe3cf', '#d6c09c'), roughness: .9});
+  fundo.visible = false; const encheQ = quartoSofiaAtras();   // lá dentro, o mesmo quarto de Sofia da conversa: janelas, cortinas vermelhas e o quadro do Rei com Lázaro
   const sof = pessoa(Object.assign({}, PRIN, {cab: 'longo_ondulado'}), .2, -14.2, mira(.2, -14.2, .1, -9.3), 'pe', .5, {}); tiara(sof);
   const luzSof = new T.SpotLight(0xffe8c8, 0, 9, .45, .6); luzSof.position.set(.2, 3.4, -12.2); luzSof.target = sof; add(luzSof);
   const nat = pessoa(SED, -.35, 2.2, Math.PI, 'pe', .5, {}), eu = pessoa(JOG, .35, 2.4, Math.PI, 'pe', .5, {});
@@ -20484,7 +20487,7 @@ CENAS.caminho = function(){ cena.background = new T.Color('#0c0806'); cena.fog =
   const un = nat.userData, vn = VIVOS.find(x => x.g === nat), cy0 = vn ? vn.cy : 0;
   EXTRAS.push(t => { if (t > 7.0 && t < 7.9) { un.bD.o.rotation.x = -1.35; un.bD.c.rotation.x = -.9 - .35*Math.max(0, Math.sin((t - 7.0)*18)); }
     if (vn) { const o = t > 9.4 && t < 10.6 ? Math.min(1, (t - 9.4)/.4, (10.6 - t)/.4) : 0; vn.cy = cy0 - .75*o; }   // portas abertas: ela olha para trás, para ele
-    const k = Math.max(0, Math.min(1, (t - 8.3)/1.6)); abre(k*k*(3 - 2*k)); dentro.intensity = 3*k; luzSof.intensity = 1.8*k;
+    const k = Math.max(0, Math.min(1, (t - 8.3)/1.6)); abre(k*k*(3 - 2*k)); dentro.intensity = 3*k; luzSof.intensity = 1.8*k; encheQ.intensity = 2.4*k;
     const z = Math.max(-6.0, 5.7 - t*1.76), q = Math.max(0, Math.min(1, (t - 8.9)/1.5)), e_ = q*q*(3 - 2*q);   // portas abrindo: a câmera sobe por cima dos dois e encontra o rosto de Sofia
     const P0 = [.2 + .1*Math.sin(t*.7), 2.0 + .03*Math.sin(t*3.1), z], A0 = [0, 1.35, z - 6], ad = Math.min(1.0, Math.max(0, t - 10.6)*.5), P1 = [.05, 2.12, -8.3 - ad], A1 = [.2, 1.5, -14.2];
     cam.position.set(P0[0] + (P1[0] - P0[0])*e_, P0[1] + (P1[1] - P0[1])*e_, P0[2] + (P1[2] - P0[2])*e_); cam.lookAt(A0[0] + (A1[0] - A0[0])*e_, A0[1] + (A1[1] - A0[1])*e_, A0[2] + (A1[2] - A0[2])*e_); });
@@ -20710,7 +20713,7 @@ function finalNatasha(){ const MF = window.CASA_FINAL, cl = x => Math.max(0, Mat
   if (MF === 'sobe') { EXTRAS.push(t => { const k = cl((t - 6.6)/2); nat.position.y = -2.2*(1 - k) + .05*Math.sin(t*1.3)*(1 - k); nat.visible = k > .02; const a = cl(t/6.5), e_ = a*a*(3 - 2*a);   /* igual ao Mestre: a câmera chega à porta e, só então, ela surge do chão */
     if (t < 6.6) { cam.position.set(.4*(1 - e_), 2.2 - .45*e_, 17 - 11.3*e_); cam.lookAt(0, 4.6 - 2.85*e_, 2.2*e_); } else { const k2 = sv(cl((t - 6.6)/2.6)); cam.position.set(0, 1.75 - .2*k2, 5.7 - 1.15*k2); cam.lookAt(0, 1.75 - .37*k2, 2.2); } }); return; }   /* ...e a câmera chega perto: ela fica do tamanho que o Mestre ocupava na tela */
   if (MF === 'fala') { EXTRAS.push(t => { cam.position.set(.05*Math.sin(t*.3), 1.55, 4.55 - Math.min(.3, t*.02)); cam.lookAt(0, 1.38, 2.2); }); return; }
-  if (MF === 'licao') { const v = VIVOS.find(x => x.g === eu); if (v) v.gest = true; EXTRAS.push(t => { cam.position.set(.04*Math.sin(t*.2), 1.55, 4.55 - Math.min(.5, t*.02)); cam.lookAt(0, 1.4, 2.2); }); return; }
+  if (MF === 'licao') { finalRomance(eu); return; }
   // vira: o sorriso, o giro e a troca dentro da névoa (a mesma mágica do Mestre virando o Rei)
   const n = 420, pg = new T.BufferGeometry(), pp = new Float32Array(n*3), ang = [], rad = [], alt = [], vel = [];
   for (let i = 0; i < n; i++) { ang.push(Math.random()*6.28); rad.push(.3 + Math.random()*1.1); alt.push(Math.random()*3); vel.push(.6 + Math.random()*.9); }
@@ -20727,6 +20730,37 @@ function finalNatasha(){ const MF = window.CASA_FINAL, cl = x => Math.max(0, Mat
     brilhoC.intensity = 2*kn + 8*Math.exp(-((t - 4.5)**2)/.12);
     cam.position.set(.05*Math.sin(t*.3), 1.58, 4.6 - .2*sv(cl(t/9))); cam.lookAt(0, 1.4, 2.2); });
   EXTRAS.push(t => { if (t < .1) { sumirPessoa(eu, 0); } }); }
+// 💞 o romance do final: Natasha virou o viajante. Enquanto ele dá o recado, Sofia abre a porta da frente, escuta da soleira e vai descendo devagar;
+// chega ao lado dele bem quando ele termina. No encerramento (CASA_EPILOGO), um vira para o outro: a mão dela no ombro dele, a dele na cintura dela, e a luz vai apagando até o FIM.
+function finalRomance(eu){ const cl = x => Math.max(0, Math.min(1, x)), sv = x => x*x*(3 - 2*x), EP = !!window.CASA_EPILOGO, L = +(window.CASA_LICAO_SEG || 80), D = EP ? L + 30 : 0;
+  const vE = VIVOS.find(x => x.g === eu); if (vE) vE.gest = !EP;
+  (window.PORTA_FRENTE || []).forEach(o => o.visible = false);
+  const vao = add(malha(new T.PlaneGeometry(1.9, 2.6), new T.MeshBasicMaterial({color: lin('#2a1608')}), 0, 1.8, -.7)); vao.castShadow = false;
+  const madP = new T.MeshStandardMaterial({map: texMadeira('#5a3a1f', '#3a2410'), roughness: .6}), folhas = [];
+  for (const s_ of [-1, 1]) { const piv = new T.Group(); piv.position.set(s_*.95, 0, -.52); add(piv); const f = new T.Mesh(new T.BoxGeometry(.95, 2.5, .1), madP); f.position.set(-s_*.475, 1.77, 0); f.castShadow = true; piv.add(f);
+    for (const y of [1.0, 2.6]) { const b = new T.Mesh(new T.BoxGeometry(.93, .08, .12), new T.MeshStandardMaterial({color: lin('#2a2a2a'), metalness: .7, roughness: .4})); b.position.set(-s_*.475, y, 0); piv.add(b); } folhas.push([piv, s_]); }
+  const luzP = new T.PointLight(0xffc27a, 0, 8, 1.6); luzP.position.set(0, 1.9, -.2); add(luzP);
+  const so = pessoa(Object.assign({}, PRIN, {cab: 'longo_ondulado'}), 0, -.75, 0, 'pe', .5, {}); tiara(so); const vS = VIVOS.find(x => x.g === so); if (vS) vS.gest = false;
+  const PS = [-.54, 2.3], tAnda = Math.max(6, L - 13.5); andar(so, [0, -.75], PS, tAnda - D, 12, .55, 0);   // ela escuta da soleira e desce nos últimos ~12 s do recado
+  const altura = z => z < -.35 ? .5 : z < .2 ? .64 : z < .65 ? .48 : z < 1.1 ? .32 : z < 1.55 ? .16 : 0; let yS = .5;
+  const uE = eu.userData, uS = so.userData, b0 = b => b ? {o: b.o.rotation.x, z: b.o.rotation.z, c: b.c.rotation.x} : null, mE0 = b0(uE.bD), mS0 = b0(uS.bE);
+  const pose = (b, a, alvo, k) => { if (!b || !a) return; b.o.rotation.x = a.o + (alvo.o - a.o)*k; b.o.rotation.z = a.z + (alvo.z - a.z)*k; b.c.rotation.x = a.c + (alvo.c - a.c)*k; };
+  const luzes = []; let base = null;
+  EXTRAS.push(t => { const T_ = t + D;
+    const ka = sv(cl((T_ - 1.0)/1.8)); folhas.forEach(([p, s_]) => p.rotation.y = s_*1.35*ka); luzP.intensity = 3.2*ka; vao.material.color.copy(lin('#2a1608')).lerp(lin('#ffcf8a'), ka);   // a porta abre e a luz quente sai
+    so.visible = T_ > 1.5; yS += (altura(so.position.z) - yS)*.2; so.position.y = yS;
+    if (vS && !EP) vS.cy = T_ < tAnda ? .08*Math.sin(T_*.4) : 0;
+    const cam1 = sv(cl(T_/(L + 1))), P0 = [0, 1.78, 6.8], A0 = [0, 1.72, .7], P1 = [-.27, 1.62, 5.3], A1 = [-.27, 1.5, 1.6];
+    cam.position.set(P0[0] + (P1[0] - P0[0])*cam1 + .03*Math.sin(t*.2), P0[1] + (P1[1] - P0[1])*cam1, P0[2] + (P1[2] - P0[2])*cam1); cam.lookAt(A0[0] + (A1[0] - A0[0])*cam1, A0[1] + (A1[1] - A0[1])*cam1, A0[2] + (A1[2] - A0[2])*cam1);
+    if (!EP) return;
+    // o fim: um vira para o outro, ela põe a mão no ombro dele e ele, na cintura dela; a luz vai apagando devagar
+    const kv = sv(cl((t - .6)/2.0)), kb = sv(cl((t - 2.2)/1.8)), rE = -1.25*kv, rS = 1.25*kv;
+    eu.rotation.y = rE; if (vE) vE.ry0 = rE; so.rotation.y = rS; if (vS) { vS.ry0 = rS; vS.cy = 0; }
+    pose(uE.bD, mE0, {o: -.75, z: .05, c: -.55}, kb); pose(uS.bE, mS0, {o: -1.35, z: .15, c: -.45}, kb);
+    if (!base) { cena.traverse(o => { if (o.isLight) luzes.push(o); }); base = luzes.map(o => o.intensity); }
+    const kd = 1 - .85*sv(cl((t - 3.0)/7)); luzes.forEach((o, i) => { o.intensity = (o === luzP ? 3.2 : base[i])*kd; });
+    }); 
+  if (EP) window.CASA_EPI_ATRASO = 5500; }   // a tela só começa a escurecer depois do abraço
 // ---------- 🏟️ O COLISEU: o Mestre transforma o quintal numa arena; a justa a cavalo; a arena que volta a ser jardim; o beijo
 function cavalo(cor = '#3a2416', pano = '#7a1020', faixa = '#c9a24a'){ const g = new T.Group(); add(g);
   const pele = new T.MeshStandardMaterial({color: lin(cor), roughness: .5}), escuro = new T.MeshStandardMaterial({color: lin('#120a06'), roughness: .9});
@@ -21773,6 +21807,10 @@ CENAS.boxe = function(){
   menu();
 };
 
+function quartoSofiaAtras(dz = -15.3){   // o quarto de Sofia (igual ao da conversa), visto pela porta do corredor
+  const n0 = cena.children.length, bg = cena.background; salaRica('real'); biombo(2.85, -2.6, -.5); cena.background = bg;
+  for (const o of cena.children.slice(n0)) { if (o.isHemisphereLight) { cena.remove(o); continue; } o.position.z += dz; }
+  const enche = new T.PointLight(0xfff0dc, 0, 13, 2); enche.position.set(0, 3.2, dz + 2.5); add(enche); return enche; }
 function quartoBase(){ const q = window.CASA_QV || ''; return q === 'prologo' ? salaRica('real', {noite: true}) : salaRica(q === 'golpe_sofia' || q.startsWith('sofia_') ? 'real' : 'natasha'); }
 const mira = (x, z, tx, tz) => Math.atan2(tx - x, tz - z);   // ângulo para uma pessoa olhar para um ponto
 // chega andando até (x, z) e vira para olhar o ponto (ox, oz)
@@ -22400,7 +22438,8 @@ function entrar(f){ fase = f; faseT0 = tl;
     MESTRE_ABERT = mestre(0, 2.2, 0); MESTRE_ABERT.visible = false; }
   if (f === 'mestre_surge') { MESTRE_ABERT.visible = true; }
   if (f.startsWith('missao')) { audioAtual = tocar(f); }
-  if (f === 'sala') { montar('cicatriz'); fade.style.opacity = 1; avisaFim(); }   // a porta se abriu: já passa para a sala de Lázaro (a fala dele aparece uma vez só, na conversa)
+  if (f === 'abre') { fade.style.background = '#000'; }   // a porta da edícula se abre e tudo escurece até o preto...
+  if (f === 'sala') { fade.style.opacity = 1; avisaFim(); }   // ...e a sala de Lázaro nasce do preto na cena seguinte, uma vez só (antes ela aparecia aqui, sumia e voltava: a piscada)
   if (f === 'lazaro') { audioAtual = tocar('lazaro'); }
   if (f === 'fim') { box.style.opacity = .92; avisaFim(); } }
 // avisa o servidor que a abertura terminou de verdade (se a aba ficou escondida, a cena esperou e nenhuma fala do Mestre se perdeu)
@@ -22422,7 +22461,7 @@ function anima(){ const agora = performance.now(), real = (agora - ultimo)/1000,
     if (fase.startsWith('missao')) { const f = F[fase] || ['', '']; const p = (audioAtual && isFinite(audioAtual.duration) && audioAtual.duration > 0) ? audioAtual.currentTime/audioAtual.duration*1.15 : v/(f[1].length*.03); legenda(f[0], f[1], p); }
     else if (fase !== 'lazaro' && fase !== 'fim') legenda();
     if (fase === 'abre') { const a = Math.min(1, v/3.4), e_ = a*a*(3 - 2*a); cam.position.set(-10.39*e_, 1.75 - .15*e_, 5.7 + 1.0*e_); cam.lookAt(-11.21*e_, 1.7 - .5*e_, 4.45*e_); luzPorta.position.set(-11.05, 1.5, 4.85); luzPorta.intensity = Math.min(1, v/2.5)*8; fade.style.opacity = Math.max(0, (v - 2.6)/1.6); }   // a porta da edícula se abre
-    if (fase === 'sala') { fade.style.opacity = Math.max(0, 1 - v/1.8); }
+    if (fase === 'sala') { fade.style.opacity = 1; }
     if (fase === 'lazaro' || fase === 'fim') { const f = F.lazaro || ['', '']; const p = fase === 'fim' ? 1 : ((audioAtual && isFinite(audioAtual.duration) && audioAtual.duration > 0) ? audioAtual.currentTime/audioAtual.duration*1.15 : v/(f[1].length*.03)); legenda(f[0], f[1], p); }
     if (fase === 'sala' || fase === 'lazaro' || fase === 'fim') { cam.position.set(cam0.x + .04*Math.sin(t*.3), cam0.y, cam0.z - Math.min(.35, (t - faseT0)*.02)); cam.lookAt(.15, .8, -.5); }
   } else if (CENA_UNICA === 'mestre' && MESTRE_G) { cam.lookAt(0, 1.62, 0); }
@@ -22525,13 +22564,14 @@ css.textContent = "#epilogo{position:absolute;inset:0;z-index:50;background:#000
 document.head.appendChild(css); document.body.appendChild(d);
 const fala = document.getElementById('fala'); if (fala) fala.style.visibility = 'hidden';
 const pz = document.getElementById('pausa'); if (pz) pz.style.visibility = 'hidden';
-requestAnimationFrame(() => requestAnimationFrame(() => { d.style.opacity = 1; }));
-setTimeout(() => { const f = document.getElementById('ep_fim'); f.style.opacity = 1; f.style.transform = 'scale(1)'; try { window.parent.document.body.classList.add('c2-fim'); } catch (e) {} }, 7500);   // o botão de compartilhar só aparece junto com o FIM
-setTimeout(() => { const t = document.getElementById('ep_txt'); t.style.opacity = 1; t.style.transform = 'none'; }, 11500);
+const A = +(window.CASA_EPI_ATRASO || 0);   // o final romântico pede alguns segundos antes de escurecer
+setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(() => { d.style.opacity = 1; })), A);
+setTimeout(() => { const f = document.getElementById('ep_fim'); f.style.opacity = 1; f.style.transform = 'scale(1)'; try { window.parent.document.body.classList.add('c2-fim'); } catch (e) {} }, 7500 + A);   // o botão de compartilhar só aparece junto com o FIM
+setTimeout(() => { const t = document.getElementById('ep_txt'); t.style.opacity = 1; t.style.transform = 'none'; }, 11500 + A);
 setTimeout(() => { try {   // a música de encerramento termina suavemente
   const a = window.parent.document.querySelector('.st-key-c2_musica audio'); if (!a) return; const v0 = a.volume, t0 = performance.now();
   const passo = () => { const k = Math.min(1, (performance.now() - t0)/10000); a.volume = v0*(1 - k); if (k < 1) requestAnimationFrame(passo); else a.pause(); }; passo();
-} catch (e) {} }, 24000);
+} catch (e) {} }, 24000 + A);
 }; if (window.CASA_EPILOGO) window.iniciaEpilogo();""" % json.dumps(C2_EPILOGO_TXT, ensure_ascii=False)
 
 
@@ -23534,7 +23574,9 @@ def c2_entrada(rotulo, chave, mestre=None):
     """A caixa de digitar do jogador: borda laranja pulsando e, do lado, DIGITE em laranja, convidando a escrever.
     Com `mestre`, no lugar do DIGITE fica um pequeno retrato do Mestre do Destino e, acima da caixa, o balão com a orientação dele.
     Enquanto o personagem escreve, o Mestre fecha os olhos e o balão some."""
-    st.markdown(C2_DIGITE_CSS + (C2_MESTRE_CSS if mestre else ""), unsafe_allow_html=True)
+    st.markdown(C2_DIGITE_CSS, unsafe_allow_html=True)
+    if mestre:   # num st.markdown separado: dois blocos <style> colados no mesmo markdown faziam o CSS aparecer como texto na tela
+        st.markdown(C2_MESTRE_CSS, unsafe_allow_html=True)
     with st.container(key="c2_entrada"):
         a, b = st.columns([1, 6], vertical_alignment="center", gap="small")
         if mestre:
@@ -24341,8 +24383,9 @@ def c2_final_casa(e):
                ("porta", N, f"Diga a {c2_ele(e, 'ele', 'ela')} que a alma... (risos)", dict(fin("fala"), dur=5.6)),
                ("porta", N, f"Diga a {c2_ele(e, 'ele', 'ela')} que a alma {c2_ele(e, 'dele', 'dela')}... tem... salvação!", dict(fin("fala"), dur=4.6)),
                ("porta", "", "", dict(fin("vira"), dur=10))]   # ela explode na gargalhada, gira na névoa e vira o boneco do jogador
-    passos += [("porta", V, t, fin("licao")) for t in LICAO_FINAL]
-    passos += [("porta", "", "", dict(fin("licao", CASA_EPILOGO=True), dur=C2_EPILOGO_SEG))]   # tela preta: FIM... E CONTINUA
+    lseg = e["licao_seg"] = round(sum(c2_dur(c2_so_fala(t)) for t in LICAO_FINAL), 1)   # 💞 enquanto ele dá o recado, Sofia abre a porta e desce devagar: chega ao lado dele no fim
+    passos += [("porta", V, t, fin("licao", CASA_LICAO_SEG=lseg)) for t in LICAO_FINAL]
+    passos += [("porta", "", "", dict(fin("licao", CASA_LICAO_SEG=lseg, CASA_EPILOGO=True), dur=C2_EPILOGO_SEG + 6))]   # um vira para o outro, o abraço, a luz apaga: FIM
     e["resultado"] = "Serviçal"
     c2_fila(e, passos, "fim")
 
@@ -24835,7 +24878,7 @@ def c2_botao_compartilhar():
 def c2_cena_fim(e):
     """O fim: a tela do encerramento ("Esta é uma obra...") continua; embaixo, o botão de compartilhar e a volta para os jogos."""
     if e.get("serve"):
-        c2_cena_chat(None, 430, "porta", jog=e["look"], extra={"CASA_FINAL": "licao", "CASA_EPILOGO": True})   # a mesma cena do último passo: nada recarrega
+        c2_cena_chat(None, 430, "porta", jog=e["look"], extra={"CASA_FINAL": "licao", "CASA_LICAO_SEG": e.get("licao_seg", 80), "CASA_EPILOGO": True})   # a mesma cena do último passo: nada recarrega
     c2_botao_compartilhar()
     if e.get("serve"):
         st.button("⬅️ Todos os jogos", key="c2_voltar_fim", on_click=_ir_inicio)
