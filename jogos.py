@@ -19631,10 +19631,10 @@ def casa_porta():
     with st.expander("📜 Regras e avisos (leia antes de entrar)", expanded=not S.get("casa2_18")):
         st.markdown(CASA_REGRAS)
     col_f, col_b = st.columns([3, 2])
+    if "pt_nome" not in S:   # o nome começa com o nome da entrada; a pergunta fica logo antes da confirmação de idade
+        S["pt_nome"] = S.get("casa2_nome", S.get("usuario", "") or "")[:20]
+    S["casa2_nome"] = (S.get("pt_nome") or "").strip()
     with col_f:
-        nome_casa = st.text_input("Como você quer ser chamado dentro da casa?", value=S.get("casa2_nome", S.get("usuario", "") or ""),
-                                  max_chars=20, key="pt_nome", placeholder="Seu nome ou apelido")
-        S["casa2_nome"] = (nome_casa or "").strip()
         st.radio("Você joga como", ["Homem", "Mulher"], horizontal=True, key="pt_sexo",
                  index=1 if S.get("casa2_sexo") == "Mulher" else 0)
         S["casa2_sexo"] = S.get("pt_sexo", "Homem")
@@ -19645,6 +19645,11 @@ def casa_porta():
     with col_b:
         jogo_html(casa2_cena_html("retrato", jog=dict(S["casa2_look"], nome=S["casa2_nome"] or "Você"), who=5, ang=.35, extra={"CASA_CORPO": True}), 260)
         st.caption("👤 Este é você dentro da casa." + (f" **{_html.escape(S['casa2_nome'])}**" if S["casa2_nome"] else ""))
+    st.markdown("<style>.st-key-pt_nome_box [data-testid='stTextInput'] input{border:2px solid #d4a017!important;border-radius:12px!important;font-size:1.05rem!important}"
+                ".st-key-pt_nome_box label p{font-weight:800!important;font-size:1.05rem!important}</style>", unsafe_allow_html=True)
+    with st.container(key="pt_nome_box"):
+        st.text_input("🎭 Como quer ser chamado na trama?", max_chars=20, key="pt_nome", placeholder="Seu nome ou apelido")
+    S["casa2_nome"] = (S.get("pt_nome") or "").strip()
     maior = st.checkbox(":red[**Confirmo que tenho 18 anos ou mais**]", value=bool(S.get("casa2_18")), key="pt_18")
     S["casa2_18"] = maior
     c1, c2 = st.columns(2)
