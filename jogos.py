@@ -19560,7 +19560,7 @@ function charme(g){ const u = g.userData, br = u.bD; if (!br || !u.pelv) return;
   const o0 = {x: br.o.rotation.x, z: br.o.rotation.z}, c0 = br.c.rotation.x, ry0 = g.rotation.y, v = VIVOS.find(x => x.g === g); let tor = 0, ger = 0;
   EXTRAS.push(t => { if (u.andando) { ger *= .9; return; }   // andando: o corpo vai de frente para onde ela vai, e a mão não sobe ao cabelo
     const k = (t + 3) % 8, s = k < 2.8 ? Math.sin(Math.PI*k/2.8) : 0;
-    br.o.rotation.x = o0.x - 2.5*s; br.o.rotation.z = o0.z + .55*s; br.c.rotation.x = c0 - 1.7*s;
+    br.o.rotation.x = o0.x + (-2.3 - o0.x)*s; br.o.rotation.z = o0.z + (.5 - o0.z)*s; br.c.rotation.x = c0 + (-1.7 - c0)*s;   /* vai da pose em que ela está até a mão no cabelo: o cotovelo nunca passa do limite (antes, com a mão na cintura, ele dobrava para trás) */
     if (u.tor) { const nv = .04*Math.sin(t*1.1); u.tor.rotation.z += nv - tor; tor = nv; }   /* o balanço é do tronco: os pés ficam plantados */
     ger = .05*Math.sin(t*.45) + .08*s; g.rotation.y = (v ? v.ry0 : ry0) + ger; });
 }
@@ -19765,7 +19765,10 @@ const CENAS = {
     const POSE = window.CASA_POSE || 'cabisbaixo', ODIO = !!window.CASA_ODIO; const h = pessoa(CIC, 0, POSE === 'pe' ? .35 : -.55, 0, POSE, .5, ODIO ? {oE: -.15, cE: -.55, oD: -.15, cD: -.55, ozE: .12, ozD: .12} : undefined); cicatriz(h); if (POSE !== 'pe') lazaroTriste(h, POSE);
     if (ODIO) { const vr = new T.PointLight(0xff3a20, 1.3, 7, 1.6); vr.position.set(-.8, 2.2, 1.6); add(vr); const u = h.userData, v = VIVOS.find(x => x.g === h); if (v) { v.gest = false; v.cx = (v.cx || 0) - .06; }
       EXTRAS.push(t => { const r = Math.sin(t*3.2); if (u.tor) { u.tor.scale.y = 1 + .025*r; u.tor.rotation.x = .08 + .02*r; } if (u.bE) { u.bE.c.rotation.x = -.55 - .04*Math.sin(t*17); u.bD.c.rotation.x = -.55 - .04*Math.sin(t*15); } vr.intensity = 1.2 + .25*Math.sin(t*5); }); } if (window.CASA_MESTRE_SALA) mestre(-1.55, .3, .5);
-    cx(.5, .6, .5, '#2a1d14', 1.1, .3, -.3); vela(.98, .6, -.25, true); cx(.95, .5, .32, '#2a1d14', -1.05, .25, .05); { const nv = window.CASA_VELAS || 0; for (let i = 0; i < 4; i++) { const vx = -1.38 + i*.22; ci(.035, .035, .16, '#efe6d2', vx, .58, .05); if (i < nv) chaminha(vx, .66, .05, .9, .9); } }
+    cx(.5, .6, .5, '#2a1d14', 1.1, .3, -.3); vela(.98, .6, -.25, true); cx(.95, .5, .32, '#2a1d14', -1.05, .25, .05); { const nv = window.CASA_VELAS || 0, ant = Math.min(nv, window._velasAnt == null ? nv : window._velasAnt); window._velasAnt = nv;   // as velas que acabaram de ganhar vida acendem uma a uma, com um clarão
+      for (let i = 0; i < 4; i++) { const vx = -1.38 + i*.22; ci(.035, .035, .16, '#efe6d2', vx, .58, .05); if (i >= nv) continue; const n0 = cena.children.length, l = chaminha(vx, .66, .05, .9, .9);
+        if (i >= ant) { const fogo = cena.children.slice(n0).filter(o => o !== l), t0 = .5 + (i - ant)*.75; fogo.forEach(o => o.scale.setScalar(.001)); l.intensity = 0;
+          EXTRAS.push(t => { const a = Math.max(0, Math.min(1, (t - t0)/.45)), k = a*(1 + .6*Math.sin(a*Math.PI)); fogo.forEach(o => o.scale.setScalar(Math.max(.001, k))); l.intensity = .9*k + (a > 0 && a < 1 ? 1.2*Math.sin(a*Math.PI) : 0); }); } } }
     luz(0xff9a3c, .3, 3, .3, .7, .6);
     if (POSE === 'pe') { cam.position.set(-.5, 1.6, 4.2); cam.lookAt(-.4, 1.15, -.2); } else { cam.position.set(-.6, 1.25, 2.4); cam.lookAt(.15, .8, -.5); } },
   gangster(){ cena.background = new T.Color('#0d0806'); add(new T.HemisphereLight(0x553322, 0x110805, .35));
@@ -20236,16 +20239,16 @@ CENAS.vela = function(){ cena.background = new T.Color('#030202'); cena.fog = ne
   const fresta = new T.Mesh(new T.PlaneGeometry(1.1, .02), new T.MeshBasicMaterial({color: lin('#ff4fb0')})); fresta.rotation.x = -Math.PI/2; fresta.position.set(0, .01, -8.95); add(fresta);
   const rosa = new T.PointLight(0xff3fa4, 0, 7, 2); rosa.position.set(0, 1.6, -9.8); add(rosa); const fundo = new T.Mesh(new T.PlaneGeometry(3, 3), new T.MeshBasicMaterial({color: lin('#3a0a22')})); fundo.position.set(0, 1.5, -11); add(fundo);
   const PORTA = !!window.CASA_VELA_PORTA;   // a conversa na porta: ela no batente, ele com a vela, bem de perto
-  const nat = PORTA ? pessoa(SED, .05, -9.25, 0, 'cintura') : pessoa(SED, .05, -10.1, 0, 'cintura'); charme(nat);
+  const nat = PORTA ? pessoa(SED, .05, -9.25, 0, 'pe') : pessoa(SED, .05, -10.1, 0, 'pe'); charme(nat);   // braços naturais, nada de cotovelos abertos
   const eu = PORTA ? pessoa(JOG, .2, -8.25, Math.PI, 'pe', .5, {}) : pessoa(JOG, .15, 2.5, Math.PI, 'pe', .5, {}); if (!PORTA) andar(eu, [.15, 2.5], [.1, -7.9], .4, 6.0, .85); else nat.position.z = -9.25; if (!PORTA) andar(nat, [.05, -10.1], [.05, -9.25], 8.7, 1.1, .8);
-  const LZV = !!window.CASA_VELA_LZ; let lzv = null; if (LZV) { lzv = PORTA ? pessoa(CIC, 1.0, -8.7, mira(1.0, -8.7, .2, -8.25), 'pe', .5, {}) : pessoa(CIC, -.45, 2.0, Math.PI, 'pe', .5, {}); cicatriz(lzv); if (!PORTA) andar(lzv, [-.45, 2.0], [-.42, -8.05], .2, 6.0, .85, mira(-.42, -8.05, 0, -9)); }
-  const castical_ = new T.Group(); castical_.userData.manter = true; eu.userData.bD.c.add(castical_); castical_.position.set(0, -.32, .06);
-  castical_.add(malha(new T.CylinderGeometry(.05, .06, .02, 12), ouroM(), 0, 0, 0)); castical_.add(malha(new T.CylinderGeometry(.022, .022, .14, 10), '#efe6d2', 0, .08, 0));
-  const ch1 = malha(new T.ConeGeometry(.02, .07, 8), brilho('#ffb347', 2.6), 0, .19, 0); castical_.add(ch1); const lv = new T.PointLight(0xffa850, 4.2, 9, 1.6); lv.position.set(0, .3, 0); castical_.add(lv);
+  const LZV = !!window.CASA_VELA_LZ; let lzv = null; if (LZV) { lzv = PORTA ? pessoa(CIC, 1.0, -8.55, mira(1.0, -8.55, .05, -9.25), 'pe', .5, {}) : pessoa(CIC, .85, 2.0, Math.PI, 'pe', .5, {}); cicatriz(lzv); if (!PORTA) andar(lzv, [.85, 2.0], [1.0, -8.55], .2, 6.0, .85, mira(1.0, -8.55, .05, -9.25));
+    if (PORTA && window.CASA_LZ_SAI) { const ryN = mira(1.0, -8.55, .05, -9.25), vL = VIVOS.find(x => x.g === lzv); andar(lzv, [1.0, -8.55], [1.15, -4.2], 1.1, 4.4, .9); const ryA = lzv.rotation.y; lzv.rotation.y = ryN; if (vL) vL.ry0 = ryN;   // ele se despede com um aceno de cabeça e vai embora pelo corredor
+      EXTRAS.push(t => { if (t > 1.1) return; const q = Math.max(0, Math.min(1, (t - .7)/.4)); let dif = Math.atan2(Math.sin(ryA - ryN), Math.cos(ryA - ryN)); lzv.rotation.y = ryN + dif*q*q*(3 - 2*q); if (vL) vL.ry0 = lzv.rotation.y; const uc = lzv.userData.cab; if (uc && t < .7) uc.rotation.x += .18*Math.sin(Math.min(1, t/.7)*Math.PI); }); } }   // sempre à direita do viajante, de frente para a Natasha
+  const lv = new T.PointLight(0xffa850, 4.2, 9, 1.6); lv.position.set(.45, 1.55, .35); eu.add(lv);   // sem vela na mão: as duas mãos do viajante à vista; a luz morna o acompanha
   const u = eu.userData; const costas = new T.PointLight(0xffc890, PORTA ? 0 : 1.6, 4.5, 1.8); add(costas);   // luz morna atrás dele: dá para ver o viajante andando de costas
-  EXTRAS.push(t => { lv.intensity = 4.0 + .45*Math.sin(t*9) + .2*Math.sin(t*23); u.bD.o.rotation.x = -.7; u.bD.o.rotation.z = window.VELA_OZ ?? .42; u.bD.c.rotation.x = -.75;   /* a vela vai um pouco para o lado: de costas, dá para ver o braço e a chama */
-    if (t > 6.5 && t < 7.6) { const ub = lzv ? lzv.userData.bD : u.bE; ub.o.rotation.x = -1.35; ub.c.rotation.x = -.9 - .35*Math.max(0, Math.sin((t - 6.5)*18)); }   // bate na porta (com Lázaro, é ele quem bate)
-    if (PORTA) { piv.rotation.y = -1.3; rosa.intensity = 2.5; if (LZV) { cam.position.set(1.05 + .03*Math.sin(t*.5), 1.68, -6.85); cam.lookAt(.3, 1.5, -9.0); } else { cam.position.set(1.2 + .03*Math.sin(t*.5), 1.68, -7.25); cam.lookAt(-.05, 1.5, -9.0); } return; }   /* com o Lázaro junto, a câmera recua um pouco para ele caber inteiro */
+  EXTRAS.push(t => { lv.intensity = 3.4 + .3*Math.sin(t*9) + .15*Math.sin(t*23);
+    if (!PORTA && t > 6.5 && t < 7.6) { const ub = lzv ? lzv.userData.bD : u.bE; ub.o.rotation.x = -1.35; ub.c.rotation.x = -.9 - .35*Math.max(0, Math.sin((t - 6.5)*18)); }   // bate na porta (com Lázaro, é ele quem bate)
+    if (PORTA) { piv.rotation.y = -1.3; rosa.intensity = 2.5; cam.position.set(-.3 + .03*Math.sin(t*.5), 1.7, -6.45); cam.lookAt(.35, 1.5, -9.1); return; }   /* um ângulo só para toda a conversa na porta */   /* com o Lázaro junto, a câmera recua um pouco para ele caber inteiro */
     const k = Math.max(0, Math.min(1, (t - 8.0)/1.2)); piv.rotation.y = -1.3*k*k*(3 - 2*k); rosa.intensity = 2.5*k;
     const ez = eu.position.z, z = ez + 2.3; cam.position.set(.55 + .06*Math.sin(t*.6), 1.9, z); cam.lookAt(eu.position.x - .05, 1.35, ez - 3.2); costas.position.set(.4, 2.2, ez + 1.4); });   // a câmera vai atrás dele, por cima do ombro
   cam.position.set(.5, 1.8, 5.2); cam.lookAt(0, 1.3, -1); };
@@ -22038,7 +22041,7 @@ if (window.CASA_FALA_PAI) { const p = lerPai(); if (p) { trocaVars(p.v); window.
 if (MODO === 'abertura') { btPausa.style.display = 'block'; entrar('porta'); if (window.CASA_CAP) { pausado = true; capitulo(window.CASA_CAP, true, null, () => { pausado = false; }); } } else { montar(CENA_UNICA); btPausa.style.display = 'none';
   if (window.CASA_FALA_PAI) { window.CENA_ESPERA = true; const cap = document.createElement('div'); cap.id = 'capa0';   /* na primeira cena, um letreiro cobre tudo até os personagens chegarem: ninguém aparece do nada */
     cap.style.cssText = 'position:absolute;inset:0;z-index:4;display:grid;place-items:center;background:radial-gradient(#3a1622,#120609 70%);color:#f3d9a0;font:600 clamp(18px,3.4vw,30px) Georgia,serif;letter-spacing:2px;text-align:center;transition:opacity 1.3s ease;pointer-events:none';
-    cap.style.display = 'none';   /* sem tela preta antes das cenas: a cena aparece direto */
+    cap.style.background = '#000'; cap.style.transition = 'opacity 1.4s ease';   /* nasce preta, igual ao fim da abertura, e clareia devagar quando os bonecos já carregaram: sem piscada */
     document.body.appendChild(cap);
     const tq = performance.now(), abre = () => { if ((window.MOD_PEND || 0) > 0 && performance.now() - tq < 9000) return setTimeout(abre, 150); tl = 0; window.CENA_ESPERA = false; cap.style.opacity = 0; setTimeout(() => cap.remove(), 1500); }; setTimeout(abre, 600); }
   const f = window.CASA_FALA; if (f) legenda(f.quem, f.texto, 1);
@@ -22495,7 +22498,7 @@ def casa2_cena_lazaro(e):
     e.setdefault("t_lazaro", time.time())
     trocas = sum(1 for p, _ in e["chat"] if p == "eu")
     concluiu = e["velas"] >= 4
-    pose = "pe" if concluiu else ("sentado" if e["velas"] >= 2 else "cabisbaixo")
+    pose = "sentado" if concluiu or e["velas"] >= 2 else "cabisbaixo"
     ultima = next((t for p, t in reversed(e["chat"]) if p == "lazaro"), CASA2_FALAS["lazaro"][1])
     fala = ("LÁZARO", ultima)   # a fala dele aparece na própria cena
     palavra = "COMPAIXÃO"
@@ -22549,7 +22552,7 @@ def casa2_lazaro_concluir(e):
     e["chat"].append(("lazaro", LAZARO_FIM[0]))
     e["titulos"].append("Empático")
     e["trunfos"]["vela"] = True
-    cheio = {"velas": 4, "pose": "pe", "palavra": "C O M P A I X Ã O"}   # a palavra se completa
+    cheio = {"velas": 4, "pose": "sentado", "palavra": "C O M P A I X Ã O"}   # a palavra se completa
     c2_fila(e, [("cicatriz", "LÁZARO", t, cheio) for t in LAZARO_FIM], "nat_intro")
 
 
@@ -23682,7 +23685,7 @@ def c2_natasha_intro(e):
     lz = {"extra": {"CASA_VELA_PORTA": True, "CASA_VELA_LZ": True}}
     c2_fila(e, [("vela", "", "", {"extra": {"CASA_VELA_LZ": True}, "dur": 16.5, "cap": c2_cap(e, 2)}),   # Lázaro, de pé, leva o viajante até a porta da Natasha e bate
                 ("vela", "LÁZARO", f"Natasha, {c2_ele(e, 'o novo criado chegou', 'a nova criada chegou')}.", lz),
-                ("vela", V, f"Boa noite. Sou {c2_ele(e, 'o criado', 'a criada')} que veio servir à princesa.", pt),
+                ("vela", V, f"Boa noite. Sou {c2_ele(e, 'o criado', 'a criada')} que veio servir à princesa.", {"extra": {"CASA_VELA_PORTA": True, "CASA_VELA_LZ": True, "CASA_LZ_SAI": True}, "dur": 6.2}),   # Lázaro acena e vai embora pelo corredor
                 ("vela", "NATASHA", f"Então você é {c2_ele(e, 'o novo criado', 'a nova criada')}? Que bom que chegou. Talvez tenha aparecido justamente na hora certa.", pt),
                 ("vela", V, "Estou aqui para cumprir minhas obrigações.", pt),
                 ("quarto", "NATASHA", "Obrigações... Você sabe que tem uma missão, não sabe?", pr),   # ela reconhece o viajante que o pai prometeu mandar
@@ -24599,7 +24602,7 @@ def casa_jogo_novo():
     except Exception:
         pass
     if e["cena"] == "abertura":
-        jogo_html(casa2_cena_html("cicatriz", jog=e["look"], modo="abertura", audio=e["audio"], extra={"CASA_CAP": c2_cap(e, 1)}), 460)
+        jogo_html(casa2_cena_html("cicatriz", jog=e["look"], modo="abertura", audio=e["audio"], extra={"CASA_CAP": c2_cap(e, 1)}), 430)
         st.markdown("<style>.st-key-c2_ab{position:absolute!important;left:-9999px!important;height:1px;overflow:hidden}</style>", unsafe_allow_html=True)
         with st.container(key="c2_ab"):
             fim_ab = st.text_input("ab", key="c2_ab_txt", label_visibility="collapsed")
