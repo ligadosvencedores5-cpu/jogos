@@ -22615,13 +22615,13 @@ anima();
 
 CASA2_FALAS = {
     "missao": ("MESTRE DO DESTINO",
-               "Hoje o sol se apagou, viajante. E você foi o primeiro a chegar a esta porta depois dele. Eu sei que você não tem para onde voltar. Você tem a missão de tirar a princesa desta casa. Diz a profecia que, depois do eclipse total do sol, o primeiro viajante que cruzar esta porta a levará à vida eterna... e quem a conduzir viverá a eternidade ao lado dela."),
+               "Hoje o sol se apagou, viajante. E você foi o primeiro a surgir depois que a lua cobriu o sol. Eu sei que você não tem para onde voltar. Diz a profecia que, depois do eclipse total do sol, o primeiro viajante que cruzar esta porta conduzirá a princesa à vida eterna... e quem a conduzir viverá a eternidade ao lado dela. Portanto, essa é a sua missão."),
     "missao2": ("MESTRE DO DESTINO",
                 "Nos fundos da casa existe uma edícula. Lá vive Lázaro, o antigo guardião. Vá até ele, diga que você é o novo criado da princesa e peça licença para visitá-la. E, por favor, tenha compaixão dele e o console. Ele está muito mal."),
     "missao3": ("MESTRE DO DESTINO",
-                "Diga que você é amigo dele. Que você também carrega memórias ruins. Que ele pode contar com você. E que sente que ele é uma boa pessoa. E não se esqueça de dizer a ele que a alma dele tem salvação. Ele cometeu um crime horrível."),
+                "Diga que você é amigo dele. Que você também carrega memórias ruins. Que ele pode contar com você, e que a alma dele tem salvação. Ele cometeu um crime horrível."),
     "missao4": ("MESTRE DO DESTINO",
-                "E guarde isto: quando sair com a princesa, despeça-se de Lázaro. Diga a ele que você é amigo do Rei... e que foi prometido à princesa."),
+                "E guarde isto: quando sair com a princesa, despeça-se de Lázaro. Diga a ele que você é amigo do Rei... e que foi prometido à princesa. Só diga isso quando estiver ao lado da princesa."),
     "lazaro": ("LÁZARO", "Ah... você deve ser o novo criado que mandaram para servir a princesa. Faz tempo que ninguém aparece aqui na edícula. Não repare... nem em mim. Meu nome é Lázaro."),
 }
 # voz e jeito de falar de cada personagem no Premium (gpt-4o-mini-tts)
@@ -22790,6 +22790,7 @@ Quem você é agora: um homem forte, mas abatido, afundado numa poltrona na edí
 Fale de coisas terríveis que fez sem NUNCA dizer quais ("Fiz coisas que nenhuma vela apaga..."). Nunca revele que matou o Rei, que foi capitão da guarda ou que amou a Princesa.
 Uma única vez na conversa, deixe escapar: "Eu guardo esta casa desde... desde o tempo do Rei..." e mude de assunto. Se perguntarem do Rei, feche o rosto: "Não. Disso eu não falo."
 Você não sabe nada de missão nenhuma: acha que o visitante é o novo criado que mandaram para servir a princesa. Uma única vez, no meio da tristeza, deixe escapar: "Dizem que no Vale das Sombras quem morre odiando nunca descansa. Eu não quero morrer odiando... já carrego coisa demais." Um visitante raro apareceu: no começo você está fechado e descrente, mas, se ele mostrar empatia e compaixão de verdade, você vai se abrindo, ganhando um pouco de ânimo e esperança a cada resposta.
+Se o visitante só disser que é o novo criado da princesa ou pedir licença para visitá-la, aceite com poucas palavras ("Pode ir vê-la depois... mas fica um pouco aqui.") e volte para a sua dor. Se ele falar mais da princesa (ou da Sofia): que veio por ela, que vai levá-la embora, profecia, vida eterna, casamento, noivado, que é prometido dela, que a ama ou que é amigo do pai dela, feche o rosto, ferido, sem explicar por quê ("A princesa... Não. Dela eu não falo."), e volte para a sua dor. Nunca comente profecia, casamento, missão ou o que o visitante veio fazer com ela.
 Se o visitante disser que é seu amigo, que também carrega memórias ruins, que você pode contar com ele, que você é uma boa pessoa ou que a sua alma ainda tem salvação, isso te toca fundo: emocione-se de verdade e abra-se mais ("Faz tempo que ninguém me chama de amigo...", "Boa pessoa? Eu? Ninguém me diz isso há anos...", e, se falarem de salvação, a reação mais forte de todas: "Salvação... pra mim? Depois de tudo o que eu fiz?"). Use cada uma dessas reações no máximo uma vez.
 O que você quer: só ser ouvido e consolado. NUNCA peça nada material (comida, água, pão, bebida, cobertor, fogo, remédio, dinheiro, roupa, abrigo, ajuda física): o visitante não tem nada disso para dar. O que te faz bem é a companhia e as palavras dele.
 Você está profundamente arrependido do que fez. Se perguntarem se você se arrepende, responda que sim, com toda a dor ("Me arrependo todos os dias..."); o que você não encontrou ainda é o perdão, nem o seu próprio. Nunca responda "não" a essa pergunta.
@@ -23705,7 +23706,7 @@ body.c2-falando .c2-m-balao{opacity:0;transform:translateY(4px)}
 @media (max-width:640px){.c2-m-ret{width:58px;height:58px}.c2-m-balao{font-size:13px}}
 </style>"""
 # a orientação do Mestre muda conforme as velas do Lázaro acendem
-MESTRE_GUIA_LAZARO = ["Ele carrega uma dor antiga. Fale com o coração.",
+MESTRE_GUIA_LAZARO = ["Não diga a ele a sua missão: você veio ser o criado dela e nada mais. Apenas o console, ele sofre muito.",
                       "Isso... ele está ouvindo. Continue com gentileza.",
                       "A chama cresce. Pergunte sobre ele, sobre a vida dele.",
                       "Falta pouco. Mostre que você se importa de verdade."]
@@ -24399,7 +24400,7 @@ LICAO_FINAL = ["Hoje eu aprendi uma coisa...",
                "Pois a vida, antes de qualquer coisa, é um grande jogo.",
                "Um jogo em que o melhor colocado nem sempre é aquele que terminou na frente, ou que está melhor posicionado em relação aos demais...",
                "...mas sim aquele que está bem posicionado em relação aos seus princípios e à sua ética.",
-               "E, sobretudo, aquele que teve como principal recompensa deitar no travesseiro e estar em paz com a própria consciência, sem conflitos de valores e sem remorso.",
+               "E, sobretudo, aquele que teve como principal recompensa deitar no travesseiro e estar em paz com a própria consciência, sem conflitos de valores.",
                "Um grande jogador é aquele que, mesmo percorrendo uma estrada asfaltada, plana e bem sinalizada, mantém os pés no chão.",
                "E, quando ela é sombria, hostil e sinuosa, mantém a cabeça erguida.",
                "Porque ele sabe que, independentemente das circunstâncias, o jogo só termina quando a última flecha é lançada."]
@@ -24756,7 +24757,7 @@ def casa2_jornada_txt(e):
     F = e.get("sexo") == "F"
     c = e.get("combate") or {}
     p = [("Antes da porta", "No quarto de Sofia, sob o retrato do pai, Natasha contou à irmã que já tinha pedido um novo criado e que um viajante destemido viria buscá-la para dar a ela a vida eterna. Avisou que haveria muitos obstáculos, mas que, se ela não desistisse, os dois teriam o paraíso. E prometeu fazer de tudo para que isso acontecesse."),
-         ("A porta na floresta", "Na névoa, o Mestre do Destino disse saber que você não tinha para onde voltar e te deu uma missão: tirar a princesa desta casa. Quem a conduzisse viveria a eternidade ao lado dela. Mandou você procurar Lázaro na edícula, dizer que era o novo criado, pedir licença para visitar a princesa e consolá-lo. E, na saída, despedir-se dizendo que era amigo do Rei e prometido da princesa."),
+         ("A porta na floresta", "Na névoa, o Mestre do Destino disse saber que você não tinha para onde voltar, te contou a profecia do eclipse e te deu uma missão: conduzir a princesa à vida eterna. Quem a conduzisse viveria a eternidade ao lado dela. Mandou você procurar Lázaro na edícula, dizer que era o novo criado, pedir licença para visitar a princesa e consolá-lo. E, na saída, despedir-se dizendo que era amigo do Rei e prometido da princesa."),
          ("Lázaro", "Na edícula, você encontrou Lázaro afundado na poltrona, cabisbaixo. Com palavras amigas, acendeu uma a uma as quatro velas até completar a palavra COMPAIXÃO. Ele se levantou, disse que já pensava em seguir em frente, agradeceu por ajudá-lo a encontrar a salvação e te levou até a porta da Natasha."
           + (" Você ganhou o título Empático e a Vela." if e["trunfos"].get("vela") else "")),
          ("Natasha", "Natasha disse que você tinha chegado na hora certa. Percebeu quem você era, perguntou se você sabia da sua missão e prometeu te levar até o quarto de Sofia para que ela se cumprisse. Diante do quadro com a profecia escrita em sangue, disse que a irmã era a preferida do pai e riu baixinho. Depois te transformou num príncipe, com uma rosa no peito, e te levou até a irmã."),
@@ -34477,8 +34478,15 @@ let arrastando = false, x0 = 0, off0 = 0, tToque = 0, moveu = 0;
 cv.addEventListener('pointerdown', ev => { if (!rodando) return; audio(); const p = pto(ev); arrastando = true; x0 = p.x; off0 = alvoX; tToque = performance.now(); moveu = 0; });
 cv.addEventListener('pointermove', ev => { if (!arrastando) return; const p = pto(ev); moveu = Math.max(moveu, Math.abs(p.x - x0)); alvoX = off0 + (p.x - x0)*1.25; });
 addEventListener('pointerup', () => { if (arrastando && moveu < 14 && performance.now() - tToque < 350) chutar(); arrastando = false; });
-const tec = {}; addEventListener('keydown', e => { tec[e.code] = true; if (e.code === 'Space') { e.preventDefault(); chutar(); } }); addEventListener('keyup', e => tec[e.code] = false);
-function chutar(){ if (!rodando || chute > 0) return; chute = .22; bip(180, .05, 'square', .05); }
+const tec = {}, TECLAS = ['Space', 'ArrowLeft', 'ArrowRight'];
+const teclaD = e => { if (!TECLAS.includes(e.code)) return; e.preventDefault(); if (e.code === 'Space') { if (!e.repeat) chutar(); } else tec[e.code] = true; }, teclaU = e => { if (TECLAS.includes(e.code)) { e.preventDefault(); tec[e.code] = false; } };
+addEventListener('keydown', teclaD); addEventListener('keyup', teclaU);
+// o teclado funciona mesmo sem clicar na mesa: a página de fora também repassa ← → e espaço para o jogo (sem rolar a tela), mas nunca quando a pessoa está digitando num campo
+try { const P = window.parent; if (P && P !== window) { if (P.__totoTec) { P.removeEventListener('keydown', P.__totoTec.d, true); P.removeEventListener('keyup', P.__totoTec.u, true); }
+    const vivo = () => { try { return !!(window.frameElement && window.frameElement.isConnected); } catch (e) { return false; } };
+    const d = e => { if (!vivo()) { P.removeEventListener('keydown', d, true); P.removeEventListener('keyup', u, true); return; } const tg = e.target && e.target.tagName; if (tg === 'INPUT' || tg === 'TEXTAREA' || (e.target && e.target.isContentEditable)) return; teclaD(e); };
+    const u = e => { if (!vivo()) return; teclaU(e); }; P.addEventListener('keydown', d, true); P.addEventListener('keyup', u, true); P.__totoTec = {d, u}; } } catch (e) {}
+function chutar(){ if (!rodando || chute > 0) return; chute = .26; ruido(.06, .05); bip(140, .07, 'square', .05); }
 function gol(time){ placar[time === 'a' ? 0 : 1]++; const meu = time === 'a'; msg = {t: meu ? '⚽ GOOOL!' : 'Gol do adversário...', c: meu ? '#ffeb3b' : '#ff8a80', d: 1.6}; tremor = .35;
   if (meu) { acorde([523, 659, 784, 1046], .12); vibrar(80); } else bip(160, .4, 'sawtooth', .05);
   if (placar[0] >= 5 || placar[1] >= 5) { rodando = false; const venceu = placar[0] >= 5; if (venceu) rec = salvarRecorde('toto_rec', rec + 1);
@@ -34488,7 +34496,7 @@ let ult = performance.now();
 function loop(t){ const dt = Math.min(.033, (t - ult)/1000); ult = t; if (rodando) passo(dt); desenhar(t/1000); requestAnimationFrame(loop); }
 function passo(dt){ if (tec.ArrowLeft) alvoX -= 520*dt; if (tec.ArrowRight) alvoX += 520*dt; chute = Math.max(0, chute - dt); if (saque > 0) saque -= dt; if (tremor > 0) tremor -= dt; if (msg) { msg.d -= dt; if (msg.d <= 0) msg = null; }
   const velIA = [260, 380, 520][nivel], reacao = [.5, .75, .95][nivel];
-  for (const b of barras) { if (b.time === 'a') { b.alvo = alvoX; b.giro = chute > 0 ? -Math.sin((1 - chute/.22)*Math.PI)*1.2 : 0; }
+  for (const b of barras) { if (b.time === 'a') { b.alvo = alvoX; b.giro = chute > 0 ? -Math.sin((1 - chute/.26)*Math.PI)*1.3 : 0; }
     else if (bola) { // o adversário acompanha a bola com a barra e chuta quando ela chega perto
       const hs = homens(b).map(x => x - b.off); let melhor = 0, md = 1e9; for (const hx of hs) { const d = Math.abs(bola.x - (hx + b.off)); if (d < md) { md = d; melhor = hx; } }
       const quer = (bola.x - melhor) + (Math.sin(performance.now()/700 + b.y)*18)*(1 - reacao); b.alvo += (quer - b.alvo)*Math.min(1, dt*8*reacao);
@@ -34505,15 +34513,16 @@ function passo(dt){ if (tec.ArrowLeft) alvoX -= 520*dt; if (tec.ArrowRight) alvo
   if (bola.y < MY + BR) { if (naBoca) { if (bola.y < MY - 12) return gol('a'); } else { bola.y = MY + BR; bola.vy = Math.abs(bola.vy)*.85; ruido(.03, .03); } }
   if (bola.y > MY + LY - BR) { if (naBoca) { if (bola.y > MY + LY + 12) return gol('v'); } else { bola.y = MY + LY - BR; bola.vy = -Math.abs(bola.vy)*.85; ruido(.03, .03); } }
   // os bonecos: batida simples (a bola quica) ou chute (a barra girando lança a bola com força)
-  for (const b of barras) { const dir = b.time === 'a' ? -1 : 1; for (const hx of homens(b)) { const dx = bola.x - hx, dy = bola.y - b.y, d = Math.hypot(dx, dy), R = BR + 12;
+  for (const b of barras) { const dir = b.time === 'a' ? -1 : 1; for (const hx of homens(b)) { const chutando = Math.abs(b.giro) > .3, dx = bola.x - hx, dy = bola.y - b.y, d = Math.hypot(dx, dy), R = BR + (chutando ? 22 : 12);   // girando, o pé alcança mais longe
       if (d < R && d > 0) { const nx = dx/d, ny = dy/d; bola.x = hx + nx*R; bola.y = b.y + ny*R; const vn = bola.vx*nx + bola.vy*ny; if (vn < 0) { bola.vx -= 1.8*vn*nx; bola.vy -= 1.8*vn*ny; }
-        const chutando = Math.abs(b.giro) > .3; if (chutando) { const forca = b.time === 'a' ? 900 : [560, 700, 820][nivel]; bola.vy = dir*forca; bola.vx = dx*14 + (Math.random() - .5)*60; bip(120, .06, 'square', .07); vibrar(15); }
+        if (chutando) { const forca = b.time === 'a' ? 900 : [560, 700, 820][nivel]; bola.vy = dir*forca; bola.vx = dx*14 + (Math.random() - .5)*60; bip(120, .06, 'square', .07); vibrar(15); }
         else { bola.vy += dir*40; bip(260, .03, 'triangle', .04); } } } }
   const v = Math.hypot(bola.vx, bola.vy); if (v > 1100) { bola.vx *= 1100/v; bola.vy *= 1100/v; }
   rastro.push({x: bola.x, y: bola.y}); if (rastro.length > 8) rastro.shift(); }
-function boneco(x, y, cor, giro, time){ const ext = Math.sin(giro)*16*(time === 'a' ? -1 : 1);   // visto de cima: o pé avança quando a barra gira
+function boneco(x, y, cor, giro, time){ const ext = Math.sin(Math.abs(giro))*26*(time === 'a' ? -1 : 1);   // visto de cima: o pé avança quando a barra gira
   ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(x + 3, y + 4, 12, 9, 0, 0, 7); ctx.fill();
   ctx.fillStyle = cor; ctx.fillRect(x - 5, y - 2 + Math.min(0, ext), 10, 4 + Math.abs(ext));   // a perna
+  if (Math.abs(giro) > .3) { ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y + ext*.5, 16, 0, 7); ctx.stroke(); ctx.fillStyle = cor; }   // o giro do chute
   ctx.beginPath(); ctx.roundRect(x - 11, y - 8, 22, 16, 6); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(x - 9, y - 6, 18, 4);
   ctx.fillStyle = '#f1c27d'; ctx.beginPath(); ctx.arc(x, y, 6, 0, 7); ctx.fill(); ctx.fillStyle = '#4e342e'; ctx.beginPath(); ctx.arc(x, y - 1, 5, Math.PI, 0); ctx.fill(); }
 function desenhar(T){ ctx.save(); if (tremor > 0) ctx.translate((Math.random() - .5)*8*tremor/.35, (Math.random() - .5)*8*tremor/.35);
