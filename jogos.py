@@ -20809,6 +20809,10 @@ function finalRomance(eu){ const cl = x => Math.max(0, Math.min(1, x)), sv = x =
     const ka = sv(cl((T_ - 1.0)/1.8)); folhas.forEach(([p, s_]) => p.rotation.y = s_*1.35*ka); luzP.intensity = 3.2*ka; vao.material.color.copy(lin('#2a1608')).lerp(lin('#ffcf8a'), ka);   // a porta abre e a luz quente sai
     so.visible = T_ > 1.5; yS += (altura(so.position.z) - yS)*.2; so.position.y = yS;
     if (vS && !EP) vS.cy = T_ < tAnda ? .08*Math.sin(T_*.4) : 0;
+    // 💗 encantada: no alto da escada, ela junta as duas mãos no peito, inclina a cabeça e suspira de leve; perto do fim do recado, solta as mãos devagar e desce
+    if (!EP) { const kE = sv(cl((T_ - 4.4)/1.1))*(1 - sv(cl((T_ - (tAnda - .9))/.9)));
+      if (kE > 0 && uS.bE && uS.bD) { pose(uS.bE, {o: 0, z: uS.bE.o.rotation.z, c: -.25}, (window.SOF_E || {o: -.3, z: .55, c: -1.55}), kE); pose(uS.bD, {o: 0, z: uS.bD.o.rotation.z, c: -.25}, (window.SOF_D || {o: -.3, z: -.55, c: -1.55}), kE); }
+      if (uS.cab) uS.cab.rotation.z = .16*kE; if (uS.tor) uS.tor.rotation.x = kE*(.025 + .02*Math.sin(T_*1.1)); }
     const cam1 = sv(cl(T_/(L + 1))), P0 = [0, 1.78, 6.8], A0 = [0, 1.72, .7], P1 = [-.27, 1.62, 5.3], A1 = [-.27, 1.5, 1.6];
     cam.position.set(P0[0] + (P1[0] - P0[0])*cam1 + .03*Math.sin(t*.2), P0[1] + (P1[1] - P0[1])*cam1, P0[2] + (P1[2] - P0[2])*cam1); cam.lookAt(A0[0] + (A1[0] - A0[0])*cam1, A0[1] + (A1[1] - A0[1])*cam1, A0[2] + (A1[2] - A0[2])*cam1);
     if (!EP) return;
