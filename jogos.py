@@ -20742,8 +20742,8 @@ function natIronica(nat, MF){   // Natasha irônica: queixo erguido, cabeça de 
     if (u.tor) u.tor.rotation.z = .035*Math.sin(t*.5);
     // 🌀 enlouquecida: olhos arregalados, trancos de cabeça e risinhos que sacodem os ombros
     if (Mn) Mn.arregala = (tipo === 'coracao' ? .15 : .55) + .1*Math.sin(t*1.7);
-    { const fase = (t*.43) % 1, tr = fase < .08 ? Math.sin(fase/.08*Math.PI) : 0; if (u.cab) { u.cab.rotation.y += .22*tr*(Math.floor(t*.43) % 2 ? 1 : -1); u.cab.rotation.x += .08*tr; } }
-    if (fala && (tx.includes('hihi') || tipo === 'raiva') && u.tor) u.tor.rotation.x = .03*Math.sin(t*22)*(tipo === 'raiva' ? .6 : 1);
+    { const fase = (t*.16) % 1, tr = fase < .06 ? Math.sin(fase/.06*Math.PI) : 0; if (u.cab) { u.cab.rotation.y += .1*tr*(Math.floor(t*.16) % 2 ? 1 : -1); u.cab.rotation.x += .04*tr; } }   // um tranco de cabeça só de vez em quando
+    if (fala && tipo === 'raiva' && u.tor) u.tor.rotation.x = .012*Math.sin(t*22);
     if (rl !== ultRl) { ultRl = rl; somRl = false; } if (rl && !somRl && (rl === 3 ? boom : depois)) { somRl = true; risadaNat(rl); }
     const rr = rl === 1 ? (depois ? 1 : .3) : rl === 2 ? (depois ? 1 : .55) : boom ? 1 : rl === 3 ? .35 : 0;   // quanto o riso sacode o corpo
     if (rr && u.tor) u.tor.rotation.x = (rl === 2 ? .22 : boom ? -.12 : .05) + (rl === 1 ? .028 : .05)*rr*Math.sin(t*(rl === 1 ? 19 : 24));   // 1: os ombros tremendo · 2: curvada, apoiada no cajado · 3: o corpo para trás
@@ -20751,13 +20751,14 @@ function natIronica(nat, MF){   // Natasha irônica: queixo erguido, cabeça de 
     if (Mn) { Mn.boquiaberto = boom ? .45 + .28*Math.abs(Math.sin(t*12)) : rl === 2 && depois ? .1 + .1*Math.abs(Math.sin(t*10)) : 0; if (rr) Mn.arregala = 0; }
     if (boom) { const k = Math.max(0, 1 - (t - FALA.ate)/1.2); baston.userData.lo.intensity = 1 + 3*k; baston.userData.orbe.scale.setScalar(1 + .7*k); } }); }
 function finalNatasha(){ const MF = window.CASA_FINAL, cl = x => Math.max(0, Math.min(1, x)), sv = x => x*x*(3 - 2*x), P0 = [0, 2.2];
-  const nat = MF === 'licao' ? null : pessoa(SED, P0[0], P0[1], 0, 'cintura'); if (nat) { desbota(nat); farrapos(nat); } if (nat && MF !== 'fala') charme(nat); if (nat) natIronica(nat, MF);
+  const EPf = MF === 'licao' && !!window.CASA_EPILOGO, MV = MF === 'licao' ? 'vira' : MF;   // 'licao' = o giro da Natasha + o recado + o romance, tudo numa tela só
+  const nat = EPf ? null : pessoa(SED, P0[0], P0[1], 0, 'cintura'); if (nat) { desbota(nat); farrapos(nat); } if (nat && MV !== 'fala') charme(nat); if (nat) natIronica(nat, MV);
   const eu = MF === 'vira' || MF === 'licao' ? pessoa(JOG, P0[0], P0[1], 0, 'pe', .5, {}) : null;
   const luzF = new T.SpotLight(0xffe0c8, .75, 10, .35, .7); luzF.position.set(0, 4.2, 5.5); luzF.target.position.set(0, 1.2, 2.2); add(luzF); add(luzF.target);
   if (MF === 'sobe') { EXTRAS.push(t => { const k = cl((t - 6.6)/2); nat.position.y = -2.2*(1 - k) + .05*Math.sin(t*1.3)*(1 - k); nat.visible = k > .02; const a = cl(t/6.5), e_ = a*a*(3 - 2*a);   /* igual ao Mestre: a câmera chega à porta e, só então, ela surge do chão */
     if (t < 6.6) { cam.position.set(.4*(1 - e_), 2.2 - .45*e_, 17 - 11.3*e_); cam.lookAt(0, 4.6 - 2.85*e_, 2.2*e_); } else { const k2 = sv(cl((t - 6.6)/2.6)); cam.position.set(0, 1.75 - .2*k2, 5.7 - 1.15*k2); cam.lookAt(0, 1.75 - .37*k2, 2.2); } }); return; }   /* ...e a câmera chega perto: ela fica do tamanho que o Mestre ocupava na tela */
   if (MF === 'fala') { EXTRAS.push(t => { cam.position.set(.05*Math.sin(t*.3), 1.55, 4.55 - Math.min(.3, t*.02)); cam.lookAt(0, 1.38, 2.2); }); return; }
-  if (MF === 'licao') { finalRomance(eu); return; }
+  if (EPf) { finalRomance(eu, 0); return; }
   // vira: o sorriso, o giro e a troca dentro da névoa (a mesma mágica do Mestre virando o Rei)
   const n = 420, pg = new T.BufferGeometry(), pp = new Float32Array(n*3), ang = [], rad = [], alt = [], vel = [];
   for (let i = 0; i < n; i++) { ang.push(Math.random()*6.28); rad.push(.3 + Math.random()*1.1); alt.push(Math.random()*3); vel.push(.6 + Math.random()*.9); }
@@ -20772,8 +20773,10 @@ function finalNatasha(){ const MF = window.CASA_FINAL, cl = x => Math.max(0, Mat
     const kn = cl((t - .5)/1.2)*(1 - cl((t - 6.7)/1.6)); nevoa.material.opacity = .7*kn; const aperta = 1 - .5*sv(cl((t - 2.5)/2))*(1 - cl((t - 6.2)/1.2));
     for (let i = 0; i < n; i++) { ang[i] += vel[i]*dt*(1 + 4*kg); alt[i] += vel[i]*.45*dt; if (alt[i] > 3.1) alt[i] = 0; const r = rad[i]*aperta; pp[i*3] = P0[0] + Math.cos(ang[i])*r; pp[i*3 + 1] = alt[i]; pp[i*3 + 2] = P0[1] + Math.sin(ang[i])*r; } pg.attributes.position.needsUpdate = true;
     brilhoC.intensity = 2*kn + 8*Math.exp(-((t - 4.5)**2)/.12);
-    cam.position.set(.05*Math.sin(t*.3), 1.58, 4.6 - .2*sv(cl(t/9))); cam.lookAt(0, 1.4, 2.2); });
-  EXTRAS.push(t => { if (t < .1) { sumirPessoa(eu, 0); } }); }
+    if (t < VIRA_SEG) { cam.position.set(.05*Math.sin(t*.3), 1.55, 4.25); cam.lookAt(0, 1.38, 2.2); } });   // a mesma câmera da fala dela: nada de troca de tela
+  EXTRAS.push(t => { if (t < .1) { sumirPessoa(eu, 0); } });
+  if (MF === 'licao') finalRomance(eu, VIRA_SEG); }
+const VIRA_SEG = 10;   // quanto dura o giro da Natasha antes do recado
 // 💞 o romance do final: Natasha virou o viajante. Enquanto ele dá o recado, Sofia abre a porta da frente, escuta da soleira e vai descendo devagar;
 // chega ao lado dele bem quando ele termina. No encerramento (CASA_EPILOGO), um vira para o outro: a mão dela no ombro dele, a dele na cintura dela, e a luz vai apagando até o FIM.
 // anda por vários trechos (com paradas entre eles); em cada parada e no fim, vira para o ângulo `ry` do trecho
@@ -20789,7 +20792,7 @@ function andarCaminho(g, trechos){ const u = g.userData, v = VIVOS.find(x => x.g
     if (u.pE && u.pD) { u.pE.q.rotation.x = -o.amp*s_*a; u.pD.q.rotation.x = o.amp*s_*a; u.pE.j.rotation.x = .5*Math.max(0, s_)*a; u.pD.j.rotation.x = .5*Math.max(0, -s_)*a; }
     if (u.bE && u.bD) { u.bE.o.rotation.x = .32*s_*a; u.bD.o.rotation.x = -.32*s_*a; u.bE.c.rotation.x = -.25 - .15*Math.max(0, s_)*a; u.bD.c.rotation.x = -.25 - .15*Math.max(0, -s_)*a; }
     if (u.pelv) u.pelv.position.y = (u.pelv.userData.y0 = u.pelv.userData.y0 ?? u.pelv.position.y) + .025*Math.abs(Math.cos(f))*a; }); }
-function finalRomance(eu){ const cl = x => Math.max(0, Math.min(1, x)), sv = x => x*x*(3 - 2*x), EP = !!window.CASA_EPILOGO, L = +(window.CASA_LICAO_SEG || 80), D = EP ? L + 30 : 0;
+function finalRomance(eu, O = 0){ const cl = x => Math.max(0, Math.min(1, x)), sv = x => x*x*(3 - 2*x), EP = !!window.CASA_EPILOGO, L = +(window.CASA_LICAO_SEG || 80), D = EP ? L + 30 : -O;   // O: segundos do giro da Natasha antes do recado
   const vE = VIVOS.find(x => x.g === eu); if (vE) vE.gest = !EP;
   (window.PORTA_FRENTE || []).forEach(o => o.visible = false);
   const vao = add(malha(new T.PlaneGeometry(1.9, 2.6), new T.MeshBasicMaterial({color: lin('#2a1608')}), 0, 1.8, -.7)); vao.castShadow = false;
@@ -20799,22 +20802,26 @@ function finalRomance(eu){ const cl = x => Math.max(0, Math.min(1, x)), sv = x =
   const luzP = new T.PointLight(0xffc27a, 0, 8, 1.6); luzP.position.set(0, 1.9, -.2); add(luzP);
   const so = pessoa(Object.assign({}, PRIN, {cab: 'longo_ondulado'}), 0, -.75, 0, 'pe', .5, {}); tiara(so); const vS = VIVOS.find(x => x.g === so); if (vS) vS.gest = false;
   // ela sai pela porta e dá dois passos para o lado, no alto da escada (para não ficar escondida atrás dele), escuta, e desce nos últimos ~12 s do recado
-  const PS = [-.54, 2.3], PL = [-.6, .45], tAnda = Math.max(8, L - 13.5);
-  andarCaminho(so, [{de: [0, -.75], para: PL, t0: 1.8 - D, dur: 2.4, ry: mira(PL[0], PL[1], 0, 2.6)}, {de: PL, para: PS, t0: tAnda - D, dur: 12, ry: 0}]);
+  const PS = [-.54, 2.3], PL = [-1.0, -.12], tAnda = Math.max(11, L - 13.5);
+  andarCaminho(so, [{de: [0, -.75], para: PL, t0: 1.8 - D, dur: 2.6, ry: mira(PL[0], PL[1], 0, 2.6)}, {de: PL, para: PS, t0: tAnda - D, dur: 12, ry: 0}]);
   const altura = z => z < -.35 ? .5 : z < .2 ? .64 : z < .65 ? .48 : z < 1.1 ? .32 : z < 1.55 ? .16 : 0; let yS = .5;
   const uE = eu.userData, uS = so.userData, b0 = b => b ? {o: b.o.rotation.x, z: b.o.rotation.z, c: b.c.rotation.x} : null, mE0 = b0(uE.bD), mS0 = b0(uS.bE);
   const pose = (b, a, alvo, k) => { if (!b || !a) return; b.o.rotation.x = a.o + (alvo.o - a.o)*k; b.o.rotation.z = a.z + (alvo.z - a.z)*k; b.c.rotation.x = a.c + (alvo.c - a.c)*k; };
   const luzes = []; let base = null;
   EXTRAS.push(t => { const T_ = t + D;
-    const ka = sv(cl((T_ - 1.0)/1.8)); folhas.forEach(([p, s_]) => p.rotation.y = s_*1.35*ka); luzP.intensity = 3.2*ka; vao.material.color.copy(lin('#2a1608')).lerp(lin('#ffcf8a'), ka);   // a porta abre e a luz quente sai
+    const ka = sv(cl((T_ - 1.0)/1.8)); folhas.forEach(([p, s_]) => p.rotation.y = -s_*1.35*ka); luzP.intensity = 3.2*ka; vao.material.color.copy(lin('#2a1608')).lerp(lin('#ffcf8a'), ka);   // a porta abre e a luz quente sai
     so.visible = T_ > 1.5; yS += (altura(so.position.z) - yS)*.2; so.position.y = yS;
     if (vS && !EP) vS.cy = T_ < tAnda ? .08*Math.sin(T_*.4) : 0;
     // 💗 encantada: no alto da escada, ela junta as duas mãos no peito, inclina a cabeça e suspira de leve; perto do fim do recado, solta as mãos devagar e desce
-    if (!EP) { const kE = sv(cl((T_ - 4.4)/1.1))*(1 - sv(cl((T_ - (tAnda - .9))/.9)));
+    if (!EP) { const kP = sv(cl((T_ - 4.4)/.8))*(1 - sv(cl((T_ - 7.6)/.9))), kE = sv(cl((T_ - 8.0)/1.1))*(1 - sv(cl((T_ - (tAnda - .9))/.9)));
+      // 1) escorada na pilastra: o corpo inclinado para ela e o braço apoiado na coluna
+      so.rotation.z = .07*kP; if (kP > 0 && uS.bE) pose(uS.bE, {o: 0, z: uS.bE.o.rotation.z, c: -.25}, {o: -.15, z: -.62, c: -.5}, kP);
+      // 2) encantada: as duas mãos juntas no peito, a cabeça inclinada e um suspiro leve
       if (kE > 0 && uS.bE && uS.bD) { pose(uS.bE, {o: 0, z: uS.bE.o.rotation.z, c: -.25}, (window.SOF_E || {o: -.3, z: .55, c: -1.55}), kE); pose(uS.bD, {o: 0, z: uS.bD.o.rotation.z, c: -.25}, (window.SOF_D || {o: -.3, z: -.55, c: -1.55}), kE); }
-      if (uS.cab) uS.cab.rotation.z = .16*kE; if (uS.tor) uS.tor.rotation.x = kE*(.025 + .02*Math.sin(T_*1.1)); }
-    const cam1 = sv(cl(T_/(L + 1))), P0 = [0, 1.78, 6.8], A0 = [0, 1.72, .7], P1 = [-.27, 1.62, 5.3], A1 = [-.27, 1.5, 1.6];
-    cam.position.set(P0[0] + (P1[0] - P0[0])*cam1 + .03*Math.sin(t*.2), P0[1] + (P1[1] - P0[1])*cam1, P0[2] + (P1[2] - P0[2])*cam1); cam.lookAt(A0[0] + (A1[0] - A0[0])*cam1, A0[1] + (A1[1] - A0[1])*cam1, A0[2] + (A1[2] - A0[2])*cam1);
+      if (uS.cab) uS.cab.rotation.z = .16*kE + .06*kP; if (uS.tor) uS.tor.rotation.x = kE*(.025 + .02*Math.sin(T_*1.1)); }
+    if (T_ >= 0) { const PP = [0, 1.55, 4.25], AP = [0, 1.38, 2.2], P0 = [-.2, 1.78, 6.8], A0 = [-.2, 1.65, .7], P1 = [-.27, 1.62, 5.3], A1 = [-.27, 1.5, 1.6], ab = sv(cl(T_/4.5)), cam1 = sv(cl((T_ - 4.5)/Math.max(4, L - 3.5)));
+      const P = k => (i => (PP[i] + (P0[i] - PP[i])*ab)*(1 - cam1) + P1[i]*cam1), A = (i => (AP[i] + (A0[i] - AP[i])*ab)*(1 - cam1) + A1[i]*cam1);
+      cam.position.set(P()(0) + .03*Math.sin(t*.2), P()(1), P()(2)); cam.lookAt(A(0), A(1), A(2)); }
     if (!EP) return;
     // o fim: um vira para o outro, ela põe a mão no ombro dele e ele, na cintura dela; a luz vai apagando devagar
     const kv = sv(cl((t - .6)/2.0)), kb = sv(cl((t - 2.2)/1.8)), rE = -1.25*kv, rS = 1.25*kv;
@@ -22662,9 +22669,13 @@ document.head.appendChild(css); document.body.appendChild(d);
 const fala = document.getElementById('fala'); if (fala) fala.style.visibility = 'hidden';
 const pz = document.getElementById('pausa'); if (pz) pz.style.visibility = 'hidden';
 const A = +(window.CASA_EPI_ATRASO || 0);   // o final romântico pede alguns segundos antes de escurecer
-setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(() => { d.style.opacity = 1; })), A);
-setTimeout(() => { const f = document.getElementById('ep_fim'); f.style.opacity = 1; f.style.transform = 'scale(1)'; try { window.parent.document.body.classList.add('c2-fim'); } catch (e) {} }, 9800 + A);   // o FIM só entra depois que a tela escureceu por completo (e o botão de compartilhar, junto com ele)
-setTimeout(() => { const t = document.getElementById('ep_txt'); t.style.opacity = 1; t.style.transform = 'none'; }, 13800 + A);
+setTimeout(() => { void d.offsetWidth; d.style.opacity = 1; }, A);   /* sem requestAnimationFrame: com a aba em segundo plano ele para, e a tela não escurecia */
+// o FIM só entra com a tela toda preta: se ainda não escureceu (aba em segundo plano, atraso), escurece primeiro e só então mostra o FIM e o texto
+const preto = () => +getComputedStyle(d).opacity > .97;
+const mostraFim = () => { if (!preto()) { d.style.transition = 'opacity 1.6s linear'; d.style.opacity = 1; return setTimeout(mostraFim, 400); }
+  const f = document.getElementById('ep_fim'); f.style.opacity = 1; f.style.transform = 'scale(1)'; try { window.parent.document.body.classList.add('c2-fim'); } catch (e) {}   // o botão de compartilhar entra junto com o FIM
+  setTimeout(() => { const t = document.getElementById('ep_txt'); t.style.opacity = 1; t.style.transform = 'none'; }, 4000); };
+setTimeout(mostraFim, 9800 + A);
 setTimeout(() => { try {   // a música de encerramento termina suavemente
   const a = window.parent.document.querySelector('.st-key-c2_musica audio'); if (!a) return; const v0 = a.volume, t0 = performance.now();
   const passo = () => { const k = Math.min(1, (performance.now() - t0)/10000); a.volume = v0*(1 - k); if (k < 1) requestAnimationFrame(passo); else a.pause(); }; passo();
@@ -24480,8 +24491,9 @@ def c2_final_casa(e):
                ("porta", N, f"Diga a {c2_ele(e, 'ele', 'ela')}... (risos)", dict(fin("fala"), dur=5.2)),
                ("porta", N, f"Diga a {c2_ele(e, 'ele', 'ela')} que a alma... (risos)", dict(fin("fala"), dur=5.6)),
                ("porta", N, f"Diga a {c2_ele(e, 'ele', 'ela')} que a alma {c2_ele(e, 'dele', 'dela')}... tem... salvação!", dict(fin("fala"), dur=4.6)),
-               ("porta", "", "", dict(fin("vira"), dur=10))]   # ela explode na gargalhada, gira na névoa e vira o boneco do jogador
-    lseg = e["licao_seg"] = round(sum(c2_dur(c2_so_fala(t)) for t in LICAO_FINAL), 1)   # 💞 enquanto ele dá o recado, Sofia abre a porta e desce devagar: chega ao lado dele no fim
+               ]
+    lseg = e["licao_seg"] = round(sum(c2_dur(c2_so_fala(t)) for t in LICAO_FINAL), 1)   # 💞 enquanto ele dá o recado, Sofia abre a porta, se escora na pilastra, se encanta e desce: chega ao lado dele no fim
+    passos += [("porta", "", "", dict(fin("licao", CASA_LICAO_SEG=lseg), dur=10))]   # ela explode na gargalhada, gira na névoa e vira o boneco do jogador (a mesma tela segue até o FIM)
     passos += [("porta", V, t, fin("licao", CASA_LICAO_SEG=lseg)) for t in LICAO_FINAL]
     passos += [("porta", "", "", dict(fin("licao", CASA_LICAO_SEG=lseg, CASA_EPILOGO=True), dur=C2_EPILOGO_SEG + 6))]   # um vira para o outro, o abraço, a luz apaga: FIM
     e["resultado"] = "Serviçal"
@@ -25118,7 +25130,7 @@ def c2_trilha(e):
     """Qual faixa toca agora, pelo clima da cena."""
     c = e.get("cena")
     if c == "fim" and e.get("serve"):
-        return "15"   # a tela do FIM continua com a mesma música do final (o player não troca)
+        return "11"   # a tela do FIM continua com a mesma música do final (o player não troca)
     if c == "fila":
         passo, apos = e["fila"][e["fila_i"]][0], e.get("apos")
         if apos == "abertura":   # o prólogo já toca a trilha da abertura, que segue sem trocar
@@ -25127,11 +25139,9 @@ def c2_trilha(e):
             i_rede = next((i for i, p in enumerate(e["fila"]) if p[0] == "rede"), 0)
             fin_ = ((e["fila"][e["fila_i"]][3] or {}).get("extra") or {}).get("CASA_FINAL")
             if fin_ == "licao":
-                return "15"   # 💞 o recado, Sofia descendo, o abraço e o FIM: a balada calma
+                return "11"   # 💞 depois que a Natasha se transforma: a mesma música do discurso do Rei, até o FIM
             if fin_:
-                return "14"   # a Natasha surge na fachada como bruxa e vira o participante: a música dela, até o FIM
-            if e["fila_i"] >= i_rede and ((e["fila"][e["fila_i"]][3] or {}).get("extra") or {}).get("CASA_TRANSFORMA"):
-                return "13"   # o tema do Mestre volta quando ele sai do bosque e vira o Rei
+                return ""   # a Natasha na fachada, falando: sem música
             return "11" if e["fila_i"] >= i_rede else ("08" if passo in ("servir", "batida") else "04")   # a despedida toca no discurso do Rei até o fim
         if apos == "fim":   # acerto de contas e montagem do Serviçal: revelação; a última imagem encerra
             return "10" if e["fila_i"] == len(e["fila"]) - 1 else "09"
@@ -25149,6 +25159,8 @@ def casa2_musica(e):
     """Player discreto: toca sozinho em loop (o navegador libera depois do clique em Jogar) e serve de botão de pausa e volume.
     Com os mesmos parâmetros, o Streamlit mantém o mesmo player entre as mensagens, então a música não recomeça a cada fala."""
     faixa = c2_trilha(e)
+    if not faixa:   # silêncio: sem player, a música para
+        return
     for nome in [CASA_TRILHAS[faixa]] + [CASA_TRILHAS[{"11": "10", "12": "06", "13": "01", "14": "04", "15": "11"}[faixa]]] * (faixa in ("11", "12", "13", "14", "15")):   # sem as faixas novas no repositório, toca as de antes
         arq = _os.path.join(CASA_MUSICA_DIR, nome)
         if not _os.path.exists(arq):   # também aceita as músicas soltas ao lado do jogos.py
