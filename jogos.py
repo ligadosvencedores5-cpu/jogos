@@ -45190,8 +45190,8 @@ def _ir_inicio():
 BUSCA_TIPOS = {   # o que a pessoa digita -> palavras que aparecem no nome ou na explicação dos jogos
     "cartas": ["poquer", "poker", "duelo de magos", "mao lendaria", "bingo", "carta", "baralho", "truco", "pif", "paciencia", "vinte e um", "mao de ouro", "sorte"],
     "palavras": ["palavra", "letra", "anagrama", "forca", "caca-palavras", "digita", "bandeira", "capitais"],
-    "futebol": ["botao", "futsal", "penalti", "embaixadinha", "futebol", "bola"],
-    "esporte": ["boxe", "botao", "volei", "futsal", "penalti", "embaixadinha", "futebol", "cesta", "boliche", "sinuca", "golfe", "hoquei", "pingue", "dardos", "formula", "rali"],
+    "futebol": ["botao", "futsal", "penalti", "embaixadinha", "futebol", "bola", "pebolim", "toto"],
+    "esporte": ["boxe", "botao", "pebolim", "volei", "futsal", "penalti", "embaixadinha", "futebol", "cesta", "boliche", "sinuca", "golfe", "hoquei", "pingue", "dardos", "formula", "rali"],
     "corrida": ["corrida", "corre", "rali", "carro", "moto", "formula", "estacionamento", "onibus", "corredor"],
     "tiro": ["tiro", "mira", "flecha", "atira", "arqueiro", "dardos", "alvo", "bolhas", "invasores", "asteroides", "duelo", "misseis", "catapulta", "estilingue"],
     "quebra-cabeca": ["enigma de einstein", "farao", "caca ao tesouro", "templo", "mansao", "enigmas", "laser", "pontes entre", "gaiolas", "resta um", "quebra", "encaixe", "sudoku", "labirinto", "deslizante", "pixel", "hanoi", "canos", "porcas", "tubos", "setas", "rainhas", "caminho", "gelo", "inunda", "hexagona", "desembaraca", "apague", "senha", "empurra"],
