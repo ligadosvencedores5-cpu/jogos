@@ -7167,7 +7167,8 @@ function companheiro(p, dt){
   if (!bola.dono && bola.ultimo && bola.ultimo.t === 0 && Math.hypot(bola.vx, bola.vy) > 40) {  // vai dominar o passe
     const para = [bola.x + bola.vx*.95, bola.y + bola.vy*.95], cands = jog.filter(q => q.t === 0 && !q.gk && q !== bola.ultimo && q.n !== sel);
     const [rec] = maisPerto(cands, para[0], para[1]);
-    if (rec === p) { const [ix, iy] = maisPertoDaLinha(p); mover(p, ix, iy, ANDA*1.3, dt); return; } }
+    if (rec === p) { const db = Math.hypot(bola.x - p.x, bola.y - p.y); if (db < 150) { mover(p, bola.x, bola.y, CORRE, dt); return; }   // a bola chegando: ele se adianta para dominar
+      const [ix, iy] = maisPertoDaLinha(p); mover(p, ix, iy, ANDA*1.5, dt); return; } }
   if (!(bola.dono && bola.dono.t === 0)) { const papel = funcaoDefesa(p), perto = Math.hypot(bola.x - p.x, bola.y - p.y) < 150;
     if (papel === 'pressiona' && (perto || bola.y > CENTRO)) { mover(p, bola.x + bola.vx*.25, bola.y + bola.vy*.25, bola.dono ? ANDA*1.1 : CORRE, dt); return; } }
   if (p.fica > 0) { p.vx *= .85; p.vy *= .85; return; }
@@ -7185,14 +7186,15 @@ function atualizar(dt){
   trocaAuto(dt);
   const p = meu(sel);
   if (p) { const comBola = bola.dono === p;
-    if (comBola && !p.tinhaBola) { p.passos = PASSOS_MAX; p.distPasso = 0; p.domina = .45; p.avisouPassos = false; }   // acabou de receber: 4 passos com a bola colada
+    if (comBola && !p.tinhaBola) { p.passos = PASSOS_MAX; p.distPasso = 0; p.domina = .7; p.avisouPassos = false; p.vx *= .2; p.vy *= .2; }   // domina: freia com a bola colada   // acabou de receber: 4 passos com a bola colada
     p.tinhaBola = comBola; jog.forEach(q => { if (q !== p) q.tinhaBola = false; });
     const giro = comBola ? 4.6 : 3.6;
     if (teclas.esq) p.ang -= giro*dt; if (teclas.dir) p.ang += giro*dt;
-    if (comBola && p.domina > 0) { p.domina -= dt; if (!teclas.esq && !teclas.dir) girarPara(p, angPara(p, {x: MEIO, y: TOPO}), 5, dt); }   // domínio orientado: já ajeita para o ataque
+    if (comBola && p.domina > 0) { p.domina -= dt; p.vx *= .8; p.vy *= .8; if (!teclas.esq && !teclas.dir) girarPara(p, angPara(p, {x: MEIO, y: TOPO}), 12, dt); }   // domínio orientado: vira de frente para o gol adversário   // domínio orientado: já ajeita para o ataque
     const passeVindo = !bola.dono && bola.ultimo && bola.ultimo.t === 0 && bola.ultimo !== p && Math.hypot(bola.vx, bola.vy) > 40;
     if (passeVindo && !teclas.acao && !teclas.esq && !teclas.dir) { if (bola.alvo && bola.alvo.q === p) mover(p, bola.alvo.x, bola.alvo.y, CORRE, dt);
-      else { const [ix, iy] = maisPertoDaLinha(p); mover(p, ix, iy, ANDA*1.3, dt); } }
+      else { const db = Math.hypot(bola.x - p.x, bola.y - p.y); if (db < 150) mover(p, bola.x, bola.y, CORRE, dt);   // a bola chegando: ele vai ao encontro dela
+        else { const [ix, iy] = maisPertoDaLinha(p); mover(p, ix, iy, ANDA*1.5, dt); } } }
     else if (teclas.acao && !saidaPendente && comBola) {   // condução: até 4 passos com a bola colada no pé
       if (p.passos > 0) { tEspaco += dt; const v = tEspaco > .25 ? ANDA*1.35 : ANDA*1.1; p.vx = Math.cos(p.ang)*v; p.vy = Math.sin(p.ang)*v; p.distPasso += v*dt;
         if (p.distPasso >= TAM_PASSO) { p.distPasso -= TAM_PASSO; p.passos--; bip(260 + p.passos*40, .04, 'triangle', .035); } }
@@ -12017,22 +12019,32 @@ O 2 e o coringa completam jogos. Canastra = 7 cartas. Quem acabar as cartas pega
     "🏆 Copa do Brasil": """
 **🎯 Objetivo:** ser campeão da **Copa do Brasil**, um mata-mata com **16 times**. Você cria o seu time (nome, apelido, estádio, torcida, mascote e cores) e enfrenta 15 adversários.
 
-**📋 Regras:**
+**📋 Regras da Copa:**
 - **Fases:** oitavas, quartas, semifinal e final. Os confrontos de cada fase são **sorteados**.
-- **Ida e volta:** cada confronto tem dois jogos (o mando muda). Passa quem fizer mais gols **somando os dois jogos** (agregado). **Empatou no agregado: pênaltis** (5 cobranças para cada lado; se continuar empatado, alternadas até alguém errar).
-- **Tudo automático:** você aperta **🏆 Disputar a Copa** e ela segue sozinha: o sistema sorteia os confrontos, começa o jogo de ida, **10 segundos** depois do fim começa o jogo de volta; empatou no agregado, **pênaltis**; depois sorteia a fase seguinte, até o título. Entre um jogo e outro dá para **⏸️ pausar** (e baixar o arquivo).
-- **Cada jogo dura 5 minutos.** Empate no tempo normal vale (não tem gol de ouro).
-- **Força dos times:** ao lado de cada nome aparece **[G] time grande (forte)**, **[M] time médio** ou **[P] time pequeno (fraco)**. São 5 de cada. O seu time é [M]. Time grande ataca mais, chuta mais forte e no canto, e o goleiro dele reage mais rápido. Jogar em casa ajuda um pouco.
-- **Jogos simultâneos:** enquanto você joga, os outros jogos da rodada acontecem ao mesmo tempo. O placar deles aparece embaixo do campo e muda ao vivo: o computador sorteia os gols minuto a minuto, pela força de cada time. Pode sair gol a qualquer momento, em qualquer jogo.
+- **Ida e volta:** cada confronto tem dois jogos (o mando muda). Passa quem fizer mais gols **somando os dois jogos** (agregado). **Empatou no agregado: pênaltis.**
+- **Tudo automático:** você aperta **🏆 Disputar a Copa** uma vez e ela segue sozinha: o sistema sorteia os confrontos, começa o jogo de ida; **10 segundos** depois do fim começa o jogo de volta; empatou no agregado, **pênaltis**; classificado, sorteia a fase seguinte, até o título. Entre um jogo e outro há **⏸️ Pausar** (para baixar o arquivo, por exemplo) e **⏭️ Começar agora**.
+- **Cada jogo dura 5 minutos.** O relógio começa a correr depois da saída de bola (você dá o passe da saída). Empate no tempo normal vale (não tem gol de ouro).
+- **Força dos times:** ao lado de cada nome aparece **[G] time grande (forte)**, **[M] time médio** ou **[P] time pequeno (fraco)**. São 5 de cada; o seu time é [M]. O [P] joga como o adversário das oitavas da Copa de Futsal e o [G], como o da final: marca mais forte, erra menos passes e o goleiro pega mais.
+- **Jogos simultâneos:** enquanto você joga, os outros 7 jogos da rodada acontecem ao mesmo tempo. O placar deles aparece embaixo da quadra e, no computador, também numa coluna ao lado, mudando ao vivo; a cada gol passa uma faixa amarela com o minuto, o time e o jogador. O computador sorteia os gols minuto a minuto, pela força de cada time.
 - **Eliminado?** O computador decide o resto da Copa, todos os cruzamentos até o campeão.
 
-**🎮 Como jogar:** a partida é **igual à da ⚽ Copa de Futsal**: **← →** giram o jogador, **ESPAÇO** (ou Z) anda e corre, **↑** passe, **↓** chute (segure para mais força), **Z + ↑** bomba, **1 a 6** trocam de jogador (com a bola, chamam a infiltração), **Q** troca o esquema tático e **E** mostra as posições. O adversário [P] joga como o das oitavas da Copa de Futsal; o [G], como o da final.
+**🎮 Comandos (iguais aos da ⚽ Copa de Futsal):**
+- **← →** giram o jogador · **ESPAÇO** anda e corre · **↑** passe · **↓** chute · **ESPAÇO + ↑** bomba (o chute mais forte).
+- **A linha amarela** que sai do pé do seu jogador (o do círculo amarelo) é a **mira**: mostra para onde vai o passe ou o chute. Segurando ↑ ela cresce (passe mais forte); segurando ↓ ela fica vermelha e cresce (chute mais forte).
+- **1 a 6** trocam de jogador (com a bola, chamam a infiltração do companheiro) · **Q** troca o esquema tático · **E** mostra as posições.
+- **📱 No celular:** os botões embaixo da quadra fazem o mesmo (girar, andar, Passe, Chute, esquema).
 
-**🥅 Pênaltis:** são **5 cobranças para cada lado**. Se continuar empatado, as cobranças ficam **alternadas**: quem acertar enquanto o outro errar passa de fase.
+**🤝 Passe e domínio:** quando você toca para um companheiro, ele vai ao encontro da bola, domina, freia e já se vira de frente para o gol adversário com a bola no pé. Daí você chuta, gira ou continua tocando.
+
+**🏃 Movimentação:** quando o seu time tem a bola, os companheiros procuram espaço sozinhos: o pivô se oferece entre os zagueiros, os alas abrem e atacam as costas da defesa, o meia procura o buraco à sua frente e o fixo fica de opção de recuo. Quem está muito marcado dá um pique curto para se soltar.
+
+**⭐ O camisa 10 driblador:** cada time tem um, de camisa dourada com uma estrela. Com a bola nos pés dele e um marcador perto, aperte **← + ↑** ou **→ + ↑** juntos (a seta do lado um instantinho antes): ele dribla o marcador e avança por aquele lado. **No máximo 3 dribles por jogada**, ou seja, passa por até 3 jogadores; depois tem que tocar ou chutar. Contra time [G] o drible falha mais. O 10 adversário também dribla, com as mesmas regras. Sem marcador perto, ↑ continua sendo passe.
+
+**🥅 Pênaltis:** são **5 cobranças para cada lado**. Se continuar empatado, as cobranças ficam **alternadas**: quando um acerta e o outro erra, quem errou está eliminado. Se um lado já não tiver como alcançar o outro antes da 5ª cobrança, a disputa acaba ali.
 - Na **sua cobrança**, a mira passeia pelo gol: aperte **ESPAÇO** (ou toque) na hora certa. No canto é difícil de pegar, mas pode ir para fora.
 - Na **cobrança do adversário**, você é o goleiro: escolha o canto com **←**, **↑** (meio) ou **→** (ou toque à esquerda, no meio ou à direita).
 
-**💾 Arquivo .json (salvar e continuar):** o botão **Baixar arquivo** guarda tudo: todas as Copas (N° 01, 02, 03...), todos os jogos com os placares, os artilheiros e os recordes. Pode parar depois de qualquer jogo, por exemplo depois das oitavas; quando voltar, use **📂 Carregar arquivo** e você joga as quartas. O jogo também fica salvo neste navegador.
+**💾 Arquivo .json (salvar e continuar):** o botão **Baixar arquivo** guarda tudo: todas as Copas (N° 01, 02, 03...), todos os jogos com os placares, os artilheiros e os recordes. Pode parar depois de qualquer jogo, por exemplo depois das oitavas; quando voltar, use **📂 Carregar arquivo** e a Copa continua de onde parou. O jogo também fica salvo neste navegador.
 
 **🏅 Recordes:** mais Copas do Brasil, artilharia, time mais vitorioso, maior goleada, maior tempo invicto (jogos sem perder) e mais vitórias consecutivas.
 """,
@@ -34917,13 +34929,14 @@ addEventListener('keydown', e => { if (e.target && /INPUT|TEXTAREA|SELECT/.test(
   const k = MAPA_F[e.code]; if (!k) { if (e.code === 'Enter' && estado !== 'jogando') { const b = $('bj'); if (b) b.click(); } return; }
   e.preventDefault(); if (e.repeat) return;
   if (k === 'acao' && estado !== 'jogando' && estado !== 'gol') { const b = $('bj'); if (b) { b.click(); return; } }
+  if (tentaDrible(k)) return;
   if (k === 'passe' && teclas.acao && bomba()) return;
   teclas[k] = true; if (k === 'passe' || k === 'chute') carga = 0; });
 addEventListener('keyup', e => { if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return; const k = MAPA_F[e.code]; if (!k) return; e.preventDefault();
   if (teclas[k] && (k === 'passe' || k === 'chute')) soltarPasse(k === 'chute'); teclas[k] = false; });
 document.querySelectorAll('[data-k]').forEach(b => { const k = b.dataset.k;
   b.addEventListener('pointerdown', e => { e.preventDefault(); audio(); if (k === 'tatica') { if (estado === 'jogando') trocarEsquema(); return; }
-    b.setPointerCapture(e.pointerId); if (k === 'passe' && teclas.acao && bomba()) return; teclas[k] = true; if (k === 'passe' || k === 'chute') carga = 0; });
+    b.setPointerCapture(e.pointerId); if (tentaDrible(k)) return; if (k === 'passe' && teclas.acao && bomba()) return; teclas[k] = true; if (k === 'passe' || k === 'chute') carga = 0; });
   const solta = () => { if (teclas[k] && (k === 'passe' || k === 'chute')) soltarPasse(k === 'chute'); teclas[k] = false; };
   ['pointerup', 'pointercancel'].forEach(t => b.addEventListener(t, solta)); });
 cv.addEventListener('pointerdown', e => { cv.focus(); const r = cv.getBoundingClientRect(), x = (e.clientX - r.left)/r.width*W, y = (e.clientY - r.top)/r.height*H;
@@ -34979,7 +34992,7 @@ function goleiro(p, dt){ const linha = p.t === 0 ? BASE - 20 : TOPO + 20, f = p.
         .sort((a, b) => (b.livre - (b.bloq ? 80 : 0)) - (a.livre - (a.bloq ? 80 : 0)));
       if ((ops.length && !ops[0].bloq && ops[0].livre > 90) || p.segura > 2) { const alvo = ops[0].q;
         const d = Math.hypot(alvo.x - p.x, alvo.y - p.y); p.ang = angPara(p, alvo); p.segura = 0; chute(p, Math.min(640, d*1.15 + 150), p.ang); } } } else p.segura = 0; }
-function ia(p, dt){
+function ia(p, dt){ if (p.tonto > 0) { p.tonto -= dt; p.vx *= .88; p.vy *= .88; return; }
   const f = F().f, gy = BASE + 4;
   if (p.gk) return goleiro(p, dt);
   if (bola.dono === p) {
@@ -35007,7 +35020,7 @@ function ia(p, dt){
     if (papel === 'pressiona') { mover(p, bola.x + bola.vx*.25, bola.y + bola.vy*.25, (bola.dono ? ANDA*1.15 : CORRE)*f, dt); return; } }
   if (p.fica > 0) { p.vx *= .85; p.vy *= .85; return; }
   const [x, y] = posTatica(p); mover(p, x, y, (Math.hypot(x - p.x, y - p.y) > 120 ? ANDA*1.2 : ANDA*.75)*f, dt); }
-function companheiro(p, dt){
+function companheiro(p, dt){ if (p.tonto > 0) { p.tonto -= dt; p.vx *= .88; p.vy *= .88; return; }
   if (p.gk) return goleiro(p, dt);
   if (bola.dono === p) { p.vx *= .8; p.vy *= .8; girarPara(p, -Math.PI/2, 3, dt); return; }
   if (p.corrida) { const c = p.corrida;
@@ -35017,11 +35030,31 @@ function companheiro(p, dt){
   if (!bola.dono && bola.ultimo && bola.ultimo.t === 0 && Math.hypot(bola.vx, bola.vy) > 40) {  // vai dominar o passe
     const para = [bola.x + bola.vx*.95, bola.y + bola.vy*.95], cands = jog.filter(q => q.t === 0 && !q.gk && q !== bola.ultimo && q.n !== sel);
     const [rec] = maisPerto(cands, para[0], para[1]);
-    if (rec === p) { const [ix, iy] = maisPertoDaLinha(p); mover(p, ix, iy, ANDA*1.3, dt); return; } }
+    if (rec === p) { const db = Math.hypot(bola.x - p.x, bola.y - p.y); if (db < 150) { mover(p, bola.x, bola.y, CORRE, dt); return; }   // a bola chegando: ele se adianta para dominar
+      const [ix, iy] = maisPertoDaLinha(p); mover(p, ix, iy, ANDA*1.5, dt); return; } }
   if (!(bola.dono && bola.dono.t === 0)) { const papel = funcaoDefesa(p), perto = Math.hypot(bola.x - p.x, bola.y - p.y) < 150;
     if (papel === 'pressiona' && (perto || bola.y > CENTRO)) { mover(p, bola.x + bola.vx*.25, bola.y + bola.vy*.25, bola.dono ? ANDA*1.1 : CORRE, dt); return; } }
   if (p.fica > 0) { p.vx *= .85; p.vy *= .85; return; }
+  if (bola.dono && bola.dono.t === 0 && !bola.parada && !saidaPendente) { const al = alvoDinamico(p, dt); if (al) { const d = Math.hypot(al.x - p.x, al.y - p.y); mover(p, al.x, al.y, al.pique ? CORRE : d > 90 ? ANDA*1.35 : ANDA*.95, dt); return; } }
   const [x, y] = posTatica(p); mover(p, x, y, Math.hypot(x - p.x, y - p.y) > 120 ? ANDA*1.2 : ANDA*.75, dt); }
+// 🏃 movimentação dinâmica (Copa do Brasil): com a bola no seu time, cada companheiro procura um espaço livre, com linha de passe limpa,
+// do jeito da posição dele: o pivô se oferece entre os zagueiros, os alas abrem e atacam as costas da defesa, o fixo fica de opção de recuo
+function alvoDinamico(p, dt){ const c = bola.dono; if (!c || c === p) return null;
+  p.din = p.din || {t: 0}; p.din.t -= dt; if (p.din.t > 0 && p.din.x != null) return p.din;
+  const P = papelDe(p), papel = P[4], adv = jog.filter(q => q.t === 1 && !q.gk), meus = jog.filter(q => q.t === 0 && !q.gk && q !== p && q !== c);
+  const [bx, by] = posTatica(p); let best = null;
+  for (let k = 0; k < 26; k++) { const a = Math.random()*Math.PI*2, r = 20 + Math.random()*150; let x = bx + Math.cos(a)*r, y = by + Math.sin(a)*r;
+    if (papel === 'PIV') { y = Math.min(y, TOPO + 230); } else if (papel === 'ALA') { x = x < MEIO ? Math.min(Math.max(x, CX + 34), CX + CW*.3) : Math.max(Math.min(x, CX + CW - 34), CX + CW*.7); } else if (papel === 'FIX') { y = Math.max(y, c.y + 70); }
+    x = Math.max(CX + 22, Math.min(CX + CW - 22, x)); y = Math.max(TOPO + 40, Math.min(BASE - 60, y));
+    const livre = Math.min(130, ...adv.map(q => Math.hypot(q.x - x, q.y - y))), linha = Math.min(60, ...adv.map(q => distSeg(q.x, q.y, c.x, c.y, x, y)));
+    const dC = Math.hypot(x - c.x, y - c.y), junto = Math.min(120, ...meus.map(q => Math.hypot(q.x - x, q.y - y)).concat([120]));
+    if (dC < 85 || dC > 330) continue;
+    let nota = livre*1.0 + linha*1.6 + junto*.5 - Math.hypot(x - bx, y - by)*.25;
+    if (papel !== 'FIX') nota += (c.y - y)*.18;   // de frente para o ataque: aparecer à frente de quem tem a bola vale mais
+    if (!best || nota > best.nota) best = {x, y, nota}; }
+  const marc = Math.min(...adv.map(q => Math.hypot(q.x - p.x, q.y - p.y)));
+  p.din = best ? {x: best.x, y: best.y, t: .55 + Math.random()*.35, pique: marc < 42} : {x: bx, y: by, t: .5};   // marcado de perto: pique curto para se soltar
+  return p.din; }
 function maisPertoDaLinha(p){ const v = Math.hypot(bola.vx, bola.vy) || 1, ux = bola.vx/v, uy = bola.vy/v;
   const s = Math.max(0, (p.x - bola.x)*ux + (p.y - bola.y)*uy); return [bola.x + ux*s, bola.y + uy*s]; }
 // ---------- física
@@ -35035,14 +35068,15 @@ function atualizar(dt){
   trocaAuto(dt);
   const p = meu(sel);
   if (p) { const comBola = bola.dono === p;
-    if (comBola && !p.tinhaBola) { p.passos = PASSOS_MAX; p.distPasso = 0; p.domina = .45; p.avisouPassos = false; }   // acabou de receber: 4 passos com a bola colada
+    if (comBola && !p.tinhaBola) { p.passos = PASSOS_MAX; p.distPasso = 0; p.domina = .7; p.avisouPassos = false; p.vx *= .2; p.vy *= .2; }   // domina: freia com a bola colada   // acabou de receber: 4 passos com a bola colada
     p.tinhaBola = comBola; jog.forEach(q => { if (q !== p) q.tinhaBola = false; });
     const giro = comBola ? 4.6 : 3.6;
     if (teclas.esq) p.ang -= giro*dt; if (teclas.dir) p.ang += giro*dt;
-    if (comBola && p.domina > 0) { p.domina -= dt; if (!teclas.esq && !teclas.dir) girarPara(p, angPara(p, {x: MEIO, y: TOPO}), 5, dt); }   // domínio orientado: já ajeita para o ataque
+    if (comBola && p.domina > 0) { p.domina -= dt; p.vx *= .8; p.vy *= .8; if (!teclas.esq && !teclas.dir) girarPara(p, angPara(p, {x: MEIO, y: TOPO}), 12, dt); }   // domínio orientado: vira de frente para o gol adversário   // domínio orientado: já ajeita para o ataque
     const passeVindo = !bola.dono && bola.ultimo && bola.ultimo.t === 0 && bola.ultimo !== p && Math.hypot(bola.vx, bola.vy) > 40;
     if (passeVindo && !teclas.acao && !teclas.esq && !teclas.dir) { if (bola.alvo && bola.alvo.q === p) mover(p, bola.alvo.x, bola.alvo.y, CORRE, dt);
-      else { const [ix, iy] = maisPertoDaLinha(p); mover(p, ix, iy, ANDA*1.3, dt); } }
+      else { const db = Math.hypot(bola.x - p.x, bola.y - p.y); if (db < 150) mover(p, bola.x, bola.y, CORRE, dt);   // a bola chegando: ele vai ao encontro dela
+        else { const [ix, iy] = maisPertoDaLinha(p); mover(p, ix, iy, ANDA*1.5, dt); } } }
     else if (teclas.acao && !saidaPendente && comBola) {   // condução: até 4 passos com a bola colada no pé
       if (p.passos > 0) { tEspaco += dt; const v = tEspaco > .25 ? ANDA*1.35 : ANDA*1.1; p.vx = Math.cos(p.ang)*v; p.vy = Math.sin(p.ang)*v; p.distPasso += v*dt;
         if (p.distPasso >= TAM_PASSO) { p.distPasso -= TAM_PASSO; p.passos--; bip(260 + p.passos*40, .04, 'triangle', .035); } }
@@ -35063,6 +35097,7 @@ function atualizar(dt){
   if (saidaPendente) { for (const q of jog) { q.x += q.vx*dt; q.y += q.vy*dt; } if (bola.dono) { const d = bola.dono; bola.x = d.x + Math.cos(d.ang)*14; bola.y = d.y + Math.sin(d.ang)*14; } return; }
   atualizarFases(dt);
   for (const q of jog) { q.cd = Math.max(0, q.cd - dt); q.fica = Math.max(0, (q.fica || 0) - dt); if (q === p) continue; if (q.t === 1) ia(q, dt); else companheiro(q, dt); }
+  driblesPasso(dt);
   for (const q of jog) { q.x += q.vx*dt; q.y += q.vy*dt;
     const minY = q.gk ? (q.t === 0 ? BASE - 120 : TOPO + 10) : TOPO + 12, maxY = q.gk ? (q.t === 0 ? BASE - 10 : TOPO + 120) : BASE - 12;
     q.x = Math.max(CX + 12, Math.min(CX + CW - 12, q.x)); q.y = Math.max(minY, Math.min(maxY, q.y)); }
@@ -35076,7 +35111,7 @@ function atualizar(dt){
   if (bola.dono) { const d = bola.dono, conduz = d.t === 0 && d.n === sel && d.passos > 0,
       adiante = conduz ? 12 + Math.abs(Math.sin((d.distPasso || 0)/TAM_PASSO*Math.PI))*4 : 14 + Math.min(10, Math.hypot(d.vx, d.vy)/18);
     bola.x = d.x + Math.cos(d.ang)*adiante; bola.y = d.y + Math.sin(d.ang)*adiante; bola.vx = d.vx; bola.vy = d.vy; bola.giro += Math.hypot(d.vx, d.vy)*dt*.1;
-    if (!d.gk) for (const q of jog) if (q.t !== d.t && !q.gk && Math.hypot(q.x - bola.x, q.y - bola.y) < 20) {
+    if (!d.gk && !(d.drible && d.drible.t > -.3)) for (const q of jog) if (q.t !== d.t && !q.gk && !(q.tonto > 0) && Math.hypot(q.x - bola.x, q.y - bola.y) < 20) {
       const chance = (q.t === 0 ? (q.n === sel ? 2.4 : .8) : F().roubo*1.6)*(conduz ? .45 : 1);
       const tatica = q.t === 1 && fase >= 2 && d.t === 0 && noMeuLado(0, d.x, d.y)[1] < .5 && jog.filter(o => o.t === 1 && !o.gk && o.y < d.y).length <= 1;
       if (Math.random() < chance*dt) {
@@ -35261,8 +35296,8 @@ function area(baixo, preencher){ ctx.save(); if (baixo) { ctx.translate(0, CY*2 
   ctx.beginPath(); ctx.moveTo(MEIO - GOL/2 + 10 - 90, TOPO); ctx.arc(MEIO - GOL/2 + 10, TOPO, 90, Math.PI, Math.PI/2, true);
   ctx.lineTo(MEIO + GOL/2 - 10, TOPO + 90); ctx.arc(MEIO + GOL/2 - 10, TOPO, 90, Math.PI/2, 0, true);
   if (preencher) { ctx.closePath(); ctx.fill(); } else { ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.stroke(); } ctx.restore(); }
-function jogador(p, rel){
-  const cor = p.t === 0 ? (p.gk ? '#2e7d32' : COR_EU) : (p.gk ? '#ef6c00' : F().cor), selec = p.t === 0 && p.n === sel;
+function jogadorMotor(p, rel){
+  const cor = p.craque && !p.gk ? '#ffc400' : p.t === 0 ? (p.gk ? '#2e7d32' : COR_EU) : (p.gk ? '#ef6c00' : F().cor), selec = p.t === 0 && p.n === sel;
   ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(p.x + 3, p.y + 4, 14, 11, 0, 0, 7); ctx.fill();
   if (selec) { ctx.strokeStyle = `rgba(255,214,10,${.6 + Math.sin(rel*8)*.4})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(p.x, p.y, 20, 0, 7); ctx.stroke();
     const forca = (teclas.passe || teclas.chute) ? carga : 0, comp = 34 + forca*40;
@@ -35509,11 +35544,10 @@ function iniciarMeuJogo(){ const a = D.atual, cf = meuConfronto(), casa = a.pern
   jogo = {cf, casa, fora, adv, emCasa: casa === 0, lances: []}; ticker = []; minAnt = 0;
   outros = a.confrontos.filter(c => c !== cf).map(c => { const h = a.perna === 0 ? c.a : c.b, f = a.perna === 0 ? c.b : c.a; return {cf: c, casa: h, fora: f, gc: 0, gf: 0, lances: [], tx: taxa(h, f)}; });
   est = 'jogo'; novaPartida(); }
-function novaPartida(){ criarTimes(); faltas = [0, 0]; festa = [0, 0]; flut = []; placar = [0, 0]; relogio = 300; ouro = false; part = []; saida(0); estado = 'jogando'; fecharTela(); audio(); cv.focus();
+function novaPartida(){ criarTimes(); marcarCraques(); faltas = [0, 0]; festa = [0, 0]; flut = []; placar = [0, 0]; relogio = 300; ouro = false; part = []; saida(0); estado = 'jogando'; fecharTela(); audio(); cv.focus();
   aviso(FX.nome + ': ' + NOME_EU + ' x ' + FX.adv, 2.4); }
 // os gols do seu jogo vão para a artilharia (quem marcou: o elenco do time)
-const _golMotor = gol;
-function gol(time){ _golMotor(time); if (est !== 'jogo' || !jogo) return; const id = time === 0 ? 0 : jogo.adv; registraGol(id, artilheiroDe(id), minutoJ(), jogo); }
+function gol(time){ golMotor(time); if (est !== 'jogo' || !jogo) return; const id = time === 0 ? 0 : jogo.adv; registraGol(id, artilheiroDe(id), minutoJ(), jogo); }
 // os outros jogos, ao mesmo tempo (o relógio deles é o do seu jogo)
 let minAnt = 0;
 function simOutros(){ const m = minutoJ(), dm = Math.max(0, m - minAnt); minAnt = m; if (!dm) return;
@@ -35617,16 +35651,21 @@ function loop(t){ const dt = Math.min(.033, (t - ult)/1000)*(window.__vel || 1);
   if (est === 'pen' && pen) { msgT -= dt; for (const q of part) { q.x += q.vx*dt; q.y += q.vy*dt; q.vy += 300*dt; q.t -= dt; } part = part.filter(q => q.t > 0); atualizaPen(dt); }
   else { atualizar(dt); if (est === 'jogo' && estado === 'jogando' && !saidaPendente) simOutros(); }
   desenhar(rel); atualizaLado(dt); requestAnimationFrame(loop); }
-function telaRegras(){ tela('<h1 style="font-size:22px">📜 Regras da Copa do Brasil</h1><div style="text-align:left;font-size:13px;line-height:1.5;max-width:460px;margin:0 auto"><ul style="padding-left:18px;margin:4px 0">' +
+function telaRegras(){ tela('<h1 style="font-size:22px">📜 Regras da Copa do Brasil</h1><div style="text-align:left;font-size:13px;line-height:1.5;max-width:470px;margin:0 auto"><ul style="padding-left:18px;margin:4px 0">' +
   '<li><b>16 times</b> no mata-mata: oitavas, quartas, semifinal e final. Os confrontos de cada fase são <b>sorteados</b>.</li>' +
-  '<li>Cada confronto tem <b>jogo de ida e jogo de volta</b>. Passa quem fizer mais gols somando os dois jogos (<b>agregado</b>). Empatou no agregado: <b>pênaltis</b> (5 cobranças para cada lado; persistindo o empate, alternadas até alguém errar).</li>' +
-  '<li><b>Tudo automático:</b> você aperta <b>Disputar a Copa</b> e ela segue sozinha: sorteio → jogo de ida → 10 segundos → jogo de volta → (pênaltis) → sorteio da fase seguinte... até o título. Entre um jogo e outro dá para <b>⏸️ pausar</b> e baixar o arquivo.</li>' +
-  '<li>Cada jogo dura <b>5 minutos</b> e se joga <b>igual à Copa de Futsal</b>: ← → giram, ESPAÇO anda/corre, ↑ passe, ↓ chute, Z + ↑ bomba, 1 a 6 trocam de jogador ou chamam a infiltração, Q troca o esquema tático. Empate no tempo normal vale (não tem gol de ouro).</li>' +
-  '<li><b>Pênaltis:</b> na sua cobrança, a mira passeia pelo gol: aperte ESPAÇO (ou toque) na hora certa; no canto é difícil de pegar, mas pode ir para fora. Na cobrança do adversário, escolha o canto: ← · ↑ meio · → (ou toque à esquerda, no meio ou à direita).</li>' +
-  '<li><b>Força dos times</b> (ao lado do nome): <b>[G]</b> time grande (forte), <b>[M]</b> time médio, <b>[P]</b> time pequeno (fraco). O [P] joga como o adversário das oitavas da Copa de Futsal; o [G], como o da final. Seu time é [M].</li>' +
-  '<li><b>Os outros jogos</b> da rodada acontecem ao mesmo tempo que o seu: o placar deles aparece embaixo da quadra e muda ao vivo (o computador sorteia os gols minuto a minuto, pela força de cada time).</li>' +
-  '<li>Se você for eliminado, o computador decide o resto da Copa até o campeão.</li>' +
-  '<li><b>💾 Arquivo .json:</b> guarda todas as Copas, todos os jogos, os artilheiros e os recordes. Parou? Baixe o arquivo; quando voltar, carregue-o e a Copa continua de onde parou.</li>' +
+  '<li><b>Ida e volta:</b> passa quem fizer mais gols somando os dois jogos (<b>agregado</b>). Empatou no agregado: <b>pênaltis</b>.</li>' +
+  '<li><b>Tudo automático:</b> aperte <b>Disputar a Copa</b> e ela segue sozinha: sorteio → ida → 10 s → volta → (pênaltis) → sorteio da fase seguinte... até o título. Entre os jogos há <b>⏸️ Pausar</b> e <b>⏭️ Começar agora</b>.</li>' +
+  '<li>Cada jogo dura <b>5 minutos</b>; o relógio corre depois da saída de bola. Empate no tempo normal vale (não tem gol de ouro).</li>' +
+  '<li><b>Comandos (iguais aos da Copa de Futsal):</b> ← → giram · ESPAÇO anda/corre · ↑ passe · ↓ chute · <b>ESPAÇO + ↑</b> bomba · 1 a 6 trocam de jogador ou chamam a infiltração · Q esquema · E posições.</li>' +
+  '<li><b>A linha amarela</b> no pé do seu jogador é a <b>mira</b>: segurando ↑ ela cresce (passe mais forte); segurando ↓ fica vermelha (chute mais forte).</li>' +
+  '<li><b>Passe e domínio:</b> quem recebe vai ao encontro da bola, domina e já vira de frente para o gol adversário.</li>' +
+  '<li><b>Movimentação:</b> com a bola no seu time, os companheiros procuram espaço sozinhos (pivô entre os zagueiros, alas abrindo, fixo de recuo).</li>' +
+  '<li><b>⭐ O camisa 10 driblador</b> (camisa dourada com estrela): com a bola e um marcador perto, <b>← + ↑</b> ou <b>→ + ↑</b> juntos = drible avançando por aquele lado. <b>No máximo 3 dribles por jogada</b> (passa por até 3 jogadores). Contra [G] falha mais. O 10 adversário também dribla.</li>' +
+  '<li><b>Pênaltis:</b> 5 cobranças para cada lado; se empatar, alternadas: um acertou e o outro errou, quem errou está eliminado. Sua cobrança: ESPAÇO (ou toque) quando a mira estiver no canto. Cobrança do adversário: escolha o canto ← · ↑ meio · →.</li>' +
+  '<li><b>Força:</b> <b>[G]</b> time grande (forte), <b>[M]</b> médio, <b>[P]</b> pequeno (fraco). Seu time é [M].</li>' +
+  '<li><b>Outros jogos</b> ao vivo embaixo da quadra (e, no computador, também ao lado), com faixa amarela a cada gol.</li>' +
+  '<li>Eliminado? O computador decide o resto da Copa até o campeão.</li>' +
+  '<li><b>💾 Arquivo .json:</b> guarda todas as Copas, os jogos, os artilheiros e os recordes. Carregue-o depois para continuar de onde parou.</li>' +
   '<li><b>🏅 Recordes:</b> mais Copas do Brasil, artilharia, time mais vitorioso, maior goleada, maior tempo invicto e mais vitórias consecutivas.</li></ul></div><button onclick="voltarMenu()">⬅️ Voltar</button>'); }
 // ---------- começo
 carregarLocal(); if (D) aplicarMeuTime(); criarTimes(); saida(0); msgT = 0; estado = 'inicio'; if (D) voltarMenu(); else telaCriar();
@@ -35647,6 +35686,31 @@ function atualizaLado(dt){ if (!LADO || !D) return; ladoT -= dt; if (ladoT > 0) 
   else { h += a.confrontos.map(c => { const g = (j, id) => j ? (j.casa === id ? j.gc : j.gf) : null, ag = id => { const x = g(c.ida, id), y = g(c.volta, id); return x == null ? '–' : (x + (y == null ? 0 : y)); };
       return '<div style="background:' + (c.a === 0 || c.b === 0 ? '#1e5bd8' : 'rgba(255,255,255,.05)') + ';border-radius:8px;padding:3px 6px;margin-bottom:4px">' + linhaT(c.a, ag(c.a)) + linhaT(c.b, ag(c.b)) + (c.venc != null ? '<div style="font-size:11px;color:#b9f6ca">→ ' + esc(nomeT(c.venc)) + (c.pen ? ' (pên. ' + c.pen[0] + 'x' + c.pen[1] + ')' : '') + '</div>' : '') + '</div>'; }).join(''); }
   LADO.innerHTML = h; }
+// ---------- ⭐ o camisa 10 driblador (um em cada time): ← + ↑ ou → + ↑ juntos = drible avançando; no máximo 3 dribles por jogada
+function marcarCraques(){ for (const t of [0, 1]) { const c = jog.filter(q => q.t === t && !q.gk); c.forEach(q => { q.craque = false; q.dribles = 0; q.drible = null; q.tonto = 0; });
+  const k = c.find(q => papelDe(q)[4] === 'MEI') || c.find(q => papelDe(q)[4] === 'PIV') || c[0]; if (k) k.craque = true; } }
+function marcadorPerto(p, raio = 64){ let m = null, md = raio; for (const q of jog) if (q.t !== p.t && !q.gk) { const d = Math.hypot(q.x - p.x, q.y - p.y); if (d < md) { md = d; m = q; } } return m; }
+function drible(p, lado){ if ((p.dribles || 0) >= 3) { if (p.t === 0) texto('🚫 Já foram 3 dribles: toque ou chute!', p.x, p.y - 28, '#ff8a80'); return true; }
+  const m = marcadorPerto(p); if (!m) return false;   // sem marcador por perto: a seta ↑ continua sendo passe
+  p.dribles = (p.dribles || 0) + 1; const a = p.ang + lado*.6;
+  const chance = p.t === 0 ? Math.max(.55, Math.min(.92, 1.08 - .32*F().roubo)) : Math.max(.5, Math.min(.78, .3 + .4*F().f));   // contra time [G] o drible falha mais
+  if (Math.random() > chance) { bola.dono = m; bola.ultimo = m; m.cd = 0; p.cd = .6; p.drible = null; bip(300, .06, 'square', .05);
+    texto('Desarmado no drible!', m.x, m.y - 26, m.t === 0 ? '#7df9ff' : '#ffb3b3'); if (m.t === 0 && autoTroca) sel = m.n; return true; }
+  p.ang = a; p.drible = {t: .42, vx: Math.cos(a)*CORRE*1.3, vy: Math.sin(a)*CORRE*1.3}; m.tonto = .9; m.vx *= .2; m.vy *= .2;
+  texto('🌀 Drible ' + p.dribles + '/3', p.x, p.y - 28, p.t === 0 ? '#ffd34d' : '#ffb3b3'); festa[p.t] = Math.max(festa[p.t], .8); bip(880, .05, 'triangle', .05); setTimeout(() => bip(1180, .05, 'triangle', .04), 60);
+  return true; }
+function tentaDrible(k){ const p = meu(sel); if (!p || !p.craque || bola.dono !== p || estado !== 'jogando' || saidaPendente || est !== 'jogo') return false;
+  let lado = 0; if (k === 'passe' && (teclas.esq || teclas.dir)) lado = teclas.esq ? -1 : 1;
+  else if ((k === 'esq' || k === 'dir') && teclas.passe && carga < .3) lado = k === 'esq' ? -1 : 1;   // ↑ apertada um instantinho antes: também vale como "juntas"
+  if (!lado) return false; if (!drible(p, lado)) return false; teclas.passe = false; teclas.esq = teclas.dir = false; carga = 0; return true; }
+let donoAnt = null;
+function driblesPasso(dt){ if (bola.dono !== donoAnt) { donoAnt = bola.dono; if (donoAnt) donoAnt.dribles = 0; }   // uma jogada nova: zera os dribles
+  for (const q of jog) if (q.drible) { q.drible.t -= dt; if (q.drible.t > 0) { q.vx = q.drible.vx; q.vy = q.drible.vy; } else if (q.drible.t < -.3) q.drible = null; }
+  const d = bola.dono; if (d && d.t === 1 && d.craque && !d.gk && !(d.drible && d.drible.t > -.3) && (d.dribles || 0) < 3) { const m = marcadorPerto(d, 46); if (m && Math.random() < 1.7*dt) drible(d, Math.random() < .5 ? -1 : 1); } }
+function jogador(p, rel){ jogadorMotor(p, rel); if (!p.craque || p.gk) return;
+  ctx.strokeStyle = p.t === 0 ? COR_EU : F().cor; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.arc(p.x, p.y, 15.5, 0, 7); ctx.stroke();
+  ctx.font = '13px system-ui'; ctx.textAlign = 'center'; ctx.fillText('⭐', p.x, p.y - 19);
+  if (p.t === 0 && bola.dono === p && (p.dribles || 0) > 0) { ctx.font = 'bold 10px system-ui'; ctx.fillStyle = '#ffd34d'; ctx.fillText((3 - p.dribles) + ' drible' + (3 - p.dribles === 1 ? '' : 's'), p.x, p.y + 28); } }
 """
 
 
