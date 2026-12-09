@@ -9590,14 +9590,16 @@ function colisoes(){
   for (let a = 0; a < cs.length; a++) for (let b = a + 1; b < cs.length; b++) {
     const A = cs[a], B = cs[b]; if (A.pit || B.pit) continue;
     const dx = B.x - A.x, dy = B.y - A.y; if (dx*dx + dy*dy > 50*50) continue;
-    for (const ea of [-9, 9]) for (const eb of [-9, 9]) {
+    let tocou = false;   // um toque por par de carros a cada quadro (antes os 4 pontos de contato somavam o empurrão e o carro "voava")
+    for (const ea of [-9, 9]) for (const eb of [-9, 9]) { if (tocou) continue;
       const ax = A.x + Math.cos(A.ang)*ea, ay = A.y + Math.sin(A.ang)*ea, bx = B.x + Math.cos(B.ang)*eb, by = B.y + Math.sin(B.ang)*eb;
       const ddx = bx - ax, ddy = by - ay, d = Math.hypot(ddx, ddy), r = 17;
       if (d < r && d > .01) {
         const nx = ddx/d, ny = ddy/d, push = (r - d)/2; A.x -= nx*push; A.y -= ny*push; B.x += nx*push; B.y += ny*push;
         const vax = Math.cos(A.ang)*A.v, vay = Math.sin(A.ang)*A.v, vbx = Math.cos(B.ang)*B.v, vby = Math.sin(B.ang)*B.v;
         const rel = (vax - vbx)*nx + (vay - vby)*ny;
-        if (rel > 0) { A.v = Math.max(0, A.v - rel*.45); B.v = B.v + rel*.25;
+        tocou = true;
+        if (rel > 0) { const vA0 = A.v; A.v = Math.max(0, A.v - rel*.45); B.v = Math.min(Math.max(B.v, vA0), B.v + rel*.25);   // quem é empurrado nunca passa da velocidade de quem empurrou
           if (rel > 80 && corrida.t - (A.ultBat || 0) > .6 && corrida.t - (B.ultBat || 0) > .6) { A.ultBat = B.ultBat = corrida.t; const dm = (rel - 60)*.0011; A.dano += dm*(A.jogador ? .45 : 1); B.dano += dm*1.2*(B.jogador ? .45 : 1); faisca((ax + bx)/2, (ay + by)/2, rel/150);
             if (A.jogador || B.jogador) { tremor = Math.min(10, rel/20); bip(110, .1, 'square', .06); }
             const atras = A; // A bateu em B (A vinha mais rápido)
@@ -20763,16 +20765,22 @@ CENAS.vela = function(){ const {abre} = corredorRico(2.2);   // o mesmo corredor
 
 // ---------- 🎭 O FINAL: na fachada, Natasha (no lugar do Mestre) orienta o próximo viajante; depois gira na névoa e vira o boneco do jogador, que dá a lição olhando para a câmera
 // abertura: tela preta com o título e o autor; o título some e a tela clareia devagar mostrando as duas irmãs já sentadas (os modelos carregam no escuro)
+// 🌌 o fundo enigmático das passagens de parte e da abertura: o eclipse sobre a névoa azul e dourada (embutido, ~10 KB)
+const FUNDO_CASA = 'data:image/webp;base64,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';
+const FUNDO_CSS = "@keyframes cpZoom{from{transform:scale(1)}to{transform:scale(1.1) translateY(-1.2%)}}@keyframes cpPulso{0%,100%{opacity:.45}50%{opacity:1}}" +
+  ".fundo_casa{position:absolute;inset:-5%;background:#000 url(" + FUNDO_CASA + ") center/cover no-repeat;opacity:0;animation:cpZoom 16s ease-out forwards;z-index:0;pointer-events:none}" +
+  ".fundo_casa::after{content:'';position:absolute;inset:0;background:radial-gradient(circle at 50% 46%,rgba(255,175,70,0) 19%,rgba(255,175,70,.22) 21.5%,rgba(255,175,70,0) 27%);animation:cpPulso 3.4s ease-in-out infinite}";
 function introCasa(){ if (window._introFeito) return; window._introFeito = 1;
-  const d = document.createElement('div'); d.id = 'intro_casa'; d.innerHTML = "<div id='in_tit'>A CASA DOS AGENTES DE IA</div><div id='in_aut'>Autor: Orlando Rousseau</div><div id='in_ded'>Dedico esta obra à brevidade da vida<br>e à infinita e incomensurável grandeza da alma.</div>";
+  const d = document.createElement('div'); d.id = 'intro_casa'; d.innerHTML = "<div id='in_bg' class='fundo_casa' style='transition:opacity 2.6s ease'></div><div id='in_tit'>A CASA DOS AGENTES DE IA</div><div id='in_aut'>Autor: Orlando Rousseau</div><div id='in_ded'>Dedico esta obra à brevidade da vida<br>e à infinita e incomensurável grandeza da alma.</div>";
   const css = document.createElement('style');
-  css.textContent = "#intro_casa{position:absolute;inset:0;z-index:60;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity 4.5s ease-in-out;pointer-events:none;padding:0 6%;box-sizing:border-box}" +
+  css.textContent = "#intro_casa{position:absolute;inset:0;z-index:60;background:#000;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity 4.5s ease-in-out;pointer-events:none;padding:0 6%;box-sizing:border-box}" +
     "#in_tit{font:400 clamp(22px,5.4vw,46px) Georgia,serif;letter-spacing:.22em;margin-right:-.22em;color:#f1e3bf;text-align:center;opacity:0;transform:scale(.96);transition:opacity 2.4s ease,transform 5s ease;text-shadow:0 0 26px rgba(232,200,110,.35)}" +
     "#in_aut{margin-top:1.1em;font:italic clamp(13px,2.4vw,19px) Georgia,serif;letter-spacing:.12em;color:#cfc5b0;opacity:0;transition:opacity 2s ease}" +
-    "#in_ded{position:absolute;left:8%;right:8%;top:50%;transform:translateY(-50%);font:italic clamp(15px,3vw,24px)/1.7 Georgia,serif;letter-spacing:.04em;color:#e8dcc0;text-align:center;opacity:0;transition:opacity 2.4s ease;text-shadow:0 0 18px rgba(232,200,110,.25)}";
+    FUNDO_CSS + "#in_tit,#in_aut{position:relative;z-index:1}" +
+    "#in_ded{position:absolute;z-index:1;left:8%;right:8%;top:50%;transform:translateY(-50%);font:italic clamp(15px,3vw,24px)/1.7 Georgia,serif;letter-spacing:.04em;color:#e8dcc0;text-align:center;opacity:0;transition:opacity 2.4s ease;text-shadow:0 0 18px rgba(232,200,110,.25)}";
   document.head.appendChild(css); document.body.appendChild(d); const fala = document.getElementById('fala'); if (fala) fala.style.visibility = 'hidden';
   const tit = d.querySelector('#in_tit'), aut = d.querySelector('#in_aut'), ded = d.querySelector('#in_ded'), t0 = performance.now();
-  setTimeout(() => { tit.style.opacity = 1; tit.style.transform = 'scale(1)'; }, 600); setTimeout(() => aut.style.opacity = 1, 1700);
+  setTimeout(() => { tit.style.opacity = 1; tit.style.transform = 'scale(1)'; d.querySelector('#in_bg').style.opacity = 1; }, 600); setTimeout(() => aut.style.opacity = 1, 1700);
   setTimeout(() => { tit.style.transition = aut.style.transition = 'opacity 1.3s ease'; tit.style.opacity = aut.style.opacity = 0; }, 6600);
   setTimeout(() => ded.style.opacity = 1, 7500); setTimeout(() => { ded.style.transition = 'opacity 1.6s ease'; ded.style.opacity = 0; }, 13900);   // a dedicatória, sozinha na tela preta
   // só clareia quando os bonecos já estiverem prontos (ou, no máximo, aos 7,5 s), para ninguém aparecer do nada
@@ -22613,14 +22621,22 @@ CENAS.combate = function(){
   function lazaroAtira(){ const a = amb(), erro = a < -.2 ? .75 : a > .2 ? .12 : .35; const n = S_.lv <= 2 ? 2 : 1;
     for (let k = 0; k < n; k++) setTimeout(() => { if (S_.fase === 'luta') { flecha(S_.lx, S_.lz + .6, 1, S_.lv <= 2); som(300, .1, 'sawtooth', .06); } }, k*320);
     S_.alvo = S_.px + (Math.random()*2 - 1)*erro; }
-  function cairJogador(){ S_.cair = 1.8; S_.quedas++; som(90, .5, 'sine', .3);
-    if (S_.vidas <= 1) { S_.vidas = 1; hud(); return; }   // ninguém morre antes da hora: ele cai e se levanta
+  // 💨 a flecha acerta: ninguém cai. A pessoa dá um passo para trás, sai uma poeira da camisa e ela continua de pé, lutando
+  const poeiras = [], matPo = () => new T.MeshBasicMaterial({color: '#cdbb9c', transparent: true, opacity: .75, depthWrite: false});
+  function poeira(x, y, z, dz){ for (let k = 0; k < 14; k++) { const m = new T.Mesh(new T.SphereGeometry(.035 + Math.random()*.035, 7, 5), matPo()); m.position.set(x + (Math.random() - .5)*.22, y + (Math.random() - .5)*.25, z);
+      add(m); poeiras.push({m, v: new T.Vector3((Math.random() - .5)*.9, .25 + Math.random()*.5, dz*(.4 + Math.random()*.8)), t: 0, d: .7 + Math.random()*.5}); } }
+  function poeiraPasso(dt){ for (const p of poeiras) { if (p.morta) continue; p.t += dt; const k = p.t/p.d; if (k >= 1) { p.morta = true; p.m.visible = false; continue; }
+      p.m.position.addScaledVector(p.v, dt); p.v.multiplyScalar(1 - dt*2.2); p.m.scale.setScalar(1 + k*2.2); p.m.material.opacity = .75*(1 - k); } }
+  const RECUO = .75;   // o passo para trás: rápido para trás, volta devagar para a posição
+  const recuo = r => { const k = 1 - r/RECUO; return k < .22 ? k/.22 : 1 - (k - .22)/.78; };
+  function cairJogador(){ S_.cair = RECUO; S_.quedas++; som(90, .5, 'sine', .3); poeira(S_.px, 1.3, -.15, 1);
+    if (S_.vidas <= 1) { S_.vidas = 1; hud(); return; }   // ninguém morre antes da hora: ele recua e segue de pé
     S_.vidas--; minhas[S_.vidas].set(false); hud();
     if (S_.rosa && S_.vidas <= 3) { S_.rosa = false; setTimeout(() => { diz('PRINCESA', 'Lázaro, não!', 2.4); S_.hes = 2.2; }, 2200); } }
   const GRITOS = ['Foi você que me devolveu a vida. Agora aguenta.', 'Por que você não fica no chão?!', 'O ódio me levanta!'];
-  function feriLazaro(){ som(160, .25, 'square', .12); S_.hp--; if (S_.hp > 0) { diz('LÁZARO', ['Arrgh!', 'Isso não é nada...'][Math.random()*2|0], 1.4); return; }
+  function feriLazaro(){ som(160, .25, 'square', .12); S_.hp--; if (S_.hp > 0) { S_.lcair = RECUO; poeira(S_.lx, 1.3, S_.lz + .2, -1); diz('LÁZARO', ['Arrgh!', 'Isso não é nada...'][Math.random()*2|0], 1.4); return; }
     if (S_.lv === 1) return cajado();
-    S_.lv--; dele[S_.lv].set(false); S_.hp = 2; S_.lcair = 2.2; hud();
+    S_.lv--; dele[S_.lv].set(false); S_.hp = 2; S_.lcair = RECUO; poeira(S_.lx, 1.3, S_.lz + .2, -1); hud();
     if (S_.lv === 1 && S_.vidas <= 2) { setTimeout(cajado, 2300); return; }
     setTimeout(() => { const g = S_.lv === 3 ? GRITOS[0] : S_.lv === 2 ? GRITOS[2] : (S_.quedas ? GRITOS[1] : 'Que tipo de criado é você?'); diz('LÁZARO', g, 3); }, 2000);
     if (S_.lv === 3 && !S_.quebrado) { S_.quebrado = true; S_.escL = false; escL.visible = false; const pd = escudoEm(Lz); pd.position.set(-.5, .2, .3); pd.rotation.x = -1.3; som(120, .4, 'sawtooth', .15); } }
@@ -22657,7 +22673,7 @@ CENAS.combate = function(){
   function janelaPasso(dt){ S_.jan += dt; S_.lz = Math.min(-2.2, S_.lz + dt*.35); Lz.position.z = S_.lz; S_.lx += (S_.px - S_.lx)*dt*.8; Lz.position.x = S_.lx;
     const guiada = S_.tent >= 3 && S_.jan > 1.2;
     if (S_.tiroJanela || guiada) { ui.querySelector('#agora').style.display = 'none'; flecha(S_.px, -.6, -1, false); flechas[flechas.length - 1].guiada = true; som(520, .15, 'triangle', .15); S_.fase = 'voo'; return; }
-    if (S_.jan > 1.9) { ui.querySelector('#agora').style.display = 'none'; S_.fase = 'luta_falha'; S_.cair = 1.8; S_.quedas++; som(90, .5, 'sine', .3); diz('LÁZARO', 'Errou!', 1.6);
+    if (S_.jan > 1.9) { ui.querySelector('#agora').style.display = 'none'; S_.fase = 'luta_falha'; S_.cair = RECUO; S_.quedas++; som(90, .5, 'sine', .3); poeira(S_.px, 1.3, -.15, 1); diz('LÁZARO', 'Errou!', 1.6);
       setTimeout(() => { CJ = null; cajado(); }, 2600); } }
   // ---- a morte
   let MT = null;
@@ -22676,29 +22692,30 @@ CENAS.combate = function(){
     try { const doc = window.parent.document; const inp = doc.querySelector('.st-key-c2_ret input');
       if (inp) { const set = Object.getOwnPropertyDescriptor(window.parent.HTMLInputElement.prototype, 'value').set; set.call(inp, val); inp.dispatchEvent(new window.parent.Event('input', {bubbles: true}));
         inp.dispatchEvent(new window.parent.KeyboardEvent('keydown', {key: 'Enter', code: 'Enter', keyCode: 13, which: 13, bubbles: true})); ui.querySelector('#fim').innerHTML = '<div>...</div>'; } } catch (e) {} }
-  window.__combate = S_;
+  window.__combate = S_; window.__acerta = {eu: cairJogador, lz: feriLazaro};
   // ---- laço do combate
   let ult = 0;
   EXTRAS.push(t => { const dt = Math.min(.05, Math.max(0, t - ult)); ult = t; if (!dt) return;
     if (S_.falaAte && t > S_.falaAte) { S_.falaAte = 0; legenda(); }
     const lento = ['cajado', 'janela', 'voo'].includes(S_.fase) ? .35 : 1, d = dt*lento;
     // jogador
-    if (S_.cair > 0) { S_.cair -= dt; const k = S_.cair > .9 ? (1.8 - S_.cair)/.9 : S_.cair/.9; J.rotation.x = 1.25*Math.max(0, Math.min(1, k)); }
-    else { J.rotation.x = 0; if (['luta'].includes(S_.fase)) { if (K.esq) S_.px -= 2.6*dt; if (K.dir) S_.px += 2.6*dt; S_.px = Math.max(-1.5, Math.min(1.5, S_.px)); } }
+    poeiraPasso(dt);
+    if (S_.cair > 0) { S_.cair = Math.max(0, S_.cair - dt); const k = recuo(S_.cair); J.rotation.x = .14*k; J.position.z = .38*k; }
+    else { J.rotation.x = 0; J.position.z = 0; if (['luta'].includes(S_.fase)) { if (K.esq) S_.px -= 2.6*dt; if (K.dir) S_.px += 2.6*dt; S_.px = Math.max(-1.5, Math.min(1.5, S_.px)); } }
     J.position.x = S_.px; const ergue = K.esc && S_.cair <= 0 && S_.fase === 'luta'; escJ.visible = false;
     S_.cd = Math.max(0, S_.cd - dt);
     // Lázaro
-    if (S_.lcair > 0) { S_.lcair -= dt; const k = S_.lcair > 1.1 ? (2.2 - S_.lcair)/1.1 : S_.lcair/1.1; Lz.rotation.x = -1.2*Math.max(0, Math.min(1, k)); } else if (S_.fase !== 'morte') Lz.rotation.x = 0;
+    let lzRec = 0; if (S_.lcair > 0) { S_.lcair = Math.max(0, S_.lcair - dt); lzRec = recuo(S_.lcair); Lz.rotation.x = -.14*lzRec; } else if (S_.fase !== 'morte' && S_.fase !== 'fogo') Lz.rotation.x = 0;
     if (S_.fase === 'luta') { S_.luta0 = S_.luta0 || performance.now(); S_.tLuta = (performance.now() - S_.luta0)/1000; if (S_.tLuta >= (window.CASA_LUTA_SEG || 40)) cajado();   // 40 segundos de luta (relógio real) e a flecha certeira
       S_.hes = Math.max(0, S_.hes - dt);
-      if (S_.lcair <= 0 && S_.hes <= 0) { if (Math.abs(S_.ltx - S_.lx) < .1) S_.ltx = (Math.random()*2 - 1)*1.3; S_.lx += Math.sign(S_.ltx - S_.lx)*dt*(S_.lv >= 4 ? .9 : S_.lv === 3 ? 1.4 : 1.9);
+      if (S_.hes <= 0) { if (Math.abs(S_.ltx - S_.lx) < .1) S_.ltx = (Math.random()*2 - 1)*1.3; S_.lx += Math.sign(S_.ltx - S_.lx)*dt*(S_.lv >= 4 ? .9 : S_.lv === 3 ? 1.4 : 1.9);
         const zAlvo = S_.lv >= 4 ? -9 : S_.lv === 3 ? -7.2 : -5.6; S_.lz += (zAlvo - S_.lz)*dt*.6;
         S_.prox -= dt; const a = amb(), ritmo = (S_.lv >= 4 ? 2.6 : S_.lv === 3 ? 2.0 : 1.5)*(a < -.2 ? 1.45 : a > .2 ? .75 : 1);
         if (S_.tele > 0) { S_.tele -= dt; brilhoArco.intensity = 3 + 2*Math.sin(t*30); if (S_.tele <= 0) { brilhoArco.intensity = 0; lazaroAtira(); S_.prox = ritmo; } }
         else if (S_.prox <= 0) { S_.tele = S_.lv <= 2 ? .6 : .9; }
         if (S_.escL) { S_.escT -= dt; const exposto = S_.tele > 0 || S_.prox > ritmo - .9; escL.position.set(exposto ? .42 : .05, exposto ? 1.05 : 1.35, exposto ? .05 : .62); escL.rotation.y = exposto ? Math.PI/2 : 0; S_.escUp = !exposto; } else S_.escUp = false;
       } else { brilhoArco.intensity = 0; S_.escUp = false; if (S_.escL) { escL.position.set(.42, 1.05, .05); escL.rotation.y = Math.PI/2; } }
-      Lz.position.set(S_.lx, Lz.position.y, S_.lz); brilhoArco.position.set(S_.lx, 1.3, S_.lz + .4);
+      Lz.position.set(S_.lx, Lz.position.y, S_.lz - .38*lzRec); brilhoArco.position.set(S_.lx, 1.3, S_.lz + .4);
     }
     // flechas
     for (const f of flechas) { if (f.morta) continue; if (f.espera > 0) { f.espera -= dt; continue; } f.z += f.dir*f.v*d; f.g.position.z = f.z;
@@ -22709,7 +22726,7 @@ CENAS.combate = function(){
       if (f.dir > 0) { f.x += (f.alvoX - f.x)*d*1.6; f.g.position.x = f.x; }
       if (f.dir < 0 && f.guiada) { f.x += (S_.lx - f.x)*d*4; f.g.position.x = f.x; if (f.z <= S_.lz + .2) { f.morta = true; f.g.visible = false; som(160, .4, 'square', .15); morte(); } continue; }
       if (f.dir < 0 && f.z <= S_.lz + .25) { f.morta = true; f.g.visible = false;
-        if (Math.abs(f.x - S_.lx) < .5 && S_.fase === 'luta' && S_.lcair <= 0) { if (S_.escUp) som(900, .08, 'square', .1); else feriLazaro(); } }
+        if (Math.abs(f.x - S_.lx) < .5 && S_.fase === 'luta' && S_.lcair <= .3) { if (S_.escUp) som(900, .08, 'square', .1); else feriLazaro(); } }
       if (f.dir > 0 && f.z >= -.1) { f.morta = true; f.g.visible = false;
         if (S_.fase === 'luta' && S_.cair <= 0) { if (K.esc) som(900, .08, 'square', .12); else if (Math.abs(f.x - S_.px) < .42) cairJogador(); } }
       if (f.z < -30 || f.z > 6) { f.morta = true; f.g.visible = false; } }
@@ -22717,7 +22734,6 @@ CENAS.combate = function(){
     if (S_.fase === 'cajado') cajadoPasso(dt);
     if (S_.fase === 'janela') janelaPasso(dt);
     if (S_.fase === 'morte') mortePasso(dt);
-    if (S_.fase === 'luta_falha' && S_.cair > 0) { J.rotation.x = 1.25*Math.min(1, (1.8 - S_.cair)/.6); }
     // câmera sobre o ombro
     if (S_.mestreAte && tl < S_.mestreAte) { auraM.intensity = 4 + 2*Math.sin(t*14); cam.position.set(S_.px + 1.5, 2.0, -1.4); cam.lookAt(0, 2.0, 3.4); }   // o Mestre, atrás do viajante, envolto em luz violeta
     else if (!['cajado', 'morte', 'fogo'].includes(S_.fase)) { const alvo = new T.Vector3(S_.px + .6, 1.8, 2.0); cam.position.lerp(alvo, Math.min(1, dt*5)); cam.lookAt(S_.px*.4, 1.3, -8); }
@@ -22784,23 +22800,49 @@ let CENA_UNICA = window.CASA_CENA || 'porta';
 btPausa.onclick = () => { pausado = !pausado; btPausa.textContent = pausado ? '▶ Continuar' : '⏸ Pausar'; if (audioAtual) { pausado ? audioAtual.pause() : audioAtual.play().catch(() => {}); } };
 const lerPai = () => { try { const els = window.parent.document.querySelectorAll('.c2-fala-pai'), el = els[els.length - 1]; return el ? {q: el.getAttribute('data-q') || '', t: el.getAttribute('data-t') || '', v: el.getAttribute('data-v') || '{}', cap: el.getAttribute('data-cap') || ''} : null; } catch (e) { return null; } };
 // 🎬 cartão de capítulo: escurece, mostra a parte, o título e a frase de prévia, e clareia já na cena nova (que se monta no escuro)
+// 🌒 a passagem de parte: acabou a cena, o fundo do eclipse com a descrição da próxima parte já aparece por cima dela (sem preto, sem branco);
+// fica 6 s e sai devagar com a cena nova já começando. Se a página troca o quadro 3D no meio (prólogo → abertura), o cartão atravessa a troca (a "ponte").
+function soltaPonte(ms){ try { const b = window.parent.document.getElementById('casa_ponte'); if (!b) return; b.style.animation = 'none'; b.style.transition = 'opacity ' + (ms || 0) + 'ms ease'; b.style.opacity = 0; setTimeout(() => b.remove(), (ms || 0) + 60); } catch (e) {} }
+window.soltaPonte = soltaPonte;
 function capitulo(d, inicial, aoEscurecer, aoFim){ const velho = document.getElementById('cap_casa'); if (velho) velho.remove();
-  const o = document.createElement('div'); o.id = 'cap_casa'; o.innerHTML = `<div id='cp_n'>${d[0]}</div><div id='cp_t'>${d[1]}</div><div id='cp_f'>${d[2]}</div>`;
+  const chave = JSON.stringify(d); let ja = 0;   // quanto do cartão já passou do outro lado da troca de quadro
+  try { const b = window.parent.document.getElementById('casa_ponte'); if (b && b.dataset.cap === chave) ja = Math.min(5200, Math.max(0, Date.now() - +b.dataset.t0)); } catch (e) {}
+  const o = document.createElement('div'); o.id = 'cap_casa'; o.innerHTML = `<div id='cp_bg' class='fundo_casa'></div><div id='cp_n'>${d[0]}</div><div id='cp_t'>${d[1]}</div><div id='cp_f'>${d[2]}</div>`;
   if (!document.getElementById('cap_css')) { const css = document.createElement('style'); css.id = 'cap_css';
-    css.textContent = "#cap_casa{position:absolute;inset:0;z-index:61;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 7%;box-sizing:border-box;pointer-events:none;transition:opacity .5s ease}" +
-      "#cap_casa>div{opacity:0;transition:opacity .6s ease;text-align:center}#cp_n{font:600 clamp(11px,1.9vw,14px) Georgia,serif;letter-spacing:.5em;margin-right:-.5em;color:#b8a77e}" +
+    css.textContent = FUNDO_CSS + "#cap_casa>#cp_bg{transition:opacity 2.4s ease}#cap_casa>div:not(#cp_bg){position:relative;z-index:1}" + "#cap_casa{position:absolute;inset:0;z-index:61;background:#000;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 7%;box-sizing:border-box;pointer-events:none;transition:opacity .5s ease}" +
+      "#cap_casa>div{opacity:0;transition:opacity .8s ease;text-align:center}#cp_n{font:600 clamp(11px,1.9vw,14px) Georgia,serif;letter-spacing:.5em;margin-right:-.5em;color:#b8a77e}" +
       "#cp_t{margin-top:.5em;font:400 clamp(22px,5vw,42px) Georgia,serif;letter-spacing:.06em;color:#f1e3bf;text-shadow:0 0 24px rgba(232,200,110,.3)}#cp_f{margin-top:.9em;font:italic clamp(13px,2.2vw,18px)/1.5 Georgia,serif;color:#cfc5b0;max-width:560px}";
     document.head.appendChild(css); }
-  o.style.opacity = inicial ? 1 : 0; document.body.appendChild(o); const fala = document.getElementById('fala'); if (fala) fala.style.visibility = 'hidden';
-  requestAnimationFrame(() => o.style.opacity = 1); const t0 = performance.now(), partes = [...o.children];
-  // a tela escurece e o texto da parte entra logo em seguida; fica uns 4 segundos inteiro na tela e a cena aparece
-  // 🎬 a tela fica toda preta; 1 s depois entra a descrição da nova parte; 3 s depois a cena nova abre
-  setTimeout(() => { if (aoEscurecer) aoEscurecer(); partes.forEach((p, i) => setTimeout(() => p.style.opacity = 1, 1000 + i*120)); if (!inicial) setTimeout(() => { pausado = true; setTimeout(() => pausado = false, CAP_EXTRA); }, 250); }, inicial ? 100 : 500);
-  const CAP_TOTAL = (inicial ? 100 : 500) + 1000 + 240 + 6000;   // escurece (0,5 s) + 1 s de preto + o texto entra + 6 s de leitura
-  const acabar = () => { const dt = performance.now() - t0; if (dt < CAP_TOTAL || ((window.MOD_PEND || 0) > 0 && dt < CAP_TOTAL + 2500)) return setTimeout(acabar, 150);
-    partes.forEach(p => p.style.opacity = 0); setTimeout(() => { o.style.transition = 'opacity .9s ease'; o.style.opacity = 0; setTimeout(() => { o.remove(); if (fala) fala.style.visibility = ''; if (aoFim) aoFim(); }, 950); }, 450); };
-  setTimeout(acabar, CAP_TOTAL); }
-const CAP_EXTRA = 4500;   // a cena espera enquanto o cartão está na tela (texto por 6 s)
+  const partes = [...o.children], bg = partes[0], ENTRA = 800, LER = ENTRA + 6000, fimLer = Math.max(700, LER - ja);
+  o.dataset.cap = chave; o.dataset.t0 = Date.now() - ja; o.dataset.vivo = 1; bg.style.animationDelay = (-ja/1000) + 's';
+  if (ja) { o.style.transition = 'none'; o.style.opacity = 1; partes.forEach(p => { p.style.transition = 'none'; p.style.opacity = 1; }); }
+  else { o.style.opacity = inicial ? 1 : 0; o.style.transition = 'opacity .8s ease'; if (!inicial) partes.forEach(p => { p.style.transition = 'none'; p.style.opacity = 1; }); }
+  document.body.appendChild(o); const fala = document.getElementById('fala'); if (fala) fala.style.visibility = 'hidden'; const t0 = performance.now();
+  requestAnimationFrame(() => requestAnimationFrame(() => { o.style.opacity = 1; partes.forEach(p => p.style.opacity = 1); if (ja) soltaPonte(0); }));   // o fundo e a descrição entram juntos, por cima da cena que acabou
+  setTimeout(() => { if (aoEscurecer) aoEscurecer(); if (!inicial) pausado = true; }, ja ? 0 : ENTRA + 50);   // só com o cartão inteiro na tela a cena nova é montada por baixo
+  setTimeout(() => pausado = false, Math.max(0, fimLer - 800));   // a cena nova começa a andar um instante antes do cartão sair
+  const acabar = () => { const dt = performance.now() - t0; if (dt < fimLer || ((window.MOD_PEND || 0) > 0 && dt < fimLer + 2500)) return setTimeout(acabar, 150);
+    o.dataset.vivo = ''; o.style.transition = 'opacity 1s ease'; o.style.opacity = 0; setTimeout(() => { o.remove(); if (fala) fala.style.visibility = ''; if (aoFim) aoFim(); }, 1050); };
+  setTimeout(acabar, fimLer); }
+// quando a página troca o quadro 3D (abertura, duelo), o último instante fica por cima até o quadro novo ficar pronto: nunca aparece o branco da página
+addEventListener('pagehide', () => { try {
+  const P = window.parent.document; if (!P.querySelector('.casa-viva')) return;   // saiu da Casa: nada de ponte
+  const velha = P.getElementById('casa_ponte'); if (velha) velha.remove();
+  const fr = window.frameElement; let r = fr && fr.isConnected ? fr.getBoundingClientRect() : null;
+  if (!r || r.height < 50) { r = null; P.querySelectorAll('iframe').forEach(f => { const q = f.getBoundingClientRect(); if (q.height > 300 && (!r || q.height > r.height)) r = q; }); } if (!r) return;
+  if (!P.getElementById('casa_ponte_css')) { const s = P.createElement('style'); s.id = 'casa_ponte_css'; s.textContent = '@keyframes casaPonteSome{to{opacity:0;visibility:hidden}}'; P.head.appendChild(s); }
+  const b = P.createElement('div'); b.id = 'casa_ponte';
+  b.style.cssText = `position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;z-index:999;pointer-events:none;overflow:hidden;background:#000;animation:casaPonteSome .9s ease 10s forwards`;
+  const c = document.getElementById('cap_casa');
+  if (c && c.dataset.vivo) {   // a passagem de parte continua do outro lado da troca
+    const css = document.getElementById('cap_css'); if (css && !P.getElementById('cap_css_pai')) { const s = P.createElement('style'); s.id = 'cap_css_pai'; s.textContent = css.textContent; P.head.appendChild(s); }
+    const dt = Date.now() - +c.dataset.t0; b.dataset.cap = c.dataset.cap; b.dataset.t0 = c.dataset.t0; b.innerHTML = c.outerHTML;
+    const k = b.firstChild; k.style.transition = 'none'; k.style.opacity = 1; [...k.children].forEach(x => { x.style.transition = 'none'; x.style.opacity = 1; }); k.firstChild.style.animationDelay = (-dt/1000) + 's';
+  } else { const f = document.getElementById('fade'); let url = '';
+    if (!(f && +getComputedStyle(f).opacity > .5)) { try { ren.render(cena, cam); url = ren.domElement.toDataURL('image/jpeg', .88); } catch (e) {} }
+    if (url) b.innerHTML = `<img src="${url}" style="width:100%;height:100%;object-fit:cover;display:block">`; }
+  P.body.appendChild(b); } catch (e) {} });
+const CAP_EXTRA = 0;
 // troca o estado da cena: o que era da cena anterior (a palavra COMPAIXÃO, quem estava na sala...) é apagado antes
 const BASE_VARS = {}; for (const k of Object.keys(window)) if (/^CASA_/.test(k)) BASE_VARS[k] = window[k];
 function trocaVars(js){ let v = {}; try { v = JSON.parse(js); } catch (e) {} for (const k of Object.keys(window)) if (/^CASA_/.test(k) && !(k in BASE_VARS) && k !== 'CASA_FALA_PAI') delete window[k];
@@ -22812,7 +22854,9 @@ if (MODO === 'abertura') { btPausa.style.display = 'none'; entrar('porta');   /*
     cap.style.cssText = 'position:absolute;inset:0;z-index:4;display:grid;place-items:center;background:radial-gradient(#3a1622,#120609 70%);color:#f3d9a0;font:600 clamp(18px,3.4vw,30px) Georgia,serif;letter-spacing:2px;text-align:center;transition:opacity 1.3s ease;pointer-events:none';
     cap.style.background = '#000'; cap.style.transition = 'opacity 1.4s ease';   /* nasce preta, igual ao fim da abertura, e clareia devagar quando os bonecos já carregaram: sem piscada */
     document.body.appendChild(cap);
-    const tq = performance.now(), abre = () => { if ((window.MOD_PEND || 0) > 0 && performance.now() - tq < 9000) return setTimeout(abre, 150); tl = 0; window.CENA_ESPERA = false; cap.style.opacity = 0; setTimeout(() => cap.remove(), 1500); }; setTimeout(abre, 600); }
+    let ponte = false; try { ponte = !!window.parent.document.getElementById('casa_ponte'); } catch (e) {}
+    const tq = performance.now(), abre = () => { if ((window.MOD_PEND || 0) > 0 && performance.now() - tq < 9000) return setTimeout(abre, 150); tl = 0; window.CENA_ESPERA = false;
+      if (ponte && !document.getElementById('cap_casa')) { cap.style.transition = 'none'; cap.style.opacity = 0; soltaPonte(1300); } else { cap.style.opacity = 0; soltaPonte(0); } setTimeout(() => cap.remove(), 1500); }; setTimeout(abre, 600); }
   const f = window.CASA_FALA; if (f) legenda(f.quem, f.texto, 1);
   if (window.CASA_FALA_PAI) { let ult = null;   // a fala e o estado da cena vêm da página: a cena nunca recarrega durante um diálogo
     setInterval(() => { const p = lerPai(); if (!p) return;
@@ -22977,7 +23021,7 @@ else {{
 }}
 </script><script>(function(){{   // a tela fica preta até os modelos realistas chegarem: nunca aparece o boneco antigo
   const c = document.getElementById('cobre'), t0 = performance.now();
-  const ve = () => {{ const pronto = (window.MOD_PEND || 0) === 0 && performance.now() - t0 > 250; if (pronto || performance.now() - t0 > 8000) {{ c.style.opacity = 0; window.CENA_VISIVEL = performance.now(); return; }} requestAnimationFrame(ve); }}; ve(); }})();</script>
+  const ve = () => {{ const pronto = (window.MOD_PEND || 0) === 0 && performance.now() - t0 > 250; if (pronto || performance.now() - t0 > 8000) {{ c.style.opacity = 0; window.CENA_VISIVEL = performance.now(); if (!window.CASA_FALA_PAI && !document.getElementById('cap_casa') && window.soltaPonte) window.soltaPonte(1100); return; }} requestAnimationFrame(ve); }}; ve(); }})();</script>
 <script>{C2_EPILOGO_JS if (extra or {}).get("CASA_EPILOGO") or (extra or {}).get("CASA_FALA_PAI") else ""}
 </script></body></html>"""
 
@@ -23067,13 +23111,13 @@ def casa2_iniciar():
     if voz:
         with st.spinner("🎙️ Preparando as vozes..."):
             for k in ("missao", "missao2", "missao3", "missao4", "lazaro"):
-                a, _ = casa2_tts(CASA2_FALAS[k][1], CASA2_FALAS[k][0])
+                a, _ = casa2_tts(c2_falas_de({"sexo": e["sexo"]})[k][1], CASA2_FALAS[k][0])   # a voz diz o mesmo texto da tela (no feminino, quando é mulher)
                 if a:
                     e["audio"][k] = "data:audio/mpeg;base64," + base64.b64encode(a).decode()
     e["dur"] = CASA2_ABERTURA_SEG + sum(casa2_dur_fala(k, k in e["audio"]) for k in ("missao", "missao2", "missao3", "missao4", "lazaro")) + 1
     e["t0"] = time.time()
     S["casa2"] = e
-    c2_fila(e, PROLOGO, "abertura")   # antes da porta: as duas irmãs no quarto de Sofia
+    c2_fila(e, PROLOGO + [("quarto", "", "", dict(_PRO, dur=1.6, cap=c2_cap(e, 1), ponte=True))], "abertura")   # acabou o prólogo: o cartão da Parte 1 já aparece e atravessa a troca para a abertura   # antes da porta: as duas irmãs no quarto de Sofia
     return e
 
 
@@ -23193,9 +23237,11 @@ def casa2_lazaro_responde(e, extra=None):
             "Já sente um fio de esperança e fala com mais força." if animo < 75 else
             "Está quase de pé de novo, comovido e grato.")
     if e.get("lz_nome"):
-        nome_info = f"Ele já disse que se chama {e['nome']}: trate-o pelo nome de vez em quando."
+        nome_info = (f"Ele já disse que se chama {e['nome']}: trate-o pelo nome de vez em quando." if e["sexo"] != "F" else
+                     f"Ela já disse que se chama {e['nome']}: trate-a pelo nome de vez em quando e fale com ela sempre no feminino (amiga, obrigada a você, a nova criada).")
     else:
-        nome_info = "Você ainda NÃO sabe o nome dele: nunca o chame por nome nenhum; se fizer sentido, pergunte como ele se chama."
+        nome_info = ("Você ainda NÃO sabe o nome dele: nunca o chame por nome nenhum; se fizer sentido, pergunte como ele se chama." if e["sexo"] != "F" else
+                     "Você ainda NÃO sabe o nome dela: nunca a chame por nome nenhum; se fizer sentido, pergunte como ela se chama. Fale com ela sempre no feminino.")
     quem_info = (c2_ele(e.get("look") or {"sexo": e["sexo"]}, "Ele já se apresentou como o novo criado que veio servir a princesa.", "Ela já se apresentou como a nova criada que veio servir a princesa.")
                  if e.get("lz_criado") else "Se ainda não disse, pergunte quem é e o que veio fazer aqui.")
     msgs = [{"role": "system", "content": LAZARO_SISTEMA.format(genero=genero, animo=animo, fase_animo=fase, nome_info=nome_info, quem_info=quem_info) + REGRA_HUMANA}]
@@ -23382,7 +23428,7 @@ def c2_dica_lazaro(e):
         if e.get("lz_nome"):
             return f"Diga que você é {criado} e que veio servir a princesa. Não fale da sua missão."
         return f"Diga a ele o seu nome, que você é {criado} e que veio servir a princesa. Não fale da sua missão."
-    dicas = ["Diga a ele que não se culpe.", "Diga a ele que sim: a alma dele tem salvação.", "Diga que você quer ser amigo dele.",
+    dicas = ["Diga a ele que não se culpe.", "Diga a ele que sim: a alma dele tem salvação.", f"Diga que você quer ser {c2_ele(L, 'amigo', 'amiga')} dele.",
              "Diga que ele pode contar com você.", "Continue sendo amigável com ele."]
     return dicas[min(len(dicas) - 1, e.get("lz_etapa", 0))]
 
@@ -23859,7 +23905,9 @@ def c2_dur(texto):
 # ♀️ falas dirigidas à jogadora: o que ainda estava no masculino
 C2_FEM = [("você foi o primeiro a surgir", "você foi a primeira a surgir"), ("o primeiro viajante que cruzar esta porta", "a primeira viajante que cruzar esta porta"),
           ("será nosso serviçal", "será nossa serviçal"), ("Seja honesto.", "Seja honesta."), ("Amigo... salvação", "Amiga... salvação"),
-          ("o novo criado", "a nova criada"), ("O novo criado", "A nova criada")]
+          ("o novo criado", "a nova criada"), ("O novo criado", "A nova criada"),
+          ("você é amigo do Rei... e que foi prometido à princesa", "você é amiga do Rei... e que foi prometida à princesa"),   # o Mestre, na abertura
+          ("garantida para nós dois.", "garantida para nós duas.")]
 
 
 def c2_fem(t, sexo):
@@ -23874,7 +23922,7 @@ def c2_fila(e, passos, apos):
     """passos: lista de (cena3d, quem, texto, kw). Cada passo fica o tempo da fala; no fim, vai para 'apos'."""
     passos = [(p[0], p[1], c2_fem(p[2], e.get("sexo")), *p[3:]) if p[1] != "VIAJANTE" else p for p in passos]
     # o cartão da parte (a "dedicatória") fica 6 s na tela: o passo que abre com ele ganha esses 3 s a mais
-    passos = [(*p[:3], dict(p[3], dur=p[3]["dur"] + 3.0), *p[4:]) if len(p) > 3 and isinstance(p[3], dict) and p[3].get("cap") and "dur" in p[3] else p for p in passos]
+    passos = [(*p[:3], dict(p[3], dur=p[3]["dur"] + 3.7), *p[4:]) if len(p) > 3 and isinstance(p[3], dict) and p[3].get("cap") and "dur" in p[3] and not p[3].get("ponte") else p for p in passos]
     e["fila"] = [list(p) for p in passos]
     e["fila_i"] = 0
     e["fila_t0"] = time.time()
@@ -24614,7 +24662,7 @@ def c2_natasha_intro(e):
                 ("quarto", "NATASHA", "Vou te levar até o quarto da Sofia, para que ela se cumpra.", pr),
                 ("quarto", "NATASHA", "Ela é a preferida do meu pai...", {"extra": {"CASA_QV": "quadro", "CASA_ANDA": True}, "dur": 6.2}),
                 ("quarto", "NATASHA", "Hm.", {"extra": {"CASA_QV": "quadro"}, "dur": 2.6}),
-                ("quarto", "NATASHA", f"Mas, para isso, você precisa parecer digno dela. Vou te transformar {c2_ele(e, 'num príncipe', 'numa princesa')}.", tj(1)),
+                ("quarto", "NATASHA", f"Mas, para isso, você precisa parecer {c2_ele(e, 'digno', 'digna')} dela. Vou te transformar {c2_ele(e, 'num príncipe', 'numa princesa')}.", tj(1)),
                 ("quarto", "", "", tj(6, dur=3.6)),   # corta: ele já sai do vestíbulo vestido, com a rosa no peito
                 ("quarto", "NATASHA", "Agora sim. Venha: vou te apresentar à Sofia.", tj(6))], "princesa")   # e os dois seguem pelo corredor até o quarto dela
 
@@ -24759,7 +24807,7 @@ def c2_final_casa(e):
               ("vale", M, "Mas eu vi outra coisa também. Sete anos depois, o Lázaro estava morrendo arrependido. E quem morre arrependido encontra salvação.", rd()),   # 🔥 a imagem vai para o Vale das Sombras: Lázaro de costas, entre centelhas e brasas
               ("vale", M, "O homem que me matou ia descansar em paz. Eu não podia permitir.", rd()),
               ("vale", M, "Por isso te pedi para consolá-lo. Não foi bondade. Foi preparo.", rd()),
-              ("rede", M, f"E por isso te mandei dizer que era meu {c2_ele(e, 'amigo', 'amiga')} e {c2_ele(e, 'o prometido', 'a prometida')} da minha filha. Eu sabia que nenhuma palavra no mundo despertaria tanto ódio nele.", coroa),
+              ("rede", M, f"E por isso te mandei dizer que era {c2_ele(e, 'meu amigo', 'minha amiga')} e {c2_ele(e, 'o prometido', 'a prometida')} da minha filha. Eu sabia que nenhuma palavra no mundo despertaria tanto ódio nele.", coroa),
               ("rede", M, f"A traição gera o ódio, {c2_ele(e, 'estrangeiro', 'estrangeira')}. E o ódio é o que mais pesa no Vale das Sombras.", coroa),
               ("rede", M, "A última flecha foi minha. Fui eu que guiei a sua mão.", coroa),
               ("rede", M, "Na minha cabeça, a Sofia teria a eternidade... e o Lázaro, a escuridão ao meu lado no Vale das Sombras. Para sempre.", coroa),
@@ -24894,10 +24942,10 @@ def c2_golpe_responde(e, extra=None):
         return random.choice(["Hum... gosto do seu jeito.", "Você é engraçado, sabia? Continua.", "E o que mais você tem para me oferecer?"])
 
 
-REI_CONSELHO = ["Antes de eu partir, preciso lhe revelar uma última coisa.",
+REI_CONSELHO = ["Antes de eu partir, preciso te revelar uma última coisa.",
                 "Eu não hesitei em usar você para cumprir meus propósitos. Afinal, onde estou, meu castigo já não pode ser maior.",
-                "Eu lhe prometi a eternidade. Mas a única eternidade que eu tenho para dar é a deste Vale.",
-                "Mas talvez ainda exista uma maneira de me redimir. E, antes de partir, quero lhe deixar alguns conselhos.",
+                "Eu te prometi a eternidade. Mas a única eternidade que eu tenho para dar é a deste Vale.",
+                "Mas talvez ainda exista uma maneira de me redimir. E, antes de partir, quero te deixar alguns conselhos.",
                 "Seja humano. Você consolou um homem que estava caído. Nunca perca isso.",
                 "Respeite as diferenças. Ninguém precisa ser igual a você para merecer respeito.",
                 "Escute as opiniões dos outros, mesmo quando discordar. Quem só ouve a si mesmo acaba sozinho num trono.",
@@ -25530,6 +25578,9 @@ def casa2_menu_teste():
 def casa_jogo_novo():
     """A nova história, cena por cena (ver o roteiro). Abertura automática e conversa com Lázaro."""
     e = S.get("casa2") or casa2_iniciar()
+    # 🖤 em toda a Casa: o quadro nunca mostra o branco da página (nem carregando, nem durante a atualização)
+    st.markdown("<div class='casa-viva' style='display:none'></div><style>iframe{background:#000;color-scheme:dark}"
+                "[data-stale='true']{opacity:1!important;transition:none!important}</style>", unsafe_allow_html=True)
     try:
         casa2_musica(e)   # sempre o mesmo player (no fim ele já foi silenciado pelo encerramento): a cena logo abaixo não muda de lugar e não recarrega
     except Exception:
