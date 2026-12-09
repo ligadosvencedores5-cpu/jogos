@@ -10295,7 +10295,9 @@ function menu(){
   if (car.etapa < car.calendario.length) prepararGP();
   const e = eqPorId(car.equipe);
   if (MODO_F1 === 'disputa' && !ABAS_D.some(x => x[0] === aba)) aba = 'disputa';
-  const barra = '<div style="display:flex;flex-wrap:wrap;gap:3px;justify-content:center;margin-bottom:4px">' + (MODO_F1 === 'disputa' ? ABAS_D : ABAS).map(([id, ic, n]) => '<span data-aba="' + id + '" style="cursor:pointer;padding:5px 7px;border-radius:9px;font-size:12px;font-weight:700;background:' + (aba === id ? '#4f7cff' : '#232a44') + '">' + ic + ' ' + n + '</span>').join('') + '</div>';
+  const barra = '<div style="display:flex;flex-wrap:wrap;gap:3px;justify-content:center;margin-bottom:4px">' + (MODO_F1 === 'disputa' ? ABAS_D : ABAS).filter(x => MODO_F1 === 'disputa' || x[0] !== 'disputa').map(([id, ic, n]) => '<span data-aba="' + id + '" style="cursor:pointer;padding:5px 7px;border-radius:9px;font-size:12px;font-weight:700;background:' + (aba === id ? '#4f7cff' : '#232a44') + '">' + ic + ' ' + n + '</span>').join('') + '</div>' +
+    // 🏆 na carreira, o convite para a disputa de campeonato fica bem à vista: um botão grande, dourado e pulsando
+    (MODO_F1 === 'disputa' ? '' : '<style>@keyframes f1pulsa{0%,100%{box-shadow:0 0 0 0 rgba(255,193,7,.7)}50%{box-shadow:0 0 0 10px rgba(255,193,7,0)}}</style><div data-aba="disputa" style="cursor:pointer;margin:6px auto 2px;max-width:420px;padding:10px 12px;border-radius:14px;background:linear-gradient(135deg,#ffd54f,#ff9800);color:#1a1200;font-weight:900;font-size:17px;animation:f1pulsa 1.6s infinite;border:2px solid #fff3c4">🏆 DISPUTAR CAMPEONATO <span style="font-weight:700;font-size:12.5px;display:block">6 provas · 6 circuitos · salva no arquivo .json · recordes</span></div>');
   const cab = car.disputa ? '<div style="font-size:12.5px;opacity:.9">🏆 <b>Disputa de campeonato nº ' + car.disputa.num + '</b> · 🏎️ ' + car.nome + ' #' + car.numero + ' · ' + e.nome + ' · prova ' + Math.min(car.etapa + 1, car.calendario.length) + '/' + car.calendario.length + '</div>'
     : '<div style="font-size:12.5px;opacity:.9">🏎️ <b>' + car.nome + '</b> #' + car.numero + ' · ' + e.nome + ' (' + TIER_NOME[e.tier] + ') · Temporada ' + car.temporada + ' · ⭐ Rep ' + Math.round(car.rep) + '</div>';
   const corpo = ({carreira: abaCarreira, corrida: abaCorrida, carro: abaCarro, oficina: abaOficina, camp: abaCamp, contratos: abaContratos, equipes: abaEquipes, stats: abaStats, circ: abaCirc, disputa: abaDisputa}[aba] || abaCarreira)();
@@ -22794,11 +22796,11 @@ function capitulo(d, inicial, aoEscurecer, aoFim){ const velho = document.getEle
   // a tela escurece e o texto da parte entra logo em seguida; fica uns 4 segundos inteiro na tela e a cena aparece
   // 🎬 a tela fica toda preta; 1 s depois entra a descrição da nova parte; 3 s depois a cena nova abre
   setTimeout(() => { if (aoEscurecer) aoEscurecer(); partes.forEach((p, i) => setTimeout(() => p.style.opacity = 1, 1000 + i*120)); if (!inicial) setTimeout(() => { pausado = true; setTimeout(() => pausado = false, CAP_EXTRA); }, 250); }, inicial ? 100 : 500);
-  const CAP_TOTAL = (inicial ? 100 : 500) + 1000 + 240 + 3000;   // escurece (0,5 s) + 1 s de preto + o texto entra + 3 s de leitura
+  const CAP_TOTAL = (inicial ? 100 : 500) + 1000 + 240 + 6000;   // escurece (0,5 s) + 1 s de preto + o texto entra + 6 s de leitura
   const acabar = () => { const dt = performance.now() - t0; if (dt < CAP_TOTAL || ((window.MOD_PEND || 0) > 0 && dt < CAP_TOTAL + 2500)) return setTimeout(acabar, 150);
     partes.forEach(p => p.style.opacity = 0); setTimeout(() => { o.style.transition = 'opacity .9s ease'; o.style.opacity = 0; setTimeout(() => { o.remove(); if (fala) fala.style.visibility = ''; if (aoFim) aoFim(); }, 950); }, 450); };
   setTimeout(acabar, CAP_TOTAL); }
-const CAP_EXTRA = 1500;   // +1,5 s de texto em cada cartão (cerca de 5 s legíveis)
+const CAP_EXTRA = 4500;   // a cena espera enquanto o cartão está na tela (texto por 6 s)
 // troca o estado da cena: o que era da cena anterior (a palavra COMPAIXÃO, quem estava na sala...) é apagado antes
 const BASE_VARS = {}; for (const k of Object.keys(window)) if (/^CASA_/.test(k)) BASE_VARS[k] = window[k];
 function trocaVars(js){ let v = {}; try { v = JSON.parse(js); } catch (e) {} for (const k of Object.keys(window)) if (/^CASA_/.test(k) && !(k in BASE_VARS) && k !== 'CASA_FALA_PAI') delete window[k];
@@ -23313,6 +23315,8 @@ def casa2_cena_lazaro(e):
     c2_silencio()
     casa2_lazaro_relogio()
     if msg and msg.strip():
+        if S.get("_c2_balao"):
+            S["_c2_balao"].empty()
         txt = msg.strip()[:600]
         e["chat"].append(("eu", txt))
         trocas += 1
@@ -23334,10 +23338,8 @@ def casa2_cena_lazaro(e):
             nota = casa2_avaliar_compaixao(e, txt)
             e["animo"] = min(100, e.get("animo", 0) + CASA2_GANHO[nota])
             resp = casa2_lazaro_responde(e, instr)
-        if not e.get("lz_criado") and LZ_RESP_CRIADO.search(resp):   # o próprio Lázaro entendeu que é o criado: a dica avança
+        if not e.get("lz_criado") and LZ_RESP_CRIADO.search(resp):   # o próprio Lázaro entendeu que é o criado: a dica avança (uma etapa por vez)
             e["lz_criado"] = True
-            if e.get("lz_nome"):
-                antes = True
         if instr == LZ_INSTR_SALVACAO and "salva" not in resp.lower():
             resp = ("" if resp.startswith("Desculpa...") else resp + " ") + LAZARO_PERGUNTA
         if agora_id and antes:
@@ -23871,6 +23873,8 @@ def c2_fem(t, sexo):
 def c2_fila(e, passos, apos):
     """passos: lista de (cena3d, quem, texto, kw). Cada passo fica o tempo da fala; no fim, vai para 'apos'."""
     passos = [(p[0], p[1], c2_fem(p[2], e.get("sexo")), *p[3:]) if p[1] != "VIAJANTE" else p for p in passos]
+    # o cartão da parte (a "dedicatória") fica 6 s na tela: o passo que abre com ele ganha esses 3 s a mais
+    passos = [(*p[:3], dict(p[3], dur=p[3]["dur"] + 3.0), *p[4:]) if len(p) > 3 and isinstance(p[3], dict) and p[3].get("cap") and "dur" in p[3] else p for p in passos]
     e["fila"] = [list(p) for p in passos]
     e["fila_i"] = 0
     e["fila_t0"] = time.time()
@@ -23985,8 +23989,9 @@ def c2_entrada(rotulo, chave, mestre=None):
         else:
             a.markdown("<div class='c2-digite'>✍️ DIGITE</div>", unsafe_allow_html=True)
         with b:
-            if mestre:
-                st.markdown(f"<div class='c2-m-balao'>“{_html.escape(mestre)}”</div>", unsafe_allow_html=True)
+            if mestre:   # num espaço que some assim que o participante envia (enquanto Lázaro pensa e responde, a dica antiga não fica na tela)
+                S["_c2_balao"] = ph = st.empty()
+                ph.markdown(f"<div class='c2-m-balao'>“{_html.escape(mestre)}”</div>", unsafe_allow_html=True)
             return st.chat_input(rotulo, key=chave)
 
 
@@ -41600,7 +41605,7 @@ JOGOS.espiao = (() => {
         if (a.cd <= 0) { const alto = Math.random() < .5; BALAS.push({x: a.x + a.dir*6, y: a.y - (alto ? 11 : 4), vx: a.dir*130, f: a.f, dono: 'ag', alto}); a.cd = 1.4 + Math.random()*1.2 - Math.min(.6, nivel*.1); som(400, .05, 'sawtooth', .04, 150); } }
       else { a.anda = true; a.x += a.dir*20*dt; if (a.x < 14 || a.x > 242 || pocoEm(a.x + a.dir*8, a.f)) a.dir = -a.dir; } }
     AGS = AGS.filter(a => a.morre < .8);
-    for (const b of BALAS) { b.x += b.vx*dt; if (pocoEm(b.x, b.f) && !(P.poco && b.dono === 'ag')) b.morta = true;
+    for (const b of BALAS) { b.x += b.vx*dt;   /* o tiro atravessa o vão do elevador e acerta quem estiver do outro lado */
       if (b.dono === 'eu') { for (const a of AGS) if (a.vivo && a.f === b.f && Math.abs(a.x - b.x) < 5) { a.vivo = false; b.morta = true; pts += 100; ruido(.15); }
         const l = LAMP[b.f]; if (b.alt && l.ok && Math.abs(l.x - b.x) < 6) { l.ok = false; l.cai = 0; b.morta = true; som(1500, .2, 'triangle', .05, 200); } }
       else if (b.f === P.f && Math.abs(P.x - b.x) < 4 && !P.poco && invul <= 0) { const desvia = b.alto ? P.abaixa : (!P.no && P.y < CHAO(P.f) - 6); if (!desvia) { morto = 1.6; som(150, .5, 'sawtooth', .08, 40); } b.morta = true; }
