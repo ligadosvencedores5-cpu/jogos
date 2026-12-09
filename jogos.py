@@ -23321,6 +23321,8 @@ def casa2_cena_lazaro(e):
             e["lz_nome"] = True
         if not e.get("lz_criado") and LZ_CRIADO_RE.search(txt):
             e["lz_criado"] = True
+        if not (e.get("lz_nome") and e.get("lz_criado")) and trocas >= 3:   # não trava: depois de 3 falas, a conversa segue para a próxima etapa
+            e["lz_nome"] = e["lz_criado"] = True
         agora_id = bool(e.get("lz_nome") and e.get("lz_criado"))
         instr = None
         if agora_id and not antes:   # acabou de se apresentar: ele aceita e começa a lamentar o passado
@@ -23332,6 +23334,10 @@ def casa2_cena_lazaro(e):
             nota = casa2_avaliar_compaixao(e, txt)
             e["animo"] = min(100, e.get("animo", 0) + CASA2_GANHO[nota])
             resp = casa2_lazaro_responde(e, instr)
+        if not e.get("lz_criado") and LZ_RESP_CRIADO.search(resp):   # o próprio Lázaro entendeu que é o criado: a dica avança
+            e["lz_criado"] = True
+            if e.get("lz_nome"):
+                antes = True
         if instr == LZ_INSTR_SALVACAO and "salva" not in resp.lower():
             resp = ("" if resp.startswith("Desculpa...") else resp + " ") + LAZARO_PERGUNTA
         if agora_id and antes:
@@ -23356,8 +23362,9 @@ def casa2_cena_lazaro(e):
 
 LAZARO_SEG = 60   # depois de um minuto, quando o participante para de escrever, Lázaro encerra ("Sabe de uma coisa?...")
 LAZARO_PERGUNTA = "Será que a minha alma tem salvação?"
-LZ_NOME_RE = re.compile(r"\b(me chamo|meu nome|pode me chamar|chamam de)\b", re.I)
-LZ_CRIADO_RE = re.compile(r"\b(criad[oa]s?|servir|serviçal|servo|serva|empregad[oa]|servi-la|servi-lo)\b", re.I)
+LZ_NOME_RE = re.compile(r"(?i:\b(me chamo|meu nome|pode me chamar|chamam de)\b)|\b(?i:sou|eu sou)(?: [oa])? [A-ZÁÉÍÓÚÂÊÔÃÕ][a-záéíóúâêôãõç]+")   # "Sou o Pedro", "me chamo..." (nome com letra maiúscula)
+LZ_CRIADO_RE = re.compile(r"(criad[oa]|servi[rç]|serv[oa]\b|empregad[oa]|trabalh|cuidar d[ao] princesa|ajudar a princesa|atender a princesa|à disposição|a seu dispor|princesa)", re.I)
+LZ_RESP_CRIADO = re.compile(r"(veio servi|servi-la|nov[oa] criad|criad[oa] dela|veio para servir)", re.I)   # pela resposta do Lázaro: ele entendeu que é o criado
 LZ_INSTR_LAMENTA = ("AGORA: o visitante acabou de se apresentar e disse que veio servir a princesa. Aceite isso com poucas palavras e comece a lamentar o seu passado: "
                     "diga, do seu jeito, que a culpa pelo que fez te corrói e que você não tem mais forças para viver. No máximo duas frases curtas.")
 LZ_INSTR_SALVACAO = ("AGORA: reaja em uma frase curta ao que o visitante disse e termine perguntando, com exatamente estas palavras: \"" + LAZARO_PERGUNTA + "\"")
