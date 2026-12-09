@@ -9411,7 +9411,7 @@ function fisica(c, thr, brk, steer, dt){
     if (thr === 0) a -= 8*Math.min(1, r)*(9 - c.marcha)/8; // freio motor
     if (r > 1.01) a -= (r - 1)*420;
     if (c.motorD >= 1 && c.estado === 'ok') abandono(c, 'Motor quebrado'); }
-  if (thr > 0) a += thr*P.A*Math.max(0, 1 - (c.v/vmax)**2)*tq;
+  if (thr > 0) a += thr*P.A*Math.max(0, 1 - (c.v/vmax)**2)*tq*(!c.jogador && corrida.modo === 'corrida' && corrida.t - corrida.tLarg < 5 ? .8 : 1);
   a -= brk*P.B; a -= 6 + (fora ? c.v*.7 : 0); if (c.v > vmax) a -= (c.v - vmax)*2;
   c.v = Math.max(0, c.v + a*dt);
   if (c.jogador && !corrida.autoJog) { const s0 = c.steerS || 0, taxa = steer === 0 || Math.sign(steer) !== Math.sign(s0) ? 10 : 7;
@@ -9499,7 +9499,7 @@ function cruzouLinha(c){
     if (!corrida.quadriculada) { corrida.quadriculada = true; aviso('🏁 Bandeira quadriculada!', 2.5); }
     c.estado = 'fim'; c.tFim = t; corrida.chegada.push(c);
     if (c.paradas === 0 && !c.jogador) c.pena += 30;
-    if (c.jogador) { aviso('🏁 Você terminou em P' + posAtual(c) + '!', 3); corrida.jogFimT = 3.5; acorde([523, 659, 784]); somTorcida(posAtual(c) <= 3 ? 6 : 3); }
+    if (c.jogador) { aviso('🏁 Você terminou em P' + posAtual(c) + '!', 3); corrida.jogFimT = 10; corrida.jogFimReal = performance.now(); acorde([523, 659, 784]); somTorcida(posAtual(c) <= 3 ? 6 : 3); }
   }
   if (c.jogador && c.estado === 'ok') { const falta = corrida.voltas - c.volta;
     if (falta === 1) radio('Última volta! Vamos lá!'); else if (c.volta === 1) radio('Boa! Pneus ' + PNEUS[c.pneu.tipo].nome.toLowerCase() + ', combustível ' + (c.comb >= falta ? 'ok' : 'apertado') + '.'); }
@@ -9522,8 +9522,7 @@ function incidente(c){
 function pedirBox(c){ c.boxPedido = !c.boxPedido; if (c.jogador) { aviso(c.boxPedido ? '🔧 BOX nesta volta: ' + PNEUS[c.boxPneu].nome : 'Box cancelado', 1.6); if (c.boxPedido) radio('Entendido, box nesta volta. Preparando pneus ' + PNEUS[c.boxPneu].nome.toLowerCase() + '.'); } }
 function entrarPit(c){
   const p = pista; c.pit = {s: p.pitIn, fase: 'entrada', parado: 0}; c.boxPedido = false;
-  if (c.jogador && c.cambio && !corrida.autoJog) { radio(c.limitador ? 'Pit lane: limitador ligado. Pare na marca amarela!' : 'Ligue o limitador (L)! Máximo 80 km/h no pit lane.'); }
-  else if (c.jogador) radio('No pit lane, limitador ligado.');
+  if (c.jogador) radio('No pit lane: a equipe assume daqui. Limitador ligado.');
 }
 function registrarParada(c, t){ const cr = corrida; if (!cr.pits) cr.pits = []; const p = {nome: c.curto, cor: c.cor, t, eu: c.jogador, pneu: c.boxPneu};
   if (!cr.pitRec || t < cr.pitRec.t) { cr.pitRec = {nome: c.curto, t, eu: c.jogador}; p.rec = true; for (const q of cr.pits) q.rec = false; }
@@ -9531,7 +9530,7 @@ function registrarParada(c, t){ const cr = corrida; if (!cr.pits) cr.pits = []; 
   if (c.jogador) aviso('🔧 Parada: ' + t.toFixed(1) + 's' + (p.rec && cr.pits.length > 1 ? ' · a mais rápida!' : ''), 2); }
 function boxIdxDe(c){ return (EQUIPES.findIndex(e => e.id === c.eq)*2 + 4) % pista.N; }
 function atualizarPit(c, dt){
-  if (c.cambio && !corrida.autoJog) return atualizarPitManual(c, dt);
+  // 🔧 pit stop sempre automático: da entrada do pit lane até a saída, o carro é conduzido e a equipe troca os pneus
   const p = pista, N = p.N, pt = c.pit, alvoS = pt.fase === 'parado' ? null : null;
   const boxIdx = boxIdxDe(c);
   const vmax = 148;
@@ -9733,7 +9732,7 @@ function vizinhos(){
       if (d > 0 && d*ESP < 170 && Math.abs(o.lat - c.lat) < 30) { const g = d*ESP; if (g < bg) { bg = g; best = o; } }
       if (d < 0 && -d*ESP < 110 && progresso(o) > progresso(c) + N*.5 && !c.jogador) c.azul = 1.2; }
     if (corrida.sc && corrida.sc.obj && c === corrida.lider) { const s = corrida.sc.obj; let d = s.idx - c.idx; if (d < -N/2) d += N; if (d > 0 && d*ESP < bg) { bg = d*ESP; best = s; } }
-    if (best) { c.frente = {c: best, gap: bg}; if (!corrida.sc && bg > 26 && bg < 165 && Math.abs(best.lat - c.lat) < 24 && best !== (corrida.sc && corrida.sc.obj)) c.vacuo = 1 - (bg - 26)/140; }
+    if (best) { c.frente = {c: best, gap: bg}; if (!corrida.sc && corrida.t - corrida.tLarg > 8 && c.v > 150 && bg > 26 && bg < 165 && Math.abs(best.lat - c.lat) < 24 && best !== (corrida.sc && corrida.sc.obj)) c.vacuo = 1 - (bg - 26)/140; }
     if (c.jogador) { corrida.jogAzul = cs.some(o => { if (o === c || o.estado === 'dnf' || o.pit) return false; let d = o.idx - c.idx; if (d < -N/2) d += N; if (d > N/2) d -= N; return d < 0 && -d*ESP < 120 && progresso(o) > progresso(c) + N*.5; }); }
   }
 }
@@ -9823,7 +9822,8 @@ function finalizarCorrida(){
   const cl = cr.chegada.slice().sort((a, b) => (nv(b) - nv(a)) || ((a.tFim + a.pena) - (b.tFim + b.pena)));
   const dnf = cr.carros.filter(c => c.estado === 'dnf').sort((a, b) => progresso(b) - progresso(a));
   cr.final = cl.concat(dnf);
-  setTimeout(() => { if (corrida) posCorrida(); }, 300);
+  const espera = cr.jogFimReal ? Math.max(300, 10000 - (performance.now() - cr.jogFimReal)) : 300;   // pelo menos 10 s depois que você cruzou a linha
+  setTimeout(() => { if (corrida) posCorrida(); }, espera);
 }
 
 // ---------------------------------------------------------- câmera e desenho
@@ -9834,7 +9834,7 @@ function moverCam(dt){
   const f = focoCam(); if (!f) return;
   const k = 1 - Math.exp(-dt*6); cam.x += (f.x - cam.x)*k; cam.y += (f.y - cam.y)*k;
   const alvoA = car.assist.cam === 'gira' ? f.ang + Math.PI/2 : 0; cam.ang += angDif(alvoA, cam.ang)*(1 - Math.exp(-dt*4));
-  const z = clamp(1.05 - f.v/900, .62, 1.0); cam.zoom += (z - cam.zoom)*(1 - Math.exp(-dt*2));
+  const noBox = f.pit && (f.pit.fase === 'parado' || f.v < 90), z = noBox ? 2.1 : clamp(1.05 - f.v/900, .62, 1.0); cam.zoom += (z - cam.zoom)*(1 - Math.exp(-dt*2));   /* no box a câmera chega perto: dá para ver a equipe trabalhando */
 }
 function transformar(){ const tr = tremor > 0 ? rnd(-tremor, tremor) : 0;
   cx.setTransform(DPR, 0, 0, DPR, 0, 0); cx.translate(W/2 + tr, H*.64 + tr); cx.rotate(-cam.ang); cx.scale(cam.zoom, cam.zoom); cx.translate(-cam.x, -cam.y); }
@@ -9886,11 +9886,8 @@ function desenharPista(){
 }
 function desenharCarro(c){
   if (!c) return;
-  if (c.pit && c.pit.fase === 'parado') { const el = Math.max(0, c.pit.tempo - c.pit.parado), cor = c.cor; cx.save(); cx.translate(c.x, c.y); cx.rotate(c.ang); // equipe de mecânicos
-    for (const [mx, my] of [[-12, -15], [-12, 15], [10, -15], [10, 15], [25, 0], [-27, 0]]) { cx.fillStyle = cor; cx.beginPath(); cx.arc(mx, my + Math.sin(tempoG*20 + mx)*1.2, 4.5, 0, 7); cx.fill(); cx.fillStyle = '#ffeb3b'; cx.beginPath(); cx.arc(mx, my, 2, 0, 7); cx.fill(); }
-    cx.restore(); cx.save(); cx.translate(c.x, c.y); cx.rotate(cam.ang); const txt = '🔧 ' + el.toFixed(1) + 's'; cx.font = 'bold 12px system-ui'; const w = cx.measureText(txt).width + 10;
-    cx.fillStyle = 'rgba(0,0,0,.75)'; cx.fillRect(-w/2, -48, w, 17); cx.fillStyle = '#ffd34d'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText(txt, 0, -39); cx.restore(); }
-  if (c.jogador) { const pul = .5 + .5*Math.sin(tempoG*6); cx.save(); cx.translate(c.x, c.y); // halo azul pulsante: este é o seu carro
+  if (c.pit && (c.pit.fase === 'parado' || (c.pit.fase === 'saida' && (c.pit.solta || 0) < 1.2))) desenharEquipePit(c);
+  if (c.jogador && !(c.pit && c.pit.fase === 'parado')) { const pul = .5 + .5*Math.sin(tempoG*6); cx.save(); cx.translate(c.x, c.y); // halo azul pulsante: este é o seu carro
     cx.fillStyle = 'rgba(79,195,255,' + (.18 + pul*.14) + ')'; cx.beginPath(); cx.arc(0, 0, 30 + pul*4, 0, 7); cx.fill();
     cx.strokeStyle = 'rgba(79,195,255,.95)'; cx.lineWidth = 2.5; cx.beginPath(); cx.arc(0, 0, 26 + pul*4, 0, 7); cx.stroke(); cx.restore(); }
   cx.save(); cx.translate(c.x, c.y); cx.rotate(c.ang);
@@ -9906,6 +9903,35 @@ function desenharCarro(c){
   if (!c.jogador && corrida.modo === 'corrida' && cam.zoom > .5 && !c.sc) { cx.save(); cx.translate(c.x, c.y); cx.rotate(cam.ang); cx.fillStyle = 'rgba(0,0,0,.45)'; cx.font = 'bold 10px system-ui'; cx.textAlign = 'center';
     const t = c.curto.slice(0, 3).toUpperCase(); cx.fillRect(-12, -30, 24, 12); cx.fillStyle = '#fff'; cx.textBaseline = 'middle'; cx.fillText(t, 0, -24); cx.restore(); }
 }
+// 👷 a equipe no box: 2 macacos (frente e trás), 3 mecânicos por roda (pistola, tira o pneu velho, põe o novo) e o "pirulito" que libera o carro
+function boneco(x, y, cor, ang, braco = 0){ cx.save(); cx.translate(x, y); cx.rotate(ang); cx.fillStyle = 'rgba(0,0,0,.28)'; cx.beginPath(); cx.ellipse(1, 1, 5.5, 4, 0, 0, 7); cx.fill();
+  cx.strokeStyle = cor; cx.lineWidth = 2.4; cx.lineCap = 'round'; cx.beginPath(); cx.moveTo(0, -3.2); cx.lineTo(4 + 2*braco, -4.5); cx.moveTo(0, 3.2); cx.lineTo(4 + 2*braco, 4.5); cx.stroke();
+  cx.fillStyle = cor; cx.beginPath(); cx.ellipse(0, 0, 3.4, 5, 0, 0, 7); cx.fill(); cx.fillStyle = '#eceff1'; cx.beginPath(); cx.arc(-.5, 0, 2.7, 0, 7); cx.fill(); cx.fillStyle = '#263238'; cx.fillRect(.6, -1.6, 1.6, 3.2); cx.restore(); }
+function pneuDes(x, y, cor){ cx.fillStyle = '#151515'; cx.beginPath(); cx.arc(x, y, 4.2, 0, 7); cx.fill(); cx.strokeStyle = cor; cx.lineWidth = 1.3; cx.beginPath(); cx.arc(x, y, 3, 0, 7); cx.stroke(); }
+function desenharEquipePit(c){ const pt = c.pit, cor = c.cor, parado = pt.fase === 'parado', tempo = pt.tempo || 3, el = parado ? clamp(tempo - pt.parado, 0, tempo) : tempo, k = el/tempo;
+  if (!parado) pt.solta = (pt.solta || 0) + 1/60;
+  const novo = (PNEUS[c.boxPneu] || PNEUS.medio).cor, sai = parado ? 0 : clamp(pt.solta/1.2, 0, 1);
+  if (parado || pt.bx === undefined) { pt.bx = c.x; pt.by = c.y; pt.ba = c.ang; }   // a equipe fica no box: o carro sai e eles ficam
+  cx.save(); cx.translate(pt.bx, pt.by); cx.rotate(pt.ba);
+  const rodas = [[-11, -1], [-11, 1], [12, -1], [12, 1]];   // [x, lado]
+  for (const [rx, ld] of rodas) { const yR = ld*11, fora = ld*1;
+    const tira = clamp((k - .12)/.3, 0, 1), poe = clamp((k - .42)/.3, 0, 1), aperta = k > .72 && k < .9;
+    // o pneu velho sai para fora e o novo entra
+    if (parado && tira > 0 && poe < 1) pneuDes(rx - 3, yR + fora*(4 + 14*tira), '#555');
+    if (parado && poe > 0 && poe < 1) pneuDes(rx + 3, yR + fora*(18 - 14*poe), novo);
+    boneco(rx, yR + fora*(parado ? 6.5 : 6.5 + 10*sai), cor, ld < 0 ? Math.PI/2 : -Math.PI/2, aperta ? 1 : 0);   // o da pistola, ajoelhado na roda
+    if (aperta && Math.floor(tempoG*30) % 2) { cx.fillStyle = '#ffd34d'; cx.fillRect(rx - 1, yR + fora*3, 2, 2); }
+    boneco(rx - 5, yR + fora*(15 + 3*tira + (parado ? 0 : 6*sai)), cor, ld < 0 ? Math.PI/2 : -Math.PI/2);   // tira o velho
+    boneco(rx + 6, yR + fora*(15 + 3*(1 - poe) + (parado ? 0 : 6*sai)), cor, ld < 0 ? Math.PI/2 : -Math.PI/2); }   // põe o novo
+  const ergue = parado ? clamp(k/.1, 0, 1)*(1 - clamp((k - .93)/.07, 0, 1)) : 0;
+  boneco(27 + 2*ergue + (parado ? 0 : 14*sai), 0, cor, Math.PI); boneco(-28 - 2*ergue - (parado ? 0 : 14*sai), 0, cor, 0);   // os dois macacos
+  // o pirulito: vermelho enquanto trabalham; verde e erguido quando o carro está liberado
+  const lib = !parado || k > .94, px = 22, py = -24; boneco(px, py - 4, cor, Math.PI/2);
+  cx.strokeStyle = '#cfd8dc'; cx.lineWidth = 1.6; cx.beginPath(); cx.moveTo(px, py); cx.lineTo(px - (lib ? 2 : 9), py + (lib ? -8 : 10)); cx.stroke();
+  cx.fillStyle = lib ? '#00e676' : '#e53935'; cx.beginPath(); cx.arc(px - (lib ? 2 : 9), py + (lib ? -10 : 12), 4.5, 0, 7); cx.fill();
+  cx.restore();
+  if (parado) { cx.save(); cx.translate(c.x, c.y); cx.rotate(cam.ang); const txt = (k > .94 ? '🟢 LIBERADO! ' : '🔧 ') + el.toFixed(1) + 's'; cx.font = 'bold 12px system-ui'; const w = cx.measureText(txt).width + 10;
+    cx.fillStyle = 'rgba(0,0,0,.75)'; cx.fillRect(-w/2, -56, w, 17); cx.fillStyle = k > .94 ? '#69f0ae' : '#ffd34d'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText(txt, 0, -47); cx.restore(); } }
 function desenharMundo(){
   transformar(); desenharPista();
   if (corrida.sc && corrida.sc.obj) desenharCarro(corrida.sc.obj);
@@ -10097,10 +10123,15 @@ const ENGS = [['estrat', '🧠 Estrategista', 'Previsão do tempo exata e plano 
 let car = null, aba = 'carreira';
 let NIVEL = 'normal'; try { NIVEL = localStorage.getItem('f1_nivel') === 'pro' ? 'pro' : 'normal'; } catch (e) {}
 const PRO = () => NIVEL === 'pro';
-const chaveC = () => NIVEL === 'pro' ? 'f1_carreira_pro_v1' : 'f1_carreira_v1';
-function trocarNivel(n){ NIVEL = n; try { localStorage.setItem('f1_nivel', n); } catch (e) {} carregarC(); if (car) { aba = 'corrida'; menu(); } else telaCriar(); }
+// 🏆 dois "saves": a carreira (como sempre) e a DISPUTA DE CAMPEONATO (6 provas, salva também num arquivo .json que a pessoa baixa e carrega)
+let MODO_F1 = 'carreira'; try { MODO_F1 = localStorage.getItem('f1_modo') === 'disputa' ? 'disputa' : 'carreira'; } catch (e) {}
+const chaveC = () => MODO_F1 === 'disputa' ? (NIVEL === 'pro' ? 'f1_disputa_pro_v1' : 'f1_disputa_v1') : NIVEL === 'pro' ? 'f1_carreira_pro_v1' : 'f1_carreira_v1';
+function trocarNivel(n){ NIVEL = n; try { localStorage.setItem('f1_nivel', n); } catch (e) {} carregarC(); if (car) { aba = MODO_F1 === 'disputa' ? 'disputa' : 'corrida'; menu(); } else if (MODO_F1 === 'disputa') { novaDisputa(); aba = 'disputa'; menu(); } else telaCriar(); }
+function trocarModo(m){ if (car) salvarC(); MODO_F1 = m; try { localStorage.setItem('f1_modo', m); } catch (e) {} carregarC();
+  if (!car) { if (m === 'disputa') novaDisputa(); else return telaCriar(); }
+  aba = m === 'disputa' ? 'disputa' : 'carreira'; menu(); }
 function seletorNivel(){ const b = (n, txt, sub) => '<span data-nivel="' + n + '" style="display:inline-block;margin:3px;padding:7px 12px;border-radius:12px;cursor:pointer;font-weight:800;font-size:13px;background:' + (NIVEL === n ? (n === 'pro' ? '#c62828' : '#2e7d32') : '#2a3150') + ';' + (NIVEL === n ? 'box-shadow:0 0 0 2px #fff' : 'opacity:.75') + '">' + txt + '<br><small style="font-weight:600">' + sub + '</small></span>';
-  return '<div style="margin:2px 0 4px">' + b('normal', '🟢 Nível Normal', 'câmbio e box automáticos') + b('pro', '🔴 Nível Profissional', 'marchas e pit stop manuais') + '</div>'; }
+  return '<div style="margin:2px 0 4px">' + b('normal', '🟢 Nível Normal', 'câmbio e box automáticos') + b('pro', '🔴 Nível Profissional', 'marchas manuais') + '</div>'; }
 function ligarNivel(){ document.querySelectorAll('[data-nivel]').forEach(el => el.onclick = () => { if (el.dataset.nivel !== NIVEL) trocarNivel(el.dataset.nivel); }); }
 const salvarC = () => { try { localStorage.setItem(chaveC(), JSON.stringify(car)); } catch (e) {} };
 const carregarC = () => { try { car = JSON.parse(localStorage.getItem(chaveC())); if (car && !car.v6) { car.v6 = true; if (car.voltas === 5) car.voltas = 6; } } catch (e) { car = null; } };
@@ -10168,10 +10199,11 @@ function posCorrida(){
   for (const e of EQUIPES) if (e.id !== car.equipe) { const d = car.dev[e.id]; for (const k of ['motor', 'aero', 'freios']) if (Math.random() < .1 + .03*e.tier) d[k] = Math.min(6, d[k] + 1); }
   const gpNome = CIRCUITOS[car.calendario[car.etapa]].nome;
   car.log.unshift(gpNome + ': ' + (dnf ? 'abandono (' + me.motivo.toLowerCase() + ')' : 'P' + pos + (meusPts ? ' · ' + meusPts + ' pts' : '')));
+  if (car.disputa) registrarProvaDisputa(cr, linhas, gpNome);
   car.etapa++; car.sessao = 'pre'; car.gridOrdem = null;
   // propostas no meio da temporada
   let novas = [];
-  if (car.etapa === 4) novas = gerarOfertas(false);
+  if (car.etapa === 4 && !car.disputa) novas = gerarOfertas(false);
   salvarC();
   estado = 'menu';
   const tab = '<table style="margin:6px auto;font-size:12.5px;border-collapse:collapse">' + linhas.map(l => { const c = l.c, eu = c.jogador;
@@ -10184,7 +10216,8 @@ function posCorrida(){
     (cr.vmr.id === 'eu' ? '<br>⏱️ Volta mais rápida da corrida! (+1 ponto)' : '') + '</p>' + tab +
     (novas.length ? '<p style="color:#b2ff59"><b>📨 Você recebeu ' + novas.length + ' proposta(s) para a próxima temporada!</b> Veja em 💰 Contratos.</p>' : '') +
     '<button id="bj">➡️ Continuar</button>');
-  $('bj').onclick = () => { if (car.etapa >= car.calendario.length) fimTemporada(); else { aba = 'corrida'; menu(); } };
+  $('bj').onclick = () => { if (car.disputa) { if (car.etapa >= car.calendario.length) fimDisputa(); else { aba = 'disputa'; menu(); } return; }
+    if (car.etapa >= car.calendario.length) fimTemporada(); else { aba = 'corrida'; menu(); } };
 }
 function gerarOfertas(fimTemp){
   const atual = eqPorId(car.equipe), out = [];
@@ -10251,21 +10284,26 @@ let msgMenu = '';
 function aviso2(t){ msgMenu = t; menu(); }
 // ---------------------------------------------------------- telas do menu
 const ABAS = [['carreira', '🏠', 'Carreira'], ['corrida', '🏁', 'Corrida'], ['carro', '🏎️', 'Carro'], ['oficina', '🔧', 'Oficina'], ['camp', '🏆', 'Campeonato'],
-  ['contratos', '💰', 'Contratos'], ['equipes', '👥', 'Equipes'], ['stats', '📊', 'Estatísticas'], ['circ', '🌎', 'Circuitos']];
+  ['contratos', '💰', 'Contratos'], ['equipes', '👥', 'Equipes'], ['stats', '📊', 'Estatísticas'], ['circ', '🌎', 'Circuitos'], ['disputa', '🏆', 'Disputar campeonato']];
+const ABAS_D = [['disputa', '🏆', 'Disputar campeonato'], ['corrida', '🏁', 'Corrida'], ['carro', '🏎️', 'Carro'], ['camp', '📊', 'Classificação'], ['circ', '🌎', 'Circuitos'], ['voltar', '🏠', 'Voltar à carreira']];
 function botao(id, txt, cor = '#2a3150', extra = ''){ return '<span id="' + id + '" style="display:inline-block;margin:3px;padding:7px 12px;border-radius:10px;cursor:pointer;font-weight:700;font-size:13px;background:' + cor + ';' + extra + '">' + txt + '</span>'; }
 function barraV(v, max, cor = '#4f7cff'){ return '<span style="display:inline-block;width:80px;height:8px;background:#2a3150;border-radius:4px;vertical-align:middle;overflow:hidden"><span style="display:block;height:100%;width:' + Math.round(clamp(v/max, 0, 1)*100) + '%;background:' + cor + '"></span></span>'; }
 function menu(){
-  estado = 'menu'; if (!car) return telaCriar();
+  estado = 'menu'; if (!car && MODO_F1 === 'disputa') novaDisputa(); if (!car) return telaCriar();
   if (car.etapa < car.calendario.length) prepararGP();
   const e = eqPorId(car.equipe);
-  const barra = '<div style="display:flex;flex-wrap:wrap;gap:3px;justify-content:center;margin-bottom:4px">' + ABAS.map(([id, ic, n]) => '<span data-aba="' + id + '" style="cursor:pointer;padding:5px 7px;border-radius:9px;font-size:12px;font-weight:700;background:' + (aba === id ? '#4f7cff' : '#232a44') + '">' + ic + ' ' + n + '</span>').join('') + '</div>';
-  const cab = '<div style="font-size:12.5px;opacity:.9">🏎️ <b>' + car.nome + '</b> #' + car.numero + ' · ' + e.nome + ' (' + TIER_NOME[e.tier] + ') · Temporada ' + car.temporada + ' · ⭐ Rep ' + Math.round(car.rep) + '</div>';
-  const corpo = ({carreira: abaCarreira, corrida: abaCorrida, carro: abaCarro, oficina: abaOficina, camp: abaCamp, contratos: abaContratos, equipes: abaEquipes, stats: abaStats, circ: abaCirc}[aba] || abaCarreira)();
+  if (MODO_F1 === 'disputa' && !ABAS_D.some(x => x[0] === aba)) aba = 'disputa';
+  const barra = '<div style="display:flex;flex-wrap:wrap;gap:3px;justify-content:center;margin-bottom:4px">' + (MODO_F1 === 'disputa' ? ABAS_D : ABAS).map(([id, ic, n]) => '<span data-aba="' + id + '" style="cursor:pointer;padding:5px 7px;border-radius:9px;font-size:12px;font-weight:700;background:' + (aba === id ? '#4f7cff' : '#232a44') + '">' + ic + ' ' + n + '</span>').join('') + '</div>';
+  const cab = car.disputa ? '<div style="font-size:12.5px;opacity:.9">🏆 <b>Disputa de campeonato nº ' + car.disputa.num + '</b> · 🏎️ ' + car.nome + ' #' + car.numero + ' · ' + e.nome + ' · prova ' + Math.min(car.etapa + 1, car.calendario.length) + '/' + car.calendario.length + '</div>'
+    : '<div style="font-size:12.5px;opacity:.9">🏎️ <b>' + car.nome + '</b> #' + car.numero + ' · ' + e.nome + ' (' + TIER_NOME[e.tier] + ') · Temporada ' + car.temporada + ' · ⭐ Rep ' + Math.round(car.rep) + '</div>';
+  const corpo = ({carreira: abaCarreira, corrida: abaCorrida, carro: abaCarro, oficina: abaOficina, camp: abaCamp, contratos: abaContratos, equipes: abaEquipes, stats: abaStats, circ: abaCirc, disputa: abaDisputa}[aba] || abaCarreira)();
   const podeLargar = car.etapa < car.calendario.length && !car.fimPendente;
   const topo = podeLargar ? '<button id="bLargJa" style="background:linear-gradient(90deg,#00c853,#00b0ff);font-size:19px;padding:13px 26px;margin:4px 0 8px">🚦 Ir para a largada</button>' : '';
   tela(cab + seletorNivel() + topo + barra + (msgMenu ? '<p style="background:#1b5e20;padding:6px 10px;border-radius:10px;font-size:13px">' + msgMenu + '</p>' : '') + '<div style="width:100%;max-width:470px">' + corpo + '</div>');
   msgMenu = '';
-  document.querySelectorAll('[data-aba]').forEach(b => b.onclick = () => { aba = b.dataset.aba; menu(); });
+  document.querySelectorAll('[data-aba]').forEach(b => b.onclick = () => { const a = b.dataset.aba;
+    if (a === 'disputa' && MODO_F1 !== 'disputa') return trocarModo('disputa'); if (a === 'voltar') return trocarModo('carreira'); aba = a; menu(); });
+  ligarDisputa();
   if ($('bLargJa')) $('bLargJa').onclick = () => novaCorrida('corrida');
   ligarNivel(); ligar(); aplicarBotoes();
 }
@@ -10284,7 +10322,7 @@ function abaCarreira(){
   acoes.bA5 = () => { car.dicas = car.dicas === false; salvarC(); menu(); };
   acoes.bNova = () => { if (confirmaReset()) { car = null; try { localStorage.removeItem(chaveC()); } catch (e) {} telaCriar(); } };
   const on = v => v ? '#2e7d32' : '#2a3150';
-  return '<p class="grande" style="font-size:18px;margin:6px 0">' + (car.fimPendente ? '⏸️ Entressafra: defina seu contrato' : '🏁 Próxima: ' + CIRCUITOS[car.calendario[car.etapa]].nome + ' (' + (car.etapa + 1) + '/8)') + '</p>' +
+  return '<p class="grande" style="font-size:18px;margin:6px 0">' + (car.fimPendente ? '⏸️ Entressafra: defina seu contrato' : '🏁 Próxima: ' + CIRCUITOS[car.calendario[car.etapa]].nome + ' (' + (car.etapa + 1) + '/' + car.calendario.length + ')') + '</p>' +
     escada + prog +
     '<p style="font-size:13px">💰 Verba da equipe: <b>' + din(car.orcamento) + '</b> · Sua fortuna: <b>' + din(car.fortuna) + '</b> · 🎓 XP ' + car.xp + '</p>' +
     (car.log.length ? '<p style="font-size:12px;opacity:.85">Últimas: ' + car.log.slice(0, 3).join(' · ') + '</p>' : '') +
@@ -10295,6 +10333,89 @@ function abaCarreira(){
     botao('bA4', '🎥 Câmera ' + (car.assist.cam === 'gira' ? 'atrás do carro' : 'fixa')) + botao('bA5', '💡 Dicas', on(car.dicas !== false)) + '</p>' +
     '<span id="bNova" style="font-size:12px;opacity:.7;cursor:pointer;text-decoration:underline">recomeçar carreira</span>';
 }
+// ================================================================ 🏆 DISPUTAR CAMPEONATO (6 provas · arquivo .json)
+const DISP_PROVAS = 6, DISP_VOLTAS = 6;
+function novaDisputa(){
+  let base = null; try { base = JSON.parse(localStorage.getItem(NIVEL === 'pro' ? 'f1_carreira_pro_v1' : 'f1_carreira_v1')); } catch (e) {}
+  const nome = (base && base.nome) || NOME_JOGADOR || 'Piloto', numero = (base && base.numero) || 7;
+  novaCarreira(nome, numero, (base && base.cor2) || '#ffffff', (base && base.capacete) || '#fdd835');
+  car.tipo = 'f1_disputa'; car.voltas = DISP_VOLTAS; car.disputa = {num: 1, titulos: [], provas: [], voltasRec: {}, criado: new Date().toISOString().slice(0, 10)};
+  car.calendario = embaralharA([0, 1, 2, 3, 4, 5, 6, 7]).slice(0, DISP_PROVAS); salvarC(); }
+function proximaDisputa(){ const d = car.disputa; d.num++;
+  car.etapa = 0; car.pts = {}; car.resultados = []; car.climaEtapa = -1; car.gridOrdem = null; car.sessao = 'pre'; car.fimPendente = false;
+  for (const p of car.pilotos) car.pts[p.id] = 0;
+  const ult = car.calendario.slice(); let cal; do { cal = embaralharA([0, 1, 2, 3, 4, 5, 6, 7]).slice(0, DISP_PROVAS); } while (cal.join() === ult.join());
+  car.calendario = cal; salvarC(); }
+function registrarProvaDisputa(cr, linhas, gpNome){ const d = car.disputa, gi = car.calendario[car.etapa], lider = cr.final[0];
+  const tempo = c => c.estado === 'dnf' ? 'ABD (' + (c.motivo || 'abandono').toLowerCase() + ')' : c === lider ? fmtT(c.tFim - cr.tLarg + c.pena) : (c.volta < lider.volta ? '+' + (lider.volta - c.volta) + ' volta(s)' : '+' + (c.tFim + c.pena - lider.tFim - lider.pena).toFixed(1) + 's');
+  const vm = cr.carros.find(c => c.id === cr.vmr.id);
+  d.provas.push({campeonato: d.num, prova: car.etapa + 1, gp: gpNome, circuito: gi, data: new Date().toISOString().slice(0, 10), voltas: cr.voltas, clima: car.climaGP,
+    voltaMaisRapida: vm ? {piloto: vm.nome, tempo: +cr.vmr.t.toFixed(3)} : null,
+    classificacao: linhas.map(l => ({pos: l.pos, piloto: l.c.nome, id: l.c.id, equipe: eqPorId(l.c.eq).nome, pontos: l.pts, tempo: tempo(l.c), voce: !!l.c.jogador}))});
+  if (vm && isFinite(cr.vmr.t) && (!d.voltasRec[gi] || cr.vmr.t < d.voltasRec[gi].t)) d.voltasRec[gi] = {t: +cr.vmr.t.toFixed(3), piloto: vm.nome, voce: !!vm.jogador, campeonato: d.num}; }
+function fimDisputa(){ const d = car.disputa, cp = classPilotos(), minha = cp.findIndex(p => p.id === 'eu') + 1, ptsDe = p => car.pts[p.id] || 0;
+  const provas = d.provas.filter(x => x.campeonato === d.num), vitDe = id => provas.filter(x => x.classificacao[0] && x.classificacao[0].id === id).length;
+  cp.sort((a, b) => (ptsDe(b) - ptsDe(a)) || (vitDe(b.id) - vitDe(a.id)));   // empate: mais vitórias
+  const c0 = cp[0], c1 = cp[1];
+  if (!d.titulos.some(t => t.campeonato === d.num)) {
+    d.titulos.push({campeonato: d.num, campeao: c0.nome, equipe: eqPorId(c0.eq).nome, pontos: ptsDe(c0), vice: c1 ? c1.nome : '', vantagem: ptsDe(c0) - (c1 ? ptsDe(c1) : 0), vitorias: vitDe(c0.id),
+      voce: {posicao: minha, pontos: car.pts.eu || 0, vitorias: vitDe('eu')}, classificacaoFinal: cp.map((p, k) => ({pos: k + 1, piloto: p.nome, equipe: eqPorId(p.eq).nome, pontos: ptsDe(p), voce: p.id === 'eu'}))});
+    if (c0.id === 'eu') { car.stats.titulos++; acorde([523, 659, 784, 1046, 1318]); } salvarC(); }
+  estado = 'menu';
+  const tab = '<table style="margin:6px auto;font-size:12.5px">' + cp.slice(0, 10).map((p, k) => '<tr style="' + (p.id === 'eu' ? 'background:#1e5bd8;font-weight:800' : '') + '"><td>' + (k + 1) + '</td><td style="text-align:left;padding:0 6px">' + p.nome + '</td><td style="opacity:.8">' + eqPorId(p.eq).nome + '</td><td><b>' + ptsDe(p) + '</b></td></tr>').join('') + '</table>';
+  tela('<h1 style="font-size:24px">' + (c0.id === 'eu' ? '🏆 VOCÊ É O CAMPEÃO!' : '🏁 Fim do campeonato nº ' + d.num) + '</h1><p style="font-size:14px">' + (c0.id === 'eu' ? '' : '🏆 Campeão: <b>' + c0.nome + '</b> (' + ptsDe(c0) + ' pts) · ') + 'Você terminou em <b>' + minha + 'º</b> com ' + (car.pts.eu || 0) + ' pts</p>' + tab +
+    '<p style="font-size:12.5px;color:#b9f6ca">💾 Baixe o arquivo para guardar o título, todas as provas e os recordes.</p>' + botao('bdBaixar2', '💾 Baixar arquivo (.json)', '#00838f') + '<br><button id="bdProx">🆕 Disputar o próximo campeonato</button>');
+  $('bdProx').onclick = () => { proximaDisputa(); aba = 'disputa'; menu(); }; $('bdBaixar2').onclick = baixarDisputa; }
+function recordesDisputa(){ const d = car.disputa, cont = {}, add = (k, n, v = 1) => { cont[k] = cont[k] || {}; cont[k][n] = (cont[k][n] || 0) + v; };
+  for (const t of d.titulos) add('titulos', t.campeao);
+  for (const pr of d.provas) pr.classificacao.forEach(l => { if (l.pos === 1 && !/ABD/.test(l.tempo)) add('vitorias', l.piloto); if (l.pos <= 3 && !/ABD/.test(l.tempo)) add('podios', l.piloto); add('pontos', l.piloto, l.pontos); });
+  const top = k => { const o = cont[k] || {}; const n = Object.keys(o).sort((a, b) => o[b] - o[a])[0]; return n ? n + ' (' + o[n] + ')' : '—'; };
+  const maxPts = d.titulos.slice().sort((a, b) => b.pontos - a.pontos)[0], maxVant = d.titulos.slice().sort((a, b) => b.vantagem - a.vantagem)[0];
+  const meus = d.provas.map(pr => pr.classificacao.find(l => l.voce)).filter(Boolean);
+  return {top, maxPts, maxVant, meus: {provas: meus.length, vit: meus.filter(l => l.pos === 1 && !/ABD/.test(l.tempo)).length, pod: meus.filter(l => l.pos <= 3 && !/ABD/.test(l.tempo)).length, pts: meus.reduce((a, l) => a + l.pontos, 0), tit: d.titulos.filter(t => t.voce.posicao === 1).length}}; }
+function abaDisputa(){ const d = car.disputa; if (!d) return '';
+  const acabou = car.etapa >= car.calendario.length, R_ = recordesDisputa(), ptsDe = p => car.pts[p.id] || 0, cp = classPilotos();
+  const cal = car.calendario.map((gi, k) => { const r = car.resultados[k]; return '<tr><td>' + (k + 1) + '</td><td style="text-align:left;padding:0 6px">' + CIRCUITOS[gi].pais + ' ' + CIRCUITOS[gi].nome + '</td><td>' + (r ? (r.dnf ? 'ABD' : 'P' + r.pos + (r.pts ? ' · ' + r.pts + ' pts' : '')) : k === car.etapa ? '⏭️ próxima' : '') + '</td></tr>'; }).join('');
+  const clas = cp.slice(0, 10).map((p, k) => '<tr style="' + (p.id === 'eu' ? 'background:#1e5bd8;font-weight:800' : '') + '"><td>' + (k + 1) + '</td><td style="text-align:left;padding:0 6px">' + p.nome + '</td><td><b>' + ptsDe(p) + '</b></td></tr>').join('');
+  const voltas = Object.keys(d.voltasRec).map(gi => '<tr><td style="text-align:left;padding:0 6px">' + CIRCUITOS[gi].pais + ' ' + CIRCUITOS[gi].nome + '</td><td>' + fmtT(d.voltasRec[gi].t) + '</td><td style="text-align:left;padding:0 6px">' + d.voltasRec[gi].piloto + (d.voltasRec[gi].voce ? ' ⭐' : '') + '</td></tr>').join('');
+  const tit = d.titulos.slice().reverse().map(t => '<tr><td>nº ' + t.campeonato + '</td><td style="text-align:left;padding:0 6px">🏆 ' + t.campeao + (t.voce.posicao === 1 ? ' ⭐' : '') + '</td><td>' + t.pontos + ' pts</td><td>você: ' + t.voce.posicao + 'º</td></tr>').join('');
+  return '<p class="grande" style="font-size:18px;margin:4px 0">🏆 Disputa de campeonato nº ' + d.num + '</p>' +
+    (acabou ? '<p>O campeonato acabou! ' + botao('bdFim', '🏁 Ver o resultado final', '#c62828') + '</p>' : '<p style="font-size:14px">Próxima prova (' + (car.etapa + 1) + '/' + car.calendario.length + '): <b>' + CIRCUITOS[car.calendario[car.etapa]].pais + ' ' + CIRCUITOS[car.calendario[car.etapa]].nome + '</b> · use o 🚦 lá em cima</p>') +
+    '<div style="margin:6px 0">' + botao('bdBaixar', '💾 Baixar arquivo (.json)', '#00838f') + botao('bdCarregar', '📂 Carregar arquivo', '#6a1b9a') + botao('bdNovo', '🆕 Novo campeonato', '#444') + '</div>' +
+    '<input id="bdArq" type="file" accept=".json,application/json" style="display:none">' + '<div id="bdTexto"></div>' +
+    '<p style="font-size:12px;opacity:.85">Pare quando quiser: baixe o arquivo e, quando voltar, carregue-o para continuar da prova seguinte. O arquivo guarda tudo: os títulos, todas as provas com todos os colocados e os recordes.</p>' +
+    '<details style="text-align:left;font-size:12.5px;margin:6px 0"><summary style="cursor:pointer;font-weight:800">📜 Regras da disputa</summary><ul style="margin:4px 0;padding-left:18px;line-height:1.5">' +
+      '<li><b>6 provas</b>, cada uma num circuito diferente, sorteados no começo de cada campeonato.</li><li>Cada prova tem <b>' + DISP_VOLTAS + ' voltas</b>. Você larga na pole; os outros 19 pilotos largam atrás.</li>' +
+      '<li><b>Pontos:</b> 1º 25 · 2º 18 · 3º 15 · 4º 12 · 5º 10 · 6º 8 · 7º 6 · 8º 4 · 9º 2 · 10º 1. <b>+1 ponto</b> para a volta mais rápida (se terminar entre os 10).</li>' +
+      '<li>Abandono não pontua. Punições (queimar a largada, cortar caminho, excesso de velocidade) somam segundos no tempo final.</li>' +
+      '<li><b>Campeão:</b> quem somar mais pontos nas 6 provas. <b>Empate:</b> vence quem tiver mais vitórias.</li>' +
+      '<li><b>Pit stop:</b> aperte B para chamar o box (T troca o pneu). Ao entrar no pit lane, tudo é automático: a equipe troca os pneus e libera o carro.</li>' +
+      '<li>Todos os carros são iguais: quem decide é você (pilotagem, pneus e estratégia).</li></ul></details>' +
+    '<p class="grande" style="font-size:15px;margin:8px 0 4px">📅 Provas</p><table style="margin:0 auto;font-size:12.5px">' + cal + '</table>' +
+    '<p class="grande" style="font-size:15px;margin:8px 0 4px">📊 Classificação (top 10)</p><table style="margin:0 auto;font-size:12.5px">' + clas + '</table>' +
+    '<p class="grande" style="font-size:15px;margin:8px 0 4px">🏅 Recordes</p><table style="margin:0 auto;font-size:12.5px;text-align:left">' +
+      [['🏆 Mais títulos', R_.top('titulos')], ['🥇 Mais vitórias', R_.top('vitorias')], ['🍾 Mais pódios', R_.top('podios')], ['💯 Mais pontos (somados)', R_.top('pontos')],
+       ['📈 Maior pontuação num campeonato', R_.maxPts ? R_.maxPts.campeao + ' (' + R_.maxPts.pontos + ' pts, nº ' + R_.maxPts.campeonato + ')' : '—'],
+       ['📏 Maior vantagem do campeão', R_.maxVant ? R_.maxVant.campeao + ' (+' + R_.maxVant.vantagem + ' pts, nº ' + R_.maxVant.campeonato + ')' : '—'],
+       ['👤 Você', R_.meus.tit + ' título(s) · ' + R_.meus.vit + ' vitória(s) · ' + R_.meus.pod + ' pódio(s) · ' + R_.meus.pts + ' pts em ' + R_.meus.provas + ' prova(s)']].map(([a, b]) => '<tr><td style="padding:1px 6px">' + a + '</td><td style="padding:1px 6px"><b>' + b + '</b></td></tr>').join('') + '</table>' +
+    (voltas ? '<p class="grande" style="font-size:15px;margin:8px 0 4px">⏱️ Volta mais rápida de cada circuito</p><table style="margin:0 auto;font-size:12.5px">' + voltas + '</table>' : '') +
+    (tit ? '<p class="grande" style="font-size:15px;margin:8px 0 4px">🏆 Campeões</p><table style="margin:0 auto;font-size:12.5px">' + tit + '</table>' : ''); }
+function baixarDisputa(){ const dados = {tipo: 'f1_disputa', versao: 1, salvoEm: new Date().toISOString(), nivel: NIVEL, carreira: car},
+    txt = JSON.stringify(dados), nome = 'campeonato_f1_' + (car.nome || 'piloto').replace(/[^\w]+/g, '_') + '_n' + car.disputa.num + '_prova' + car.etapa + '.json';
+  try { const url = URL.createObjectURL(new Blob([txt], {type: 'application/json'})), a = document.createElement('a'); a.href = url; a.download = nome; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000); } catch (e) {}
+  const box = $('bdTexto'); if (box) box.innerHTML = '<p style="font-size:12px;margin:4px 0">Se o download não começou, copie o texto abaixo e salve num arquivo <b>' + nome + '</b>:</p><textarea readonly style="width:100%;height:70px;font-size:10px" onclick="this.select()">' + txt.replace(/</g, '&lt;') + '</textarea>'; }
+function carregarDisputa(arq){ const fr = new FileReader(); fr.onload = () => { try { const d = JSON.parse(fr.result), c = d && (d.carreira || d.dados);
+      if (!c || !c.disputa || !c.calendario || !c.pilotos) throw 0;
+      if (d.nivel && d.nivel !== NIVEL) { NIVEL = d.nivel; try { localStorage.setItem('f1_nivel', NIVEL); } catch (e) {} }
+      car = c; salvarC(); aba = 'disputa';
+      msgMenu = '📂 Campeonato nº ' + c.disputa.num + ' carregado! ' + (c.etapa < c.calendario.length ? 'Próxima prova: ' + CIRCUITOS[c.calendario[c.etapa]].nome + ' (' + (c.etapa + 1) + '/' + c.calendario.length + ').' : 'Ele já terminou: veja o resultado final.'); menu(); }
+    catch (e) { msgMenu = '⚠️ Esse arquivo não é de uma disputa de campeonato da F1.'; menu(); } }; fr.readAsText(arq); }
+let novoT = 0;
+function ligarDisputa(){ if (!$('bdBaixar')) return;
+  $('bdBaixar').onclick = baixarDisputa; $('bdCarregar').onclick = () => $('bdArq').click(); $('bdArq').onchange = ev => { const f = ev.target.files && ev.target.files[0]; if (f) carregarDisputa(f); };
+  if ($('bdFim')) $('bdFim').onclick = fimDisputa;
+  $('bdNovo').onclick = () => { if (tempoG - novoT > 3) { novoT = tempoG; $('bdNovo').textContent = 'toque de novo: começa outro campeonato (baixe o arquivo antes!)'; return; }
+    if (car.etapa >= car.calendario.length) { fimDisputa(); return; } proximaDisputa(); menu(); }; }
 let resetT = 0; function confirmaReset(){ if (tempoG - resetT < 3) return true; resetT = tempoG; $('bNova').textContent = 'toque de novo para confirmar (a carreira será apagada)'; return false; }
 function abaCorrida(){
   if (car.fimPendente) return '<p>A temporada acabou. Vá em 💰 Contratos para assinar com uma equipe.</p>';
@@ -10313,7 +10434,7 @@ function abaCorrida(){
   acoes.bLarg = () => novaCorrida('corrida');
   const temGrid = car.gridOrdem && car.gridOrdem.length;
   return '<p class="grande" style="font-size:19px;margin:4px 0">' + c.pais + ' ' + c.nome + '</p>' +
-    '<p style="font-size:13px">Etapa ' + (car.etapa + 1) + '/8 · ' + {veloz: 'Pista veloz (pouca asa)', travado: 'Pista travada (muita asa)', misto: 'Pista mista'}[c.tipo] + ' · ' + (p.L*.15/1000).toFixed(1) + ' km · ' + car.voltas + ' voltas' + (c.noite ? ' · 🌙 corrida noturna' : '') + '</p>' +
+    '<p style="font-size:13px">Etapa ' + (car.etapa + 1) + '/' + car.calendario.length + ' · ' + {veloz: 'Pista veloz (pouca asa)', travado: 'Pista travada (muita asa)', misto: 'Pista mista'}[c.tipo] + ' · ' + (p.L*.15/1000).toFixed(1) + ' km · ' + car.voltas + ' voltas' + (c.noite ? ' · 🌙 corrida noturna' : '') + '</p>' +
     '<p style="font-size:13px"><b>' + textoClima() + '</b></p>' +
     '<p style="font-size:12.5px">🔧 Engenheiro: asa ideal aqui é <b>' + asaRec + '</b>' + (acertoOk ? ' ✅ seu acerto está certo' : ' (a sua está em ' + car.acerto.asa + ': ajuste em 🏎️ Carro)') + '</p>' + estr +
     '<p style="font-size:12.5px;color:#ffcc80">🔧 Cada adversário vai parar no box 1 vez. Você decide quando (e se) parar: fique de olho nos alertas de pneu, porque pneu no limite pode <b>estourar</b>.</p>' +
@@ -10334,7 +10455,7 @@ function telaResultadoQuali(simulada){
   ligar();
 }
 function abaCarro(){
-  const a = car.acerto, gi = car.calendario[Math.min(car.etapa, 7)], rec = CIRCUITOS[gi].asa;
+  const a = car.acerto, gi = car.calendario[Math.min(car.etapa, car.calendario.length - 1)], rec = CIRCUITOS[gi].asa;
   for (let k = 1; k <= 5; k++) acoes['asa' + k] = () => { a.asa = k; salvarC(); menu(); };
   ['curta', 'normal', 'longa'].forEach(m => acoes['mr_' + m] = () => { a.marcha = m; salvarC(); menu(); });
   ['macia', 'media', 'dura'].forEach(m => acoes['su_' + m] = () => { a.susp = m; salvarC(); menu(); });
@@ -10556,7 +10677,7 @@ function desenharTudo(){
 }
 let ultT = performance.now();
 function laco(t){ const dt = Math.min(.033, (t - ultT)/1000); ultT = t; passoJogo(dt); desenharTudo(); requestAnimationFrame(laco); }
-carregarC(); if (car) { aba = car.fimPendente ? 'contratos' : 'corrida'; menu(); } else telaCriar();
+carregarC(); if (!car && MODO_F1 === 'disputa') novaDisputa(); if (car) { aba = car.disputa ? 'disputa' : car.fimPendente ? 'contratos' : 'corrida'; menu(); } else telaCriar();
 requestAnimationFrame(laco);
 
 """
@@ -11893,6 +12014,26 @@ O 2 e o coringa completam jogos. Canastra = 7 cartas. Quem acabar as cartas pega
 - Paga de um **par de valetes ou maior** (1×) até o **Royal Flush** (250×).
 - A tabela de prêmios fica no alto da tela.
 """,
+    "🏆 Copa do Brasil": """
+**🎯 Objetivo:** ser campeão da **Copa do Brasil**, um mata-mata com **16 times**. Você cria o seu time (nome, apelido, estádio, torcida, mascote e cores) e enfrenta 15 adversários.
+
+**📋 Regras:**
+- **Fases:** oitavas, quartas, semifinal e final. Os confrontos de cada fase são **sorteados**.
+- **Ida e volta:** cada confronto tem dois jogos (o mando muda). Passa quem fizer mais gols **somando os dois jogos** (agregado). **Empatou no agregado: pênaltis** (5 cobranças para cada lado; se continuar empatado, alternadas até alguém errar).
+- **Cada jogo dura 5 minutos** (90 minutos no relógio do jogo), com intervalo.
+- **Força dos times:** ao lado de cada nome aparece **[G] time grande (forte)**, **[M] time médio** ou **[P] time pequeno (fraco)**. São 5 de cada. O seu time é [M]. Time grande ataca mais, chuta mais forte e no canto, e o goleiro dele reage mais rápido. Jogar em casa ajuda um pouco.
+- **Jogos simultâneos:** enquanto você joga, os outros jogos da rodada acontecem ao mesmo tempo. O placar deles aparece embaixo do campo e muda ao vivo: o computador sorteia os gols minuto a minuto, pela força de cada time. Pode sair gol a qualquer momento, em qualquer jogo.
+- **Eliminado?** O computador decide o resto da Copa, todos os cruzamentos até o campeão.
+
+**🎮 Controles:**
+- **Atacando**, você controla o jogador com a bola: **setas** (ou arraste o dedo) para andar e driblar; **ESPAÇO** (ou o botão **⚽ CHUTAR**, ou um toque rápido) para chutar. A **linha amarela** mostra a mira: ande para os lados para escolher o canto. Se um zagueiro encostar em você, ele rouba a bola. Demorou 7 segundos, o goleiro sai e fica com ela.
+- **Defendendo**, você é o **goleiro**: **← →** (ou arraste o dedo) para ir de um lado para o outro e pegar o chute.
+- **Pênaltis:** na sua cobrança, a mira passeia pelo gol: aperte ESPAÇO (ou toque) na hora certa. No canto é difícil de pegar, mas pode ir para fora. Na cobrança do adversário, escolha o canto: **←**, **↑** (meio) ou **→** (ou toque à esquerda, no meio ou à direita).
+
+**💾 Arquivo .json (salvar e continuar):** o botão **Baixar arquivo** guarda tudo: todas as Copas (N° 01, 02, 03...), todos os jogos com os placares, os artilheiros e os recordes. Pode parar depois de qualquer jogo, por exemplo depois das oitavas; quando voltar, use **📂 Carregar arquivo** e você joga as quartas. O jogo também fica salvo neste navegador.
+
+**🏅 Recordes:** mais Copas do Brasil, artilharia, time mais vitorioso, maior goleada, maior tempo invicto (jogos sem perder) e mais vitórias consecutivas.
+""",
     "⚽ Totó (Pebolim)": """
 **A mesa de bar clássica, vista de cima.**
 - Você é o time **azul** e defende o gol de baixo.
@@ -11970,13 +12111,20 @@ O 2 e o coringa completam jogos. Canastra = 7 cartas. Quem acabar as cartas pega
 **🔴 Nível Profissional** (escolha no topo do menu; a carreira é separada da do Normal):
 - **⚙️ Câmbio manual de 8 marchas:** teclas **1 a 8** escolhem a marcha, **E** sobe e **Q** reduz. No celular: ⬆️ Subir marcha e ⬇️ Reduzir. Você larga em 1ª.
 - **Conta-giros:** as luzes acendem verde, amarelo e vermelho e **piscam azul na hora de subir a marcha**. Marcha alta em velocidade baixa deixa o carro sem força. Reduza antes das curvas, uma marcha por vez. **Reduzir demais** estoura o giro, gasta o motor ⚙️ e pode **travar a roda e rodar**. Bater no limitador de giro também gasta o motor, e se o motor chegar a 0% ele quebra.
-- **🅿️ Pit stop manual:** peça o box (B), freie antes da entrada e **ligue o limitador (L)**. Passar de 80 km/h no pit lane dá **+5 s**. Você só é atendido se **parar exatamente na marca amarela** do seu box (o painel mostra quantos metros faltam). Se passou um pouco, **segure 🛑 parado para dar ré**. Se passou muito, fica sem troca de pneus. Na saída, **desligue o limitador (L)**.
+- **🅿️ Pit stop:** peça o box (B). Ao entrar no pit lane, **tudo é automático**: o carro é conduzido até o seu box, a equipe troca os pneus (você vê os mecânicos trabalhando) e o **pirulito verde** libera o carro.
 
 **🔊 Som:** o ronco do motor acompanha o giro e as trocas de marcha (com estouros do escapamento ao tirar o pé). Em giro alto ele **grita** como um F1 de verdade, e o **pneu rodando no asfalto** faz um chiado contínuo que cresce com a velocidade. Você ouve os carros que passam perto (do lado certo, com o "vuuum" da ultrapassagem), o pneu chiando na curva, a trepidação da zebra, a grama, o vento, a chuva, a torcida na largada e na chegada e a pistola pneumática no box. Use fone de ouvido para sentir melhor. O botão 🔊 no canto liga e desliga.
 
 **📟 Painel do carro (à direita):** tudo num lugar só. Quando é hora de parar, aparece **"BOX, BOX!"** piscando no topo, com o motivo (pneu gasto, chuva, pista secando, carro danificado). Aperte **B** e ele vira **"BOX NESTA VOLTA"**. Embaixo ficam a **velocidade**, os pneus 🛞, o combustível ⛽, o dano 🔧, o próximo pneu, as **punições**, os **alertas** (aderência, fora da pista, vácuo, combustível baixo) e as **mensagens de rádio** do engenheiro. No Profissional também mostra a **marcha**, o **giro**, o motor ⚙️, o limitador e a distância até a marca do box.
 
 **🗺️ Mini circuito ao lado:** no canto da tela aparece o desenho da pista com **todos os carros numerados pela posição**. Você é a bolinha **azul maior ("VOCÊ")** e o líder é a dourada. Logo abaixo aparecem o carro **▲ à sua frente** e o **▼ logo atrás**, com a diferença em segundos. Assim você nunca fica perdido, mesmo lá atrás.
+
+**🏆 Disputar campeonato (aba própria):** um campeonato à parte, de **6 provas** em **6 circuitos diferentes** (sorteados a cada campeonato), com **6 voltas** cada.
+- **Pontos:** 1º 25 · 2º 18 · 3º 15 · 4º 12 · 5º 10 · 6º 8 · 7º 6 · 8º 4 · 9º 2 · 10º 1, e **+1** pela volta mais rápida (se terminar entre os 10). Abandono não pontua.
+- **Campeão:** quem somar mais pontos nas 6 provas. **Empate:** vence quem tiver mais vitórias.
+- **💾 Arquivo .json:** na aba, o botão **Baixar arquivo** salva tudo no seu computador: os títulos, **todas as provas com todos os colocados** e os recordes. Parou na 3ª prova? Baixe o arquivo; quando voltar, use **📂 Carregar arquivo** e você continua na 4ª. Pode fazer isso quantas vezes quiser, campeonato após campeonato.
+- **🏅 Recordes:** mais títulos, mais vitórias, mais pódios, mais pontos, maior pontuação num campeonato, maior vantagem do campeão, a volta mais rápida de cada circuito e os seus números.
+- A carreira continua do jeito que está: a disputa tem o seu próprio save. Para voltar, use **🏠 Voltar à carreira**.
 
 **🏁 Fim de semana de corrida:**
 1. **🛠️ Treino livre** (opcional): conheça a pista. No treino só o seu carro anda, sem adversários.
@@ -11987,7 +12135,7 @@ O 2 e o coringa completam jogos. Canastra = 7 cartas. Quem acabar as cartas pega
 **📏 Regras e estratégia:**
 - **Pneus:** macio (rápido, gasta muito), médio, duro (dura muito), intermediário e de chuva. Pneu gasto perde aderência, e no limite pode furar.
 - **⛽ Combustível:** escolha leve, normal ou cheio. Mais combustível pesa mais, e se acabar é **pane seca**.
-- **🔧 Pit stop:** cada adversário para no box **1 vez** por corrida, cada um numa volta diferente. Para você a parada não é obrigatória: **você decide** quando parar, seguindo os alertas de pneu, combustível e dano. Pneu no limite perde aderência e pode **estourar**. Enquanto um carro está parado, os **mecânicos** aparecem em volta dele com um **cronômetro**, e o quadro **🔧 PIT STOPS** (embaixo da classificação) mostra quem está no box agora e quanto tempo durou cada parada. A mais rápida da corrida fica em roxo. Aperte **B** para entrar no box no fim da volta e **T** para escolher o pneu.
+- **🔧 Pit stop (automático da entrada à saída do pit lane):** cada adversário para no box **1 vez** por corrida, cada um numa volta diferente. Para você a parada não é obrigatória: **você decide** quando parar, seguindo os alertas de pneu, combustível e dano. Pneu no limite perde aderência e pode **estourar**. Enquanto um carro está parado, os **mecânicos** aparecem em volta dele com um **cronômetro**, e o quadro **🔧 PIT STOPS** (embaixo da classificação) mostra quem está no box agora e quanto tempo durou cada parada. A mais rápida da corrida fica em roxo. Aperte **B** para entrar no box no fim da volta e **T** para escolher o pneu.
 - **🌧️ Clima:** pode chover, parar de chover ou a pista secar. Com pista molhada, pneu liso escorrega muito. O engenheiro avisa pelo rádio.
 - **💨 Vácuo:** colado atrás de outro carro na reta você ganha velocidade para ultrapassar.
 - **🚩 Bandeiras e punições:** **amarela** (acidente), **🟨 safety car** (sem ultrapassagens, +5 s se ultrapassar), **🔵 azul** (deixe o líder passar), **🏁 quadriculada**. Bater em outro carro e fazê-lo rodar dá +5 s, e cortar caminho fora da pista 3 vezes também dá +5 s.
@@ -19362,7 +19510,7 @@ CASA_AVISO_PREMIUM = (
     "<div class='pa-txt'>Cada personagem tem um papel na trama, e você conversa com eles por <b>chat</b>, como numa conversa de verdade.</div></div></div>"
     "<div class='pa-prem'><div class='pa-selo'>✨ MODO PREMIUM</div>"
     "<div class='pa-tit pa-ouro'>Quer uma experiência ainda mais imersiva?</div>"
-    "<div class='pa-lista'><span>🎙️ Vozes cinematográficas</span><span>💬 Fala com emoção</span><span>👄 Boca sincronizada</span></div>"
+    "<div class='pa-lista'><span>🎙️ Vozes cinematográficas</span><span>💬 Fala com emoção</span><span>🎤 Responda pelo microfone</span></div>"
     "<div class='pa-txt'>Os personagens ganham voz e cada conversa fica muito mais realista.</div></div>"
     "<div class='pa-nota'>ℹ️ O valor do Modo Premium é pago diretamente ao serviço externo de voz (API) responsável por esses recursos. "
     "O Meus Agentes IA não recebe nenhuma participação sobre esse valor.</div>")
@@ -19541,7 +19689,7 @@ def casa_premium_ui():
     st.markdown("### 🎙️ Premium: vozes reais")
     st.info("💡 O valor do Premium é pago diretamente ao serviço externo de voz (API da OpenAI). "
             "**O Meus Agentes IA não recebe nenhuma participação sobre esse valor.**")
-    st.markdown("**O que o Premium acrescenta:** uma voz própria e com emoção para cada personagem, boca sincronizada com a fala, "
+    st.markdown("**O que o Premium acrescenta:** uma voz própria e com emoção para cada personagem, "
                 "a opção de **responder pelo microfone**, um medidor discreto do gasto e o álbum final com o áudio dos momentos marcantes.  \n"
                 "**Custo aproximado:** de US$ 0,30 a 0,50 por partida completa, pagos à OpenAI.")
     st.markdown("#### Passo a passo")
@@ -19709,7 +19857,8 @@ function estrelas(n = 500){ const p = new Float32Array(n * 3); for (let i = 0; i
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(p, 3)); add(new T.Points(g, new T.PointsMaterial({color: 0xffffff, size: .35}))); }
 function arvore(x, z, s = 1){ ci(.12*s, .18*s, 1.6*s, '#3b2a1c', x, .8*s, z); for (let i = 0; i < 3; i++) add(malha(new T.ConeGeometry((1.2 - i*.3)*s, 1.5*s, 9), '#123020', x, (1.8 + i*.75)*s, z)); }
 const VIVOS = [], EXTRAS = [];   // EXTRAS: animações próprias de uma cena (ex.: o charuto do Salvatore)   // todo mundo em cena respira, pisca e mexe a cabeça de leve
-function pessoa(L, x, z, ry, nome, seat, extra){ const g = gente(L); g.position.set(x, 0, z); g.rotation.y = ry; add(g);
+function pessoa(L, x, z, ry, nome, seat, extra){ if (L === SED && nome === 'cintura' && !window.CASA_FINAL) nome = 'pe';   /* Natasha de braços soltos: a mão na cintura, nos modelos realistas, ficava de braços abertos */
+  const g = gente(L); g.position.set(x, 0, z); g.rotation.y = ry; add(g);
   const a = {u: g.userData, p: g, seat: seat || .5}; aplicar(a, Object.assign(pose(nome, 1.3, a), extra || {}), 1); g.updateMatrixWorld(true);
   modVestir(g, L);
   const u = g.userData; if (u.cab) VIVOS.push({u, g, nome: L.nome, ph: Math.random()*7, ry0: g.rotation.y, cx: u.cab.rotation.x, cy: u.cab.rotation.y, dorme: nome === 'dormindo',
@@ -19730,13 +19879,14 @@ function vivos(t){ for (const v of VIVOS) { const u = v.u, k = t + v.ph;
     if (u.boca && !fala) u.boca.scale.x = 1 + .1*Math.sin(k*.37) + .05*Math.sin(k*1.1);   // a boca nunca fica parada de vez
     // gestos: as mãos acompanham a fala; calado, só um respiro nos braços
     if (v.gest && u.bE && u.bD) { if (!v.br) v.br = {eo: u.bE.o.rotation.x, ec: u.bE.c.rotation.x, ez: u.bE.o.rotation.z, do_: u.bD.o.rotation.x, dc: u.bD.c.rotation.x, dz: u.bD.o.rotation.z, a: 0};
-      v.br.a += ((fala ? 1.25 : .35) - v.br.a)*.05; if (u.tor) u.tor.rotation.z = .025*Math.sin(k*.45); /* o peso do corpo muda de um pé para o outro */ const a = v.br.a, pulso = Math.max(0, Math.sin(k*.9))**2;
+      v.br.a += ((fala ? (v.nome === SED.nome ? .55 : 1.25) : (v.nome === SED.nome ? .15 : .35)) - v.br.a)*.05;   /* Natasha gesticula pouco: nada de levantar a mão ou abrir os braços a cada frase */ if (u.tor) u.tor.rotation.z = .025*Math.sin(k*.45); /* o peso do corpo muda de um pé para o outro */ const a = v.br.a, pulso = Math.max(0, Math.sin(k*.9))**2;
       u.bD.o.rotation.x = v.br.do_ - a*(.16 + .32*pulso)*(1 + .4*Math.sin(k*2.3)); u.bD.c.rotation.x = v.br.dc - a*(.35 + .55*pulso);
       u.bD.o.rotation.z = v.br.dz + a*.08*Math.sin(k*1.7);
       u.bE.o.rotation.x = v.br.eo - a*(.08 + .18*Math.max(0, Math.sin(k*.7 + 2))**2); u.bE.c.rotation.x = v.br.ec - a*(.2 + .3*Math.max(0, Math.sin(k*.7 + 2))**2); u.bE.o.rotation.z = v.br.ez - a*.06*Math.sin(k*1.3 + 1); } }
   for (const f of EXTRAS) f(t);
   for (const M of MOD_ATIVOS) modSeguir(M, t);   // os modelos realistas seguem o boneco guia em TODA cena (antes paravam depois da primeira troca de cena)
-  for (const m of MESTRES) if (m.g !== MESTRE_ABERT) m.g.position.y = m.y0 + .05*Math.sin(t*1.3 + m.ph); }
+  { const mf = FALA.quem === 'Mestre' && t < FALA.ate;   // 👄 o Mestre mexe os lábios enquanto fala
+    for (const m of MESTRES) { if (m.g !== MESTRE_ABERT) m.g.position.y = m.y0 + .05*Math.sin(t*1.3 + m.ph); if (m.boca) { const ab = mf ? Math.abs(Math.sin(t*12.5 + m.ph))*(.6 + .4*Math.abs(Math.sin(t*3.1))) : 0; m.boca.scale.set(1 - .2*ab, 1 + 4.5*ab, 1); } } } }
 function rasgos(g){ const t = g.userData.tor; if (!t) return; const cor = '#2a231c';
   for (const [x, y, w, h, r] of [[.07, .12, .07, .03, .5], [-.09, .02, .05, .025, -.4], [.02, -.1, .06, .02, .2]]) { const m = caixa(w, h, .006, cor, x, y, .16); m.rotation.z = r; t.add(m); }
   for (const lado of ['pE', 'pD']) { const pp = g.userData[lado]; if (pp && pp.c) { const m = caixa(.06, .035, .006, cor, 0, -.18, .085); m.rotation.z = .3; pp.c.add(m); } } }
@@ -19746,16 +19896,18 @@ function chapeu(g, cor = '#1a1a1a'){ const c = g.userData.cab; c.add(malha(new T
 function tiara(g){ const c = g.userData.cab; const t = malha(new T.TorusGeometry(.15, .012, 8, 24, Math.PI), brilho('#e8c25a', .4), 0, .14, .03); t.rotation.x = -.35; c.add(t);
   for (const k of [-.08, 0, .08]) c.add(malha(new T.ConeGeometry(.018, .06, 6), brilho('#e8c25a', .5), k, .2 + (k ? 0 : .015), .08 - Math.abs(k)*.3)); c.add(malha(new T.SphereGeometry(.018, 10, 8), brilho('#5ad1ff', 1.2), 0, .22, .085)); }
 const MESTRES = [];
-function mestre(x, z, ry = 0, coroa = false){ const g = new T.Group(); g.position.set(x, 0, z); g.rotation.y = ry; add(g); MESTRES.push({g, y0: 0, ph: Math.random()*6});
+function mestre(x, z, ry = 0, coroa = false){ const g = new T.Group(); g.position.set(x, 0, z); g.rotation.y = ry; add(g); const mE_ = {g, y0: 0, ph: Math.random()*6}; MESTRES.push(mE_);
   const manto = '#120b18', forro = '#3a0d1e', pal = '#a9a39a', cab = '#ffffff', OLHO = '#ffd400';
+  // 🎨 o manto tem UMA cor só, do começo ao fim: um roxo-noite com brilho próprio, que não muda com a luz de cada cena (antes, quase preto, ficava azul no prólogo e vinho no portal)
+  const mantoM = new T.MeshStandardMaterial({color: lin('#2c2356'), emissive: lin('#140f30'), emissiveIntensity: 1, roughness: .9, side: T.DoubleSide});
   const ad = (o) => (g.add(o), o);
   // manto longo, esfarrapado na barra
-  ad(malha(new T.CylinderGeometry(.19, .55, 1.62, 28, 1, true), manto, 0, .82, 0)).material = new T.MeshStandardMaterial({color: manto, roughness: .9, side: T.DoubleSide});
-  for (let k = 0; k < 16; k++) { const a = k/16*Math.PI*2, t = malha(new T.ConeGeometry(.07, .22, 4), manto, Math.cos(a)*.52, .04, Math.sin(a)*.52); t.rotation.x = Math.PI; ad(t); }
+  ad(malha(new T.CylinderGeometry(.19, .55, 1.62, 28, 1, true), mantoM, 0, .82, 0)).material = mantoM;
+  for (let k = 0; k < 16; k++) { const a = k/16*Math.PI*2, t = malha(new T.ConeGeometry(.07, .22, 4), mantoM, Math.cos(a)*.52, .04, Math.sin(a)*.52); t.rotation.x = Math.PI; ad(t); }
   ad(malha(new T.CylinderGeometry(.2, .2, .9, 20, 1, true), forro, 0, .9, .03)).scale.set(.55, 1, .2);
   // ombros e gola alta pontuda
-  ad(malha(new T.SphereGeometry(.3, 20, 12), manto, 0, 1.47, 0)).scale.set(1.08, .42, .66);
-  for (const s of [-1, 1]) { const gl = malha(new T.ConeGeometry(.08, .38, 4), manto, s*.24, 1.68, -.12); gl.rotation.z = -s*.45; ad(gl); }
+  ad(malha(new T.SphereGeometry(.3, 20, 12), mantoM, 0, 1.47, 0)).scale.set(1.08, .42, .66);
+  for (const s of [-1, 1]) { const gl = malha(new T.ConeGeometry(.08, .38, 4), mantoM, s*.24, 1.68, -.12); gl.rotation.z = -s*.45; ad(gl); }
   // capuz caído atrás da cabeça
   // pescoço e rosto magro, pálido
   ad(cil(.06, .07, .16, pal, 0, 1.66, 0));
@@ -19767,7 +19919,7 @@ function mestre(x, z, ry = 0, coroa = false){ const g = new T.Group(); g.positio
     const pupila = malha(new T.BoxGeometry(.004, .02, .004), '#000', s*.055, .02, FZ(.02) - .002); cabeca.add(pupila);
     const sob = malha(new T.BoxGeometry(.075, .018, .02), cab, s*.055, .05, FZ(.05) + .002); sob.rotation.z = s*.5; cabeca.add(sob); }   // sobrancelhas brancas em V
   const nz = malha(new T.ConeGeometry(.018, .07, 6), pal, 0, -.02, FZ(-.02) + .012); nz.rotation.x = Math.PI/2 + .3; cabeca.add(nz);
-  const bo = malha(new T.BoxGeometry(.07, .008, .01), '#3a1a20', 0, -.09, FZ(-.09) + .002); bo.rotation.z = .12; cabeca.add(bo);   // sorriso torto
+  const bo = malha(new T.BoxGeometry(.07, .008, .01), '#3a1a20', 0, -.09, FZ(-.09) + .002); bo.rotation.z = .12; cabeca.add(bo); mE_.boca = bo;   // sorriso torto (e a boca que mexe quando ele fala)
   // cabelos brancos, longos e lisos até a cintura
   const cabMat = new T.MeshStandardMaterial({color: cab, roughness: .35, metalness: .15, side: T.DoubleSide});
   for (const s of [-1, 1]) { const tp = new T.Mesh(new T.SphereGeometry(.168, 20, 12, s > 0 ? 0 : Math.PI, Math.PI, 0, Math.PI*.5), cabMat); tp.scale.set(.86, 1.12, 1); tp.position.set(s*.006, .025, -.005); tp.rotation.y = -Math.PI/2; cabeca.add(tp); }   // risca no meio
@@ -19787,7 +19939,7 @@ function mestre(x, z, ry = 0, coroa = false){ const g = new T.Group(); g.positio
     for (let k = 0; k < 8; k++) { const a = k/8*Math.PI*2, pt = new T.Mesh(new T.ConeGeometry(.025, .09, 6), ouroC); pt.position.set(Math.cos(a)*.165, .225, Math.sin(a)*.165 - .01); cabeca.add(pt); }
     cabeca.add(malha(new T.SphereGeometry(.022, 10, 8), new T.MeshStandardMaterial({color: '#c4001d', emissive: '#7a0010', emissiveIntensity: .8}), 0, .15, .17)); }
   // braços magros e mão ossuda segurando o cajado
-  for (const s of [-1, 1]) { const m = malha(new T.CylinderGeometry(.07, .12, .75, 12), manto, s*.34, 1.22, .06); m.rotation.z = s*.32; ad(m);
+  for (const s of [-1, 1]) { const m = malha(new T.CylinderGeometry(.07, .12, .75, 12), mantoM, s*.34, 1.22, .06); m.rotation.z = s*.32; ad(m);
     const mao = malha(new T.SphereGeometry(.045, 10, 8), pal, s*.46, .88, .1); mao.scale.set(.8, 1.4, .7); ad(mao);
     for (let d = 0; d < 3; d++) { const dd = malha(new T.CylinderGeometry(.008, .006, .1, 6), pal, s*.46 + (d - 1)*.018, .8, .12); ad(dd); } }
   // cajado retorcido com orbe que pulsa
@@ -19859,8 +20011,9 @@ function lazaroTriste(h, POSE){ const u = h.userData, a = {u, p: h, seat: .5}, v
 }
 function charme(g){ const u = g.userData, br = u.bD; if (!br || !u.pelv) return;
   const o0 = {x: br.o.rotation.x, z: br.o.rotation.z}, c0 = br.c.rotation.x, ry0 = g.rotation.y, v = VIVOS.find(x => x.g === g); let tor = 0, ger = 0;
+  let sAnt = 0;
   EXTRAS.push(t => { if (u.andando) { ger *= .9; return; }   // andando: o corpo vai de frente para onde ela vai, e a mão não sobe ao cabelo
-    const k = (t + 3) % 8, s = k < 2.8 ? Math.sin(Math.PI*k/2.8) : 0;
+    const k = (t + 6) % 18, falando = FALA.quem === (v && v.nome) && t < FALA.ate; let s = k < 2.8 ? Math.sin(Math.PI*k/2.8) : 0; if (falando && sAnt < .02) s = 0; sAnt = s;   /* só de vez em quando (a cada 18 s) e nunca começa no meio de uma fala dela */
     br.o.rotation.x = o0.x + (-2.3 - o0.x)*s; br.o.rotation.z = o0.z + (.5 - o0.z)*s; br.c.rotation.x = c0 + (-1.7 - c0)*s;   /* vai da pose em que ela está até a mão no cabelo: o cotovelo nunca passa do limite (antes, com a mão na cintura, ele dobrava para trás) */
     if (u.tor) { const nv = .04*Math.sin(t*1.1); u.tor.rotation.z += nv - tor; tor = nv; }   /* o balanço é do tronco: os pés ficam plantados */
     ger = .05*Math.sin(t*.45) + .08*s; g.rotation.y = (v ? v.ry0 : ry0) + ger; });
@@ -19873,12 +20026,16 @@ const MOD_CACHE = {}, TL = window.THREE && T.TextureLoader ? new T.TextureLoader
 function modBaixar(nome, i = 0){ if (!window.THREE || !T.GLTFLoader || i >= MOD_BASES.length) return Promise.reject('sem'); const base = MOD_BASES[i];
   return new Promise((ok, falha) => new T.GLTFLoader().setCrossOrigin('anonymous').load(base + nome + '.glb', g => ok({g, base}), undefined, falha)).catch(() => modBaixar(nome, i + 1)); }
 window.MOD_PEND = window.MOD_PEND || 0;   // quantos modelos, texturas e retratos ainda estão chegando: a cena só aparece quando tudo chegou
-const _pendFim = () => { window.MOD_PEND = Math.max(0, window.MOD_PEND - 1); };
-function modTex(base, f, srgb){ window.MOD_PEND++; const t = TL.load(base + f, _pendFim, undefined, _pendFim); t.flipY = false; if (srgb) t.encoding = T.sRGBEncoding; return t; }
+// ⚡ pré-compila os shaders de tudo que está na cena (até o que ainda está escondido, como o Mestre e o portal): sem engasgo quando eles aparecem
+function preCompila(){ try { const esc = []; cena.traverse(o => { if (!o.visible) { esc.push(o); o.visible = true; } }); ren.compile(cena, cam); esc.forEach(o => o.visible = false); } catch (e) {} }
+const _pendFim = () => { window.MOD_PEND = Math.max(0, window.MOD_PEND - 1); if (!window.MOD_PEND) setTimeout(preCompila, 0); };
+function modTex(base, f, srgb){ window.MOD_PEND++; const t = new T.Texture(); t.flipY = false; if (srgb) t.encoding = T.sRGBEncoding;   // se a textura falhar num endereço (ex.: o CDN ainda sem o arquivo), tenta os outros: sem isso o rosto ficava preto
+  const bases = [base, ...MOD_BASES.filter(b => b !== base)], tenta = i => { if (i >= bases.length) return _pendFim(); TL.load(bases[i] + f, tx => { t.image = tx.image; t.needsUpdate = true; _pendFim(); }, undefined, () => tenta(i + 1)); };
+  tenta(0); return t; }
 const MOD_ATIVOS = [];
 const _v1 = new T.Vector3(), _v2 = new T.Vector3(), _q1 = new T.Quaternion(), _q2 = new T.Quaternion(), _q3 = new T.Quaternion();
 function modVestir(g, L){ const nome = modeloDe(L); if (!nome || !MOD_BASES.length) return; window.MOD_PEND = (window.MOD_PEND || 0) + 1;
-  g.visible = false; setTimeout(() => { g.visible = true; }, 6000);   // enquanto o modelo realista não chega, o boneco antigo fica escondido
+  g.visible = false; setTimeout(() => { g.visible = true; }, 45000);   // enquanto o modelo realista não chega, o boneco antigo fica escondido (internet lenta: antes ele aparecia aos 6 s, “faltando pedaços”; agora só se o modelo nunca chegar)
   const base = []; g.traverse(o => { if (o.isMesh) base.push(o); });
   (MOD_CACHE[nome] = MOD_CACHE[nome] || modBaixar(nome)).then(({g: gl, base: url}) => {
     const r = gl.scene.clone ? cloneSkinned(gl.scene) : gl.scene; const B = {};
@@ -20322,7 +20479,7 @@ function quadroLenda(x, y, z, ry = 0, s = 1){ const cv = document.createElement(
 // ---------- 🏰 cenários ricos: texturas pintadas no próprio jogo e móveis com detalhe
 const lin = c => new T.Color(c).convertSRGBToLinear();
 function telaTex(w, h, pinta, rep, retrato){ const cv = document.createElement('canvas'); cv.width = w; cv.height = h; pinta(cv.getContext('2d'), w, h); const t = new T.CanvasTexture(cv);
-  if (retrato) { window.MOD_PEND = (window.MOD_PEND || 0) + 1; const tenta = i => { if (i >= MOD_BASES.length) { window.MOD_PEND = Math.max(0, window.MOD_PEND - 1); return; } const img = new Image(); img.crossOrigin = 'anonymous'; img.onload = () => { t.image = img; t.needsUpdate = true; window.MOD_PEND = Math.max(0, window.MOD_PEND - 1); }; img.onerror = () => tenta(i + 1); img.src = MOD_BASES[i] + (typeof retrato === 'string' ? retrato : 'retrato_rei.jpg'); }; tenta(0); } t.encoding = T.sRGBEncoding; if (rep) { t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(rep[0], rep[1]); } t.anisotropy = 4; return t; }
+  if (retrato) { window.MOD_PEND = (window.MOD_PEND || 0) + 1; const tenta = i => { if (i >= MOD_BASES.length) { window.MOD_PEND = Math.max(0, window.MOD_PEND - 1); return; } const img = new Image(); img.crossOrigin = 'anonymous'; img.onload = () => { t.image = img; t.needsUpdate = true; window.MOD_PEND = Math.max(0, window.MOD_PEND - 1); }; img.onerror = () => tenta(i + 1); img.src = typeof retrato === 'string' && retrato.startsWith('data:') ? retrato : MOD_BASES[i] + (typeof retrato === 'string' ? retrato : 'retrato_rei.jpg'); }; tenta(0); } t.encoding = T.sRGBEncoding; if (rep) { t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(rep[0], rep[1]); } t.anisotropy = 4; return t; }
 const matT = (map, o = {}) => new T.MeshStandardMaterial(Object.assign({map, roughness: .8}, o));
 function texMadeira(c1 = '#5a3a22', c2 = '#3e2614'){ return telaTex(256, 256, (c, w, h) => { for (let i = 0; i < 8; i++) { c.fillStyle = i % 2 ? c1 : c2; c.fillRect(0, i*32, w, 32);
   for (let k = 0; k < 40; k++) { c.strokeStyle = `rgba(0,0,0,${Math.random()*.15})`; c.beginPath(); const y = i*32 + Math.random()*32; c.moveTo(0, y); c.bezierCurveTo(80, y + 3, 170, y - 3, 256, y + 1); c.stroke(); }
@@ -20348,7 +20505,9 @@ function texRetratoAmigos(){ return telaTex(256, 340, (c, w, h) => { const g = c
   corpo(178, 128, 54, '#5b4630'); c.fillStyle = '#9a9384'; c.beginPath(); c.moveTo(160, 132); c.lineTo(178, 168); c.lineTo(196, 132); c.fill();   // Lázaro: o casaco marrom, o capuz claro
   rosto(178, 84, '#b88a62', '#2a1c12'); c.fillStyle = '#3c2a1c'; c.beginPath(); c.ellipse(178, 62, 46, 8, 0, 0, 7); c.fill(); c.fillRect(156, 34, 44, 28);   // o chapéu
   c.fillStyle = '#b0202c'; c.beginPath(); c.ellipse(140, 138, 14, 9, -.3, 0, 7); c.fill(); c.fillStyle = '#c9986c'; c.beginPath(); c.ellipse(152, 134, 8, 6, 0, 0, 7); c.fill();   // a mão do Rei no ombro do amigo
-  const v = c.createRadialGradient(128, 170, 90, 128, 170, 220); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.55)'); c.fillStyle = v; c.fillRect(0, 0, w, h); }, null, 'retrato_amigos.jpg'); }
+  const v = c.createRadialGradient(128, 170, 90, 128, 170, 220); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.55)'); c.fillStyle = v; c.fillRect(0, 0, w, h); }, null, RETRATO_AMIGOS); }
+// o quadro do Rei com Lázaro (pintado a partir dos próprios personagens da história), embutido aqui: não depende de arquivo no GitHub
+const RETRATO_AMIGOS = 'data:image/jpeg;base64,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';
 function texRetratoRei(){ return telaTex(256, 340, (c, w, h) => { const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#2a1a12'); g.addColorStop(1, '#120a08'); c.fillStyle = g; c.fillRect(0, 0, w, h);
   c.fillStyle = '#7a1018'; c.beginPath(); c.moveTo(40, h); c.quadraticCurveTo(50, 190, 128, 175); c.quadraticCurveTo(206, 190, 216, h); c.fill();               // manto vermelho
   c.fillStyle = '#e8e2d6'; c.fillRect(100, 175, 56, 20); c.fillStyle = '#c9a24a'; c.fillRect(118, 195, 20, h - 195);                                      // gola e faixa
@@ -20403,7 +20562,7 @@ function salaRica(tipo, op = {}){   // 'real' (Sofia) ou 'natasha'; op.semCama, 
   const tp = new T.Mesh(new T.PlaneGeometry(3.6, 2.6), new T.MeshStandardMaterial({map: real ? texTapete('#e8d8b0', '#8a1a24', '#c9a24a') : texTapete('#2a0a18', '#6a0f2a', '#b08a3a'), roughness: .9})); tp.rotation.x = -Math.PI/2; tp.position.set(0, .005, -.9); tp.receiveShadow = true; add(tp);
   if (real) {
     janelaArco(-2.6, -3.97, 0, noite ? '#1a2a5a' : '#ffe6b0', !noite); janelaArco(2.6, -3.97, 0, noite ? '#1a2a5a' : '#ffe6b0', !noite); cortina(-3.35, -3.85, 3.4, .7, '#a8202a'); cortina(-1.85, -3.85, 3.4, .7, '#a8202a'); cortina(1.85, -3.85, 3.4, .7, '#a8202a'); cortina(3.35, -3.85, 3.4, .7, '#a8202a');
-    moldura(0, 2.75, -3.92, 1.0, 1.32, texRetratoAmigos()); if (!op.semCama) { const cm = camaReal(-3.25, -1.6); cm.rotation.y = Math.PI/2; }
+    moldura(0, 2.65, -3.92, 1.3, 1.13, texRetratoAmigos()); if (!op.semCama) { const cm = camaReal(-3.25, -1.6); cm.rotation.y = Math.PI/2; }
     comoda(-1.55, -3.6, 0); comoda(1.55, -3.6, 0); castical(-1.55, .9, -3.6, 3); castical(1.55, .9, -3.6, 1);
     estante(4.25, -1.5, -Math.PI/2); planta(-3.9, -3.4, 1.2); planta(3.9, -3.4, 1.1); planta(-4.0, 1.0, .9);
     const lus = luz(noite ? 0xffb070 : 0xffd8a0, noite ? .4 : .9, 9, 0, 3.6, -1); lus.castShadow = true; if (noite) cena.children.filter(o => o.isHemisphereLight).forEach(o => o.intensity = .18);
@@ -20459,17 +20618,20 @@ function porta2(x, z, larg = 1.8, alt = 2.8){ const o = ouroM(), mad = new T.Mes
   const ar = new T.Mesh(new T.BoxGeometry(larg + .5, .3, .4), new T.MeshStandardMaterial({map: texPedra('#7a6e60', '#5e5448')})); ar.position.set(x, alt + .15, z); add(ar);
   for (const s of [-1, 1]) { const c = new T.Mesh(new T.BoxGeometry(.25, alt, .4), new T.MeshStandardMaterial({map: texPedra('#7a6e60', '#5e5448')})); c.position.set(x + s*(larg/2 + .12), alt/2, z); add(c); }
   return k => fol.forEach(([p, s]) => p.rotation.y = s*1.35*k); }
-CENAS.caminho = function(){ cena.background = new T.Color('#0c0806'); cena.fog = new T.FogExp2('#0c0806', .05); add(new T.HemisphereLight(0x664a33, 0x0c0806, .35));
-  const pd = new T.MeshStandardMaterial({map: texPedra('#3e3630', '#2a241e'), roughness: .9}); const ch = new T.Mesh(new T.PlaneGeometry(4, 16.4), new T.MeshStandardMaterial({map: texMadeira('#4a3020', '#3a2416'), roughness: .7})); ch.rotation.x = -Math.PI/2; ch.position.z = -3; ch.receiveShadow = true; add(ch);
-  for (const s of [-1, 1]) { const p = new T.Mesh(new T.PlaneGeometry(16.4, 4), pd); p.position.set(s*2, 2, -3); p.rotation.y = -s*Math.PI/2; p.receiveShadow = true; add(p); }
-  const tt = new T.Mesh(new T.PlaneGeometry(4, 16.4), new T.MeshStandardMaterial({color: lin('#1a120c')})); tt.rotation.x = Math.PI/2; tt.position.set(0, 4, -3); add(tt);
-  const tp = new T.Mesh(new T.PlaneGeometry(1.4, 14.8), new T.MeshStandardMaterial({map: texTapete('#7a121c', '#c9a24a', '#4a0a10'), roughness: .9})); tp.rotation.x = -Math.PI/2; tp.position.set(0, .006, -3.8); add(tp);
-  for (let z = 1; z >= -8; z -= 3) for (const s of [-1, 1]) { tocha(s*1.88, 2.3, z); const c = new T.Mesh(new T.BoxGeometry(.3, 4, .3), new T.MeshStandardMaterial({map: texPedra('#6a6058', '#4e463e')})); c.position.set(s*1.85, 2, z - 1.5); add(c); }
-  moldura(-1.95, 2.2, -4.5, .9, 1.2, texRetratoRei(), Math.PI/2); moldura(1.95, 2.2, -7.5, .9, 1.1, texDamasco('#3a2a1a', '#6a4a2a'), -Math.PI/2);
-  for (const z of [-2, -8]) planta(-1.6, z, .9);
+// o corredor nobre (pedra, tapete vermelho, tochas, colunas, o retrato do Rei e a porta dupla no fim): o MESMO em todas as cenas de corredor. dz empurra tudo no eixo z
+function corredorRico(dz = 0){ cena.background = new T.Color('#0c0806'); cena.fog = new T.FogExp2('#0c0806', .05); add(new T.HemisphereLight(0x664a33, 0x0c0806, .35));
+  const pd = new T.MeshStandardMaterial({map: texPedra('#3e3630', '#2a241e'), roughness: .9}); const ch = new T.Mesh(new T.PlaneGeometry(4, 16.4), new T.MeshStandardMaterial({map: texMadeira('#4a3020', '#3a2416'), roughness: .7})); ch.rotation.x = -Math.PI/2; ch.position.z = -3 + dz; ch.receiveShadow = true; add(ch);
+  for (const s of [-1, 1]) { const p = new T.Mesh(new T.PlaneGeometry(16.4, 4), pd); p.position.set(s*2, 2, -3 + dz); p.rotation.y = -s*Math.PI/2; p.receiveShadow = true; add(p); }
+  const tt = new T.Mesh(new T.PlaneGeometry(4, 16.4), new T.MeshStandardMaterial({color: lin('#1a120c')})); tt.rotation.x = Math.PI/2; tt.position.set(0, 4, -3 + dz); add(tt);
+  const tp = new T.Mesh(new T.PlaneGeometry(1.4, 14.8), new T.MeshStandardMaterial({map: texTapete('#7a121c', '#c9a24a', '#4a0a10'), roughness: .9})); tp.rotation.x = -Math.PI/2; tp.position.set(0, .006, -3.8 + dz); add(tp);
+  for (let z = 1; z >= -8; z -= 3) for (const s of [-1, 1]) { tocha(s*1.88, 2.3, z + dz); const c = new T.Mesh(new T.BoxGeometry(.3, 4, .3), new T.MeshStandardMaterial({map: texPedra('#6a6058', '#4e463e')})); c.position.set(s*1.85, 2, z - 1.5 + dz); add(c); }
+  moldura(-1.95, 2.2, -4.5 + dz, .9, 1.2, texRetratoRei(), Math.PI/2); moldura(1.95, 2.2, -7.5 + dz, .9, 1.1, texDamasco('#3a2a1a', '#6a4a2a'), -Math.PI/2);
+  for (const z of [-2, -8]) planta(-1.6, z + dz, .9);
+  for (const [x, y, w, h] of [[-1.575, 2, .85, 4], [1.575, 2, .85, 4], [0, 3.55, 2.3, .9]]) { const pw = new T.Mesh(new T.BoxGeometry(w, h, .3), pd); pw.position.set(x, y, -11.2 + dz); pw.castShadow = pw.receiveShadow = true; add(pw); }
+  return {abre: porta2(0, -11.2 + dz)}; }
+CENAS.caminho = function(){
   // o corredor termina na parede da porta; atrás dela fica o próprio quarto de Sofia (o mesmo da cena em que os três conversam)
-  for (const [x, y, w, h] of [[-1.575, 2, .85, 4], [1.575, 2, .85, 4], [0, 3.55, 2.3, .9]]) { const pw = new T.Mesh(new T.BoxGeometry(w, h, .3), pd); pw.position.set(x, y, -11.2); pw.castShadow = pw.receiveShadow = true; add(pw); }
-  const abre = porta2(0, -11.2); const dentro = new T.PointLight(0xffd8a0, 0, 8, 2); dentro.position.set(0, 1.8, -12); add(dentro);
+  const {abre} = corredorRico(0); const dentro = new T.PointLight(0xffd8a0, 0, 8, 2); dentro.position.set(0, 1.8, -12); add(dentro);
   const fundo = new T.Mesh(new T.PlaneGeometry(4, 4), new T.MeshBasicMaterial({color: lin('#f0d4a0')})); fundo.position.set(0, 2, -13); add(fundo);
   const CM = window.CASA_CAMINHO || '';
   if (CM === 'fuga') {   // ele sai de mãos dadas com Sofia, já de capa, em direção à porta da frente... e Lázaro surge no meio do corredor
@@ -20564,22 +20726,15 @@ CENAS.mesa = function(){ cena.background = new T.Color('#0a0605'); cena.fog = ne
   else if (pega) { cam.position.set(2.3, 1.6, -.4); cam.lookAt(0, 1.25, -.95); }
   else if (MD === 'levanta') { cam.position.set(1.35, 1.45, .75); cam.lookAt(0, 1.15, -1.85); }
   else { cam.position.set(1.05, 1.6, 1.2); cam.lookAt(-.1, 1.2, -1.85); } };
-CENAS.vela = function(){ cena.background = new T.Color('#030202'); cena.fog = new T.FogExp2('#030202', .06); add(new T.HemisphereLight(0x33271c, 0x080604, .22));
-  const ch = new T.Mesh(new T.PlaneGeometry(4, 22), new T.MeshStandardMaterial({map: texMadeira('#3a2418', '#2a180e'), roughness: .7})); ch.rotation.x = -Math.PI/2; ch.position.z = -5; ch.receiveShadow = true; add(ch);
-  for (const s of [-1, 1]) { const p = new T.Mesh(new T.PlaneGeometry(22, 4), new T.MeshStandardMaterial({map: texPedra('#3e3630', '#2a241e'), roughness: .95})); p.position.set(s*1.6, 2, -5); p.rotation.y = -s*Math.PI/2; p.receiveShadow = true; add(p); }
-  const tt = new T.Mesh(new T.PlaneGeometry(4, 22), new T.MeshStandardMaterial({color: lin('#0e0a08')})); tt.rotation.x = Math.PI/2; tt.position.set(0, 3.6, -5); add(tt);
-  for (let z = 1; z >= -8; z -= 2.6) { moldura(-1.55, 2.0, z, .6, .8, texDamasco('#2a2018', '#4a3a28'), Math.PI/2); const c = new T.Mesh(new T.BoxGeometry(.25, 3.6, .25), new T.MeshStandardMaterial({map: texPedra('#4a4038', '#342c26')})); c.position.set(1.5, 1.8, z - 1); add(c); }
-  // a porta da Natasha, com luz rosa por baixo
-  const mad = new T.MeshStandardMaterial({map: texMadeira('#4a1a24', '#3a1018'), roughness: .5}); const piv = new T.Group(); piv.position.set(-.55, 0, -9); add(piv);
-  const folha = new T.Mesh(new T.BoxGeometry(1.1, 2.4, .08), mad); folha.position.set(.55, 1.2, 0); folha.castShadow = true; piv.add(folha); const mac = new T.Mesh(new T.SphereGeometry(.04, 10, 8), ouroM()); mac.position.set(.95, 1.15, .06); piv.add(mac);
-  for (const s of [-1, 1]) { const b = new T.Mesh(new T.BoxGeometry(.2, 2.6, .3), new T.MeshStandardMaterial({map: texPedra('#4a4038', '#342c26')})); b.position.set(s*.7, 1.3, -9); add(b); }
-  const fresta = new T.Mesh(new T.PlaneGeometry(1.1, .02), new T.MeshBasicMaterial({color: lin('#ff4fb0')})); fresta.rotation.x = -Math.PI/2; fresta.position.set(0, .01, -8.95); add(fresta);
-  const rosa = new T.PointLight(0xff3fa4, 0, 7, 2); rosa.position.set(0, 1.6, -9.8); add(rosa); const fundo = new T.Mesh(new T.PlaneGeometry(3, 3), new T.MeshBasicMaterial({color: lin('#3a0a22')})); fundo.position.set(0, 1.5, -11); add(fundo);
+CENAS.vela = function(){ const {abre} = corredorRico(2.2);   // o mesmo corredor de quando Sofia caminha até o quarto da irmã: a porta dupla da Natasha fica no fim (z -9)
+  const piv = {rotation: {set y(v){ abre(-v/1.3); }}};   // as duas folhas abrem juntas (o código antigo girava uma folha só)
+  const fresta = new T.Mesh(new T.PlaneGeometry(1.7, .02), new T.MeshBasicMaterial({color: lin('#ff4fb0')})); fresta.rotation.x = -Math.PI/2; fresta.position.set(0, .01, -8.9); add(fresta);   // a luz rosa por baixo da porta
+  const rosa = new T.PointLight(0xff3fa4, 0, 7, 2); rosa.position.set(0, 1.6, -9.8); add(rosa); const fundo = new T.Mesh(new T.PlaneGeometry(4, 4), new T.MeshBasicMaterial({color: lin('#3a0a22')})); fundo.position.set(0, 2, -11); add(fundo);
   const PORTA = !!window.CASA_VELA_PORTA;   // a conversa na porta: ela no batente, ele com a vela, bem de perto
   const nat = PORTA ? pessoa(SED, .05, -9.25, 0, 'pe') : pessoa(SED, .05, -10.1, 0, 'pe'); charme(nat);   // braços naturais, nada de cotovelos abertos
   const eu = PORTA ? pessoa(JOG, .2, -8.25, Math.PI, 'pe', .5, {}) : pessoa(JOG, .15, 2.5, Math.PI, 'pe', .5, {}); if (!PORTA) andar(eu, [.15, 2.5], [.1, -7.9], .4, 6.0, .85); else nat.position.z = -9.25; if (!PORTA) andar(nat, [.05, -10.1], [.05, -9.25], 8.7, 1.1, .8);
-  const LZV = !!window.CASA_VELA_LZ; let lzv = null; if (LZV) { lzv = PORTA ? pessoa(CIC, 1.0, -8.55, mira(1.0, -8.55, .05, -9.25), 'pe', .5, {}) : pessoa(CIC, .85, 2.0, Math.PI, 'pe', .5, {}); cicatriz(lzv); if (!PORTA) andar(lzv, [.85, 2.0], [1.0, -8.55], .2, 6.0, .85, mira(1.0, -8.55, .05, -9.25));
-    if (PORTA && window.CASA_LZ_SAI) { const ryN = mira(1.0, -8.55, .05, -9.25), vL = VIVOS.find(x => x.g === lzv); andar(lzv, [1.0, -8.55], [1.15, -4.2], 1.1, 4.4, .9); const ryA = lzv.rotation.y; lzv.rotation.y = ryN; if (vL) vL.ry0 = ryN;   // ele se despede com um aceno de cabeça e vai embora pelo corredor
+  const LZV = !!window.CASA_VELA_LZ; let lzv = null; if (LZV) { lzv = PORTA ? pessoa(CIC, 1.2, -8.3, mira(1.2, -8.3, .05, -9.25), 'pe', .5, {}) : pessoa(CIC, .85, 2.0, Math.PI, 'pe', .5, {}); cicatriz(lzv); if (!PORTA) andar(lzv, [.85, 2.0], [1.2, -8.3], .2, 6.0, .85, mira(1.2, -8.3, .05, -9.25));
+    if (PORTA && window.CASA_LZ_SAI) { const ryN = mira(1.2, -8.3, .05, -9.25), vL = VIVOS.find(x => x.g === lzv); andar(lzv, [1.2, -8.3], [1.15, -4.2], 1.1, 4.4, .9); const ryA = lzv.rotation.y; lzv.rotation.y = ryN; if (vL) vL.ry0 = ryN;   // ele se despede com um aceno de cabeça e vai embora pelo corredor
       EXTRAS.push(t => { if (t > 1.1) return; const q = Math.max(0, Math.min(1, (t - .7)/.4)); let dif = Math.atan2(Math.sin(ryA - ryN), Math.cos(ryA - ryN)); lzv.rotation.y = ryN + dif*q*q*(3 - 2*q); if (vL) vL.ry0 = lzv.rotation.y; const uc = lzv.userData.cab; if (uc && t < .7) uc.rotation.x += .18*Math.sin(Math.min(1, t/.7)*Math.PI); }); } }   // sempre à direita do viajante, de frente para a Natasha
   const lv = new T.PointLight(0xffa850, 4.2, 9, 1.6); lv.position.set(.45, 1.55, .35); eu.add(lv);   // sem vela na mão: as duas mãos do viajante à vista; a luz morna o acompanha
   const u = eu.userData; const costas = new T.PointLight(0xffc890, PORTA ? 0 : 1.6, 4.5, 1.8); add(costas);   // luz morna atrás dele: dá para ver o viajante andando de costas
@@ -20627,19 +20782,25 @@ function portalEspelho(x, z, ry){ const G = new T.Group(); G.position.set(x, 0, 
   const ns = 90, sg = new T.BufferGeometry(), sp = new Float32Array(ns*3), sv_ = Array.from({length: ns}, () => ({v: Math.random(), x: (Math.random() - .5)*1.4, y: Math.random()*2.6, s: .4 + Math.random()*.8}));
   sg.setAttribute('position', new T.BufferAttribute(sp, 3)); const cvF = document.createElement('canvas'); cvF.width = cvF.height = 32; { const c2 = cvF.getContext('2d'), g2 = c2.createRadialGradient(16, 16, 0, 16, 16, 16); g2.addColorStop(0, 'rgba(255,190,80,1)'); g2.addColorStop(.4, 'rgba(255,90,10,.8)'); g2.addColorStop(1, 'rgba(255,40,0,0)'); c2.fillStyle = g2; c2.fillRect(0, 0, 32, 32); }
   const fag = new T.Points(sg, new T.PointsMaterial({size: .13, map: new T.CanvasTexture(cvF), transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending})); G.add(fag);
-  let k = 0, sil = 0, t0 = null;
+  let k = 0, sil = 0, t0 = null, tDes = -1;
+  // ⚡ leve: o fundo fixo (céu, coroa do sol, ruínas) é desenhado UMA vez numa tela à parte; sem shadowBlur por quadro; o espelho se redesenha a ~24 qps
+  const H = 270, fundo = document.createElement('canvas'); fundo.width = 256; fundo.height = 416;
+  { const f = fundo.getContext('2d'), g = f.createLinearGradient(0, 0, 0, 416); g.addColorStop(0, '#160200'); g.addColorStop(.4, '#6a1204'); g.addColorStop(.62, '#e0500c'); g.addColorStop(.66, '#ff9a30'); g.addColorStop(.68, '#2a0802'); g.addColorStop(1, '#120300'); f.fillStyle = g; f.fillRect(0, 0, 256, 416);
+    const gs = f.createRadialGradient(128, 96, 20, 128, 96, 62); gs.addColorStop(0, 'rgba(255,200,90,1)'); gs.addColorStop(.25, 'rgba(255,150,40,.85)'); gs.addColorStop(1, 'rgba(255,90,10,0)'); f.fillStyle = gs; f.fillRect(60, 30, 136, 136);
+    f.fillStyle = '#0a0200'; f.beginPath(); f.arc(128, 96, 27, 0, 7); f.fill();   // o sol apagado, com a coroa de fogo
+    for (const r of ruinas) { f.fillStyle = '#1a0602'; f.fillRect(r.x, H - r.h, r.w, r.h); f.beginPath(); f.moveTo(r.x - 3, H - r.h); f.lineTo(r.x + r.w/2, H - r.h - 12); f.lineTo(r.x + r.w + 3, H - r.h); f.fill(); } }
   EXTRAS.push(t => { const dt = t0 == null ? 0 : Math.min(.1, t - t0); t0 = t; if (k <= 0) { sup.material.opacity = halo.material.opacity = luzV.intensity = fag.material.opacity = 0; return; }
-    const H = 270, g = c.createLinearGradient(0, 0, 0, 416); g.addColorStop(0, '#160200'); g.addColorStop(.4, '#6a1204'); g.addColorStop(.62, '#e0500c'); g.addColorStop(.66, '#ff9a30'); g.addColorStop(.68, '#2a0802'); g.addColorStop(1, '#120300'); c.fillStyle = g; c.fillRect(0, 0, 256, 416);
-    c.save(); c.shadowColor = '#ff7a20'; c.shadowBlur = 26; c.fillStyle = '#ffb040'; c.beginPath(); c.arc(128, 96, 30 + 2*Math.sin(t*2), 0, 7); c.fill(); c.restore(); c.fillStyle = '#0a0200'; c.beginPath(); c.arc(128, 96, 27, 0, 7); c.fill();   // o sol apagado, com a coroa de fogo
-    for (const r of ruinas) { c.fillStyle = '#1a0602'; c.fillRect(r.x, H - r.h, r.w, r.h); c.beginPath(); c.moveTo(r.x - 3, H - r.h); c.lineTo(r.x + r.w/2, H - r.h - 12); c.lineTo(r.x + r.w + 3, H - r.h); c.fill();
-      c.fillStyle = `rgba(255,${120 + 60*Math.sin(t*3 + r.j*9)|0},30,.9)`; c.fillRect(r.x + r.w*.35, H - r.h*.7, 3, 5); if (r.h > 60) c.fillRect(r.x + r.w*.55, H - r.h*.4, 3, 5); }
-    c.save(); c.shadowColor = '#ff5a00'; c.shadowBlur = 14; c.lineCap = 'round';
-    for (const [x0, w0, ph] of [[40, 9, 0], [150, 12, 2], [230, 7, 4]]) { c.strokeStyle = `rgb(255,${150 + 50*Math.sin(t*2 + ph)|0},50)`; c.lineWidth = w0; c.beginPath(); for (let y = H + 4; y <= 420; y += 8) { const xx = x0 + 22*Math.sin(y/30 + ph + t*.4) + (y - H)*.25*(x0 < 128 ? 1 : -1); y === H + 4 ? c.moveTo(xx, y) : c.lineTo(xx, y); } c.stroke(); } c.restore();
-    for (const b of brs) { b.y -= b.v*dt; b.x += 8*Math.sin(t + b.f)*dt; if (b.y < 0) { b.y = 416; b.x = Math.random()*256; } c.fillStyle = `rgba(255,${140 + (b.f*20|0)},40,${.6 + .4*Math.sin(t*5 + b.f)})`; c.beginPath(); c.arc(b.x, b.y, b.r, 0, 7); c.fill(); }
-    if (sil > 0) { const sc = .25 + .95*sil*sil, yb = H + 20 + 126*sil, hh = 150*sc; c.save(); c.translate(128, yb); c.fillStyle = '#070100'; c.shadowColor = '#ff8a30'; c.shadowBlur = 10;   // o Mestre vindo lá de dentro
+    const redesenha = t - tDes > 1/24; if (redesenha) { tDes = t;
+    c.drawImage(fundo, 0, 0);
+    for (const r of ruinas) { c.fillStyle = `rgba(255,${120 + 60*Math.sin(t*3 + r.j*9)|0},30,.9)`; c.fillRect(r.x + r.w*.35, H - r.h*.7, 3, 5); if (r.h > 60) c.fillRect(r.x + r.w*.55, H - r.h*.4, 3, 5); }
+    c.lineCap = 'round';
+    for (const [x0, w0, ph] of [[40, 9, 0], [150, 12, 2], [230, 7, 4]]) { const pts = []; for (let y = H + 4; y <= 420; y += 8) pts.push([x0 + 22*Math.sin(y/30 + ph + t*.4) + (y - H)*.25*(x0 < 128 ? 1 : -1), y]);
+      for (const [lw, cor] of [[w0 + 10, 'rgba(255,90,0,.25)'], [w0, `rgb(255,${150 + 50*Math.sin(t*2 + ph)|0},50)`]]) { c.strokeStyle = cor; c.lineWidth = lw; c.beginPath(); pts.forEach(([xx, yy], i) => i ? c.lineTo(xx, yy) : c.moveTo(xx, yy)); c.stroke(); } } }
+    for (const b of brs) { b.y -= b.v*dt; b.x += 8*Math.sin(t + b.f)*dt; if (b.y < 0) { b.y = 416; b.x = Math.random()*256; } if (!redesenha) continue; b.y -= b.v*dt; b.x += 8*Math.sin(t + b.f)*dt; if (b.y < 0) { b.y = 416; b.x = Math.random()*256; } c.fillStyle = `rgba(255,${140 + (b.f*20|0)},40,${.6 + .4*Math.sin(t*5 + b.f)})`; c.beginPath(); c.arc(b.x, b.y, b.r, 0, 7); c.fill(); }
+    if (sil > 0 && redesenha) { const sc = .25 + .95*sil*sil, yb = H + 20 + 126*sil, hh = 150*sc; c.save(); c.translate(128, yb); c.fillStyle = '#070100';   // o Mestre vindo lá de dentro
       c.beginPath(); c.moveTo(-.2*hh, 0); c.lineTo(-.09*hh, -.62*hh); c.lineTo(.09*hh, -.62*hh); c.lineTo(.2*hh, 0); c.fill(); c.beginPath(); c.arc(0, -.68*hh, .07*hh, 0, 7); c.fill();
       c.beginPath(); c.moveTo(-.17*hh, -.74*hh); c.lineTo(.17*hh, -.74*hh); c.lineTo(.02*hh, -1.0*hh); c.fill(); c.fillRect(.24*hh, -.95*hh, .025*hh, .95*hh); c.restore(); }
-    tx.needsUpdate = true; sup.material.opacity = k; halo.material.opacity = .5*k*(.85 + .15*Math.sin(t*3)); luzV.intensity = (3.6 + .8*Math.sin(t*7) + .4*Math.sin(t*19))*k; fag.material.opacity = .9*k;
+    if (redesenha) tx.needsUpdate = true; sup.material.opacity = k; halo.material.opacity = .5*k*(.85 + .15*Math.sin(t*3)); luzV.intensity = (3.6 + .8*Math.sin(t*7) + .4*Math.sin(t*19))*k; fag.material.opacity = .9*k;
     for (let i = 0; i < ns; i++) { const o = sv_[i]; o.v += dt*o.s*.5; if (o.v > 1) { o.v = 0; o.x = (Math.random() - .5)*1.4; o.y = .4 + Math.random()*2.6; } sp[i*3] = o.x*(1 + o.v); sp[i*3 + 1] = o.y + o.v*1.2; sp[i*3 + 2] = .05 + o.v*2.2; } sg.attributes.position.needsUpdate = true; });
   return {g: G, abrir: v => { k = v; }, silhueta: v => { sil = v; }}; }
 function roncoGrave(){   // um ronco grave, do fundo da terra, quando o portal se abre
@@ -20767,7 +20928,7 @@ function finalNatasha(){ const MF = window.CASA_FINAL, cl = x => Math.max(0, Mat
   pg.setAttribute('position', new T.BufferAttribute(pp, 3)); const cv = document.createElement('canvas'); cv.width = cv.height = 64; const cc = cv.getContext('2d'), gr = cc.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,.9)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); cc.fillStyle = gr; cc.fillRect(0, 0, 64, 64);
   const nevoa = new T.Points(pg, new T.PointsMaterial({color: '#c8c4d4', size: .65, map: new T.CanvasTexture(cv), transparent: true, opacity: 0, depthWrite: false})); add(nevoa);
   const brilhoC = new T.PointLight(0xffd0f0, 0, 6, 2); brilhoC.position.set(0, 1.6, 2.8); add(brilhoC);
-  const vN = VIVOS.find(x => x.g === nat), vE = VIVOS.find(x => x.g === eu); let ult = null;
+  const vN = VIVOS.find(x => x.g === nat), vE = VIVOS.find(x => x.g === eu); let ult = null; const EX0 = EXTRAS.length;
   EXTRAS.push(tA => { const t = tA - NF; if (t < 0) { cam.position.set(.05*Math.sin(tA*.3), 1.55, 4.55 - Math.min(.3, tA*.02)); cam.lookAt(0, 1.38, 2.2); return; }   // enquanto ela fala: a câmera da fala
     const dt = ult == null ? 0 : Math.min(.1, t - ult); ult = t;
     const kg = cl((t - .9)/5.2), giro = 4*Math.PI*kg*kg*kg, kt = sv(cl((t - 2.9)/3.2));   /* o sorriso já vem da última fala: ela logo começa a girar */
@@ -20778,7 +20939,12 @@ function finalNatasha(){ const MF = window.CASA_FINAL, cl = x => Math.max(0, Mat
     brilhoC.intensity = 2*kn + 8*Math.exp(-((t - 4.5)**2)/.12);
     if (t < VIRA_SEG) { cam.position.set(.05*Math.sin(t*.3), 1.55, 4.25); cam.lookAt(0, 1.38, 2.2); } });   // a mesma câmera da fala dela: nada de troca de tela
   EXTRAS.push(t => { if (t - NF < .1) { sumirPessoa(eu, 0); } });
-  if (MF === 'licao') finalRomance(eu, NF + VIRA_SEG); }
+  if (MF === 'licao') finalRomance(eu, NF + VIRA_SEG);
+  // ⏱️ o giro acompanha o roteiro de verdade, não a estimativa: ele só começa quando a última fala da Natasha termina
+  // (se a cena demorou a abrir, ou a voz foi mais rápida/lenta, o relógio do giro e do recado se ajusta). Assim o recado nunca aparece com a Natasha ainda na tela.
+  if (NF) { let vistoN = false, tTrig = null; const relV = tA => { const q = window._FQ; if (q === 'NATASHA') vistoN = true; else if (tTrig === null && q !== undefined && (vistoN || tA > 1.2)) tTrig = tA;   /* aberta já no recado (ex.: recarregou a página): gira logo */
+      return tTrig === null ? Math.min(tA, NF - .01) : NF + (tA - tTrig); };
+    for (let i = EX0; i < EXTRAS.length; i++) { const f = EXTRAS[i]; EXTRAS[i] = tA => f(relV(tA)); } } }
 const VIRA_SEG = 10;   // quanto dura o giro da Natasha antes do recado
 // 💞 o romance do final: Natasha virou o viajante. Enquanto ele dá o recado, Sofia abre a porta da frente, escuta da soleira e vai descendo devagar;
 // chega ao lado dele bem quando ele termina. No encerramento (CASA_EPILOGO), um vira para o outro: a mão dela no ombro dele, a dele na cintura dela, e a luz vai apagando até o FIM.
@@ -20805,8 +20971,8 @@ function finalRomance(eu, O = 0){ const cl = x => Math.max(0, Math.min(1, x)), s
   const luzP = new T.PointLight(0xffc27a, 0, 8, 1.6); luzP.position.set(0, 1.9, -.2); add(luzP);
   const so = pessoa(Object.assign({}, PRIN, {cab: 'longo_ondulado'}), 0, -.75, 0, 'pe', .5, {}); tiara(so); const vS = VIVOS.find(x => x.g === so); if (vS) vS.gest = false;
   // ela sai pela porta e dá dois passos para o lado, no alto da escada (para não ficar escondida atrás dele), escuta, e desce nos últimos ~12 s do recado
-  const PS = [-.54, 2.3], PL = [-1.0, -.12], tAnda = Math.max(11, L - 13.5);
-  andarCaminho(so, [{de: [0, -.75], para: PL, t0: 1.8 - D, dur: 2.6, ry: mira(PL[0], PL[1], 0, 2.6)}, {de: PL, para: PS, t0: tAnda - D, dur: 12, ry: 0}]);
+  const PS = [-.74, 2.32], PL = [-1.0, -.12], tAnda = Math.max(10, L - 22);   /* desce cedo e devagar (15 s) e para ao lado dele, a um ombro de distância: chega bem antes do fim do recado */
+  andarCaminho(so, [{de: [0, -.75], para: PL, t0: 1.8 - D, dur: 2.6, ry: mira(PL[0], PL[1], 0, 2.6)}, {de: PL, para: PS, t0: tAnda - D, dur: 15, ry: 0}]);
   const altura = z => z < -.35 ? .5 : z < .2 ? .64 : z < .65 ? .48 : z < 1.1 ? .32 : z < 1.55 ? .16 : 0; let yS = .5;
   const uE = eu.userData, uS = so.userData, b0 = b => b ? {o: b.o.rotation.x, z: b.o.rotation.z, c: b.c.rotation.x} : null, mE0 = b0(uE.bD), mS0 = b0(uS.bE);
   const pose = (b, a, alvo, k) => { if (!b || !a) return; b.o.rotation.x = a.o + (alvo.o - a.o)*k; b.o.rotation.z = a.z + (alvo.z - a.z)*k; b.c.rotation.x = a.c + (alvo.c - a.c)*k; };
@@ -21929,7 +22095,7 @@ Object.assign(CENAS, {
       if (K >= 3) { const eu = pessoa(JOG, -1.6, .25, mira(-1.6, .25, -.35, 1.6), 'pe');
         const s = pessoa(SED, -1.05, .62, mira(-1.05, .62, -1.6, .25), 'pe', .5, K === 4 || K === 6 ? {} : {oE: -1.3, cE: -1.25, ozE: -.25, oD: -1.3, cD: -1.25, ozD: .25}); charme(s); if (K === 3) chega(s, [-.1, 1.3], -1.05, .62, -1.6, .25, .1);
         if (K === 5) rosaNo(eu);
-        if (K === 6) { biombo(-2.1, .35, 0); eu.position.set(-2.1, 0, -.25); rosaNo(eu); andar(eu, [-2.1, -.25], [-1.55, 1.05], .5, 2.2, .8, mira(-1.55, 1.05, -.7, 1.15)); s.position.set(-.7, 0, 1.15); s.rotation.y = mira(-.7, 1.15, -2.1, .2); { const vv = VIVOS.find(x => x.g === s); if (vv) vv.ry0 = s.rotation.y; }
+        if (K === 6) { biombo(-2.1, .35, 0); eu.position.set(-2.1, 0, -.25); rosaNo(eu); andarCaminho(eu, [{de: [-2.1, -.25], para: [-1.15, -.15], t0: .4, dur: 1.2}, {de: [-1.15, -.15], para: [-1.55, 1.05], t0: 1.6, dur: 1.4, ry: mira(-1.55, 1.05, -.7, 1.15)}]);   /* sai pelo lado do biombo, sem atravessá-lo */ s.position.set(-.7, 0, 1.15); s.rotation.y = mira(-.7, 1.15, -2.1, .2); { const vv = VIVOS.find(x => x.g === s); if (vv) vv.ry0 = s.rotation.y; }
           EXTRAS.push(t => { if (t > 2.9) { const vv = VIVOS.find(x => x.g === s), alvo = mira(-.7, 1.15, -1.55, 1.05); s.rotation.y += (alvo - s.rotation.y)*.04; if (vv) vv.ry0 = s.rotation.y; } });
           cam.position.set(-.35, 1.62, 3.15); cam.lookAt(-1.45, 1.3, .55); }
         if (K === 3) { cam.position.set(-2.3, 1.62, 1.9); cam.lookAt(-1.33, 1.48, .44); }
@@ -21959,9 +22125,13 @@ Object.assign(CENAS, {
       const s = pessoa(SED, 3.0, -2.2, Math.PI/2, 'cintura'); charme(s); luz(0xffb0d0, 1.4, 5, 2.6, 2.4, -1.4);
       // Sofia espia pela fresta, virada para a irmã (fora do arco da folha da porta); o viajante logo atrás, por cima do ombro dela
       luz(0xffd8c8, .9, 3.5, 2.2, 2.1, 1.0);   /* a luz do quarto escapa pela fresta e bate no rosto dela */
-      const so = pessoa(PRIN, 2.3, 2.2, mira(2.3, 2.2, 3.0, -2.2), 'tenso'); tiara(so); pessoa(JOG, 2.4, 3.0, mira(2.4, 3.0, 3.0, -2.2), 'pe');
+      const so = pessoa(PRIN, 2.15, 2.0, mira(2.15, 2.0, 3.0, -2.2), 'tenso'); tiara(so); pessoa(JOG, 2.4, 3.0, mira(2.4, 3.0, 3.0, -2.2), 'pe');
+      { const uS = so.userData; let b0 = null;   // é a Sofia que abre a porta: estende o braço, empurra a folha devagar e depois recolhe a mão
+        EXTRAS.push(t => { const b = uS.bD; if (!b) return; if (!b0) b0 = {o: b.o.rotation.x, z: b.o.rotation.z, c: b.c.rotation.x};
+          const k = Math.max(0, Math.min(1, t/.8))*(1 - Math.max(0, Math.min(1, (t - 3.6)/1.0))), sv = k*k*(3 - 2*k);
+          b.o.rotation.x = b0.o + (-1.25 - b0.o)*sv; b.o.rotation.z = b0.z + (-.35 - b0.z)*sv; b.c.rotation.x = b0.c + (-.35 - b0.c)*sv; }); }
       let falaIni = '', falaT = 0, susto = 0;
-      EXTRAS.push(t => { const k = Math.max(0, Math.min(1, t/3.5)); piv.rotation.y = -1.25*k*k*(3 - 2*k);
+      EXTRAS.push(t => { const k = Math.max(0, Math.min(1, (t - .7)/3.0)); piv.rotation.y = -1.25*k*k*(3 - 2*k);   /* a folha só começa a abrir quando a mão dela encosta */
         const f = FALA.txt || ''; if (f !== falaIni) { falaIni = f; falaT = t; } const el = t - falaT;
         // a câmera conta a cena: a porta abrindo (atrás dos dois) -> o rosto da Sofia ouvindo -> por cima do ombro dela, a irmã no espelho -> o rosto dela de novo
         const plano = t < 4.2 ? 'porta' : (f.startsWith('profecia?') && el < 5.2) ? 'ombro' : 'rosto';
@@ -21999,6 +22169,12 @@ Object.assign(CENAS, {
       const sp = new T.SpotLight(0xffc0d0, 1.2, 8, .5, .5); sp.position.set(1.6, 3.4, 1.4); sp.target = s; add(sp); cam.position.set(-.3, 1.72, 1.65); cam.lookAt(.95, 1.48, -.35); }   /* por cima do ombro dele, sem a cabeça cobrir a Natasha */
     if (M === 'espelho') { const s = pessoa(SED, 3.0, -2.2, Math.PI/2, 'cintura'); charme(s);
       const p = pessoa(PRIN, .7, .2, 2.35, 'pe'); tiara(p); chega(p, [2.3, 2.2], 1.3, -.6, 3.0, -2.2, .1, .8); const eu = pessoa(JOG, .05, .55, 2.3, 'pe'); chega(eu, [2.4, 3.0], .05, .55, 3.0, -2.2, .5);   /* ela entra pela porta onde estava espiando */
+      // quando Sofia fala com o viajante ("você não é um cavaleiro...", "algum lugar para morar?", "pode ficar aqui"), ela se vira para ele, de frente, e ele para ela
+      const paraEle = f => /cavaleir|lugar para morar|pode ficar aqui|^Não\.?$/i.test(f), ryN = mira(1.3, -.6, 3.0, -2.2), ryE = mira(1.3, -.6, .05, .55), ryEuN = mira(.05, .55, 3.0, -2.2), ryEuS = mira(.05, .55, 1.3, -.6); let kv = 0;
+      EXTRAS.push(t => { if (t < 3) return; const alvo = paraEle(FALA.txt || '') ? 1 : 0; kv += (alvo - kv)*.05;
+        const vp = VIVOS.find(x => x.g === p), ve = VIVOS.find(x => x.g === eu), a = ryN + Math.atan2(Math.sin(ryE - ryN), Math.cos(ryE - ryN))*kv, b = ryEuN + Math.atan2(Math.sin(ryEuS - ryEuN), Math.cos(ryEuS - ryEuN))*kv;
+        p.rotation.y = a; if (vp) vp.ry0 = a; eu.rotation.y = b; if (ve) ve.ry0 = b;
+        cam.position.set(-.9 + .45*kv, 1.85 - .15*kv, 2.8 - .9*kv); cam.lookAt(2.4 - 1.1*kv, 1.3 + .2*kv, -1.6 + 1.0*kv); });
       cam.position.set(-.9, 1.85, 2.8); cam.lookAt(2.4, 1.3, -1.6); }
     if (M.startsWith('golpe_')) { const L = M === 'golpe_sofia' ? PRIN : SED; const g = pessoa(L, -.35, -1.6, .15, 'pe'); if (L === PRIN) tiara(g); else charme(g); chega(g, [-1.6, -2.6], -.1, -1.1, .55, -.1, .2, .6);
       const eu = pessoa(JOG, .55, -.1, Math.PI + .25, 'pe'); chega(eu, [1.4, 1.2], .55, -.1, -.1, -1.1, .1); cam.position.set(.35, 1.85, 2.4); cam.lookAt(-.2, 1.45, -1.6); }
@@ -22112,6 +22288,7 @@ Object.assign(CENAS, {
     const lua = es(1.6, '#dfe6ff', 14, 16, -40); lua.material = brilho('#dfe6ff', .9); const dl = new T.DirectionalLight(0x8899ff, .35); dl.position.set(8, 12, 4); add(dl);
     chaoPedra('#14231a', 50, 50); cx(6, .12, 3, '#4a3424', 0, .06, -1.2);
     // a lateral do palácio, fiel à fachada da entrada: pedra clara, janelas em arco acesas, faixa de ouro, cornija, balaustrada e uma torre de telhado roxo na quina
+    const nPal = cena.children.length;
     { const PED = '#6c6880', PED2 = '#545068', OURO = {metalness: .85, roughness: .3}, jOn = brilho('#ffa640', 1.6);   /* o mesmo cinza-lilás que a fachada da entrada mostra */
       cx(8.6, 7, .4, PED, 0, 3.5, -3.0); cx(8.8, .5, .6, PED2, 0, .25, -2.95); cx(9.0, .35, .6, PED2, 0, 7.15, -2.95); cx(8.6, .1, .1, '#c9a24a', 0, 3.6, -2.76, OURO);
       for (let x = -4.2; x <= 4.2; x += .55) ci(.07, .07, .55, '#cfc4ab', x, 7.6, -2.85); cx(8.8, .12, .3, '#cfc4ab', 0, 7.92, -2.85);
@@ -22121,6 +22298,7 @@ Object.assign(CENAS, {
       ci(.95, 1.0, 9.5, PED, -4.75, 4.75, -3.25); ci(1.05, 1.05, .3, '#cfc4ab', -4.75, 9.6, -3.25); add(malha(new T.ConeGeometry(1.25, 3.0, 20), '#3a2350', -4.75, 11.25, -3.25));
       ci(.03, .03, 1.1, '#c9a24a', -4.75, 13.3, -3.25, OURO); const bd = add(malha(new T.PlaneGeometry(.7, .4), '#8a1020', -4.38, 13.6, -3.25)); bd.material.side = T.DoubleSide;
       for (const y of [3, 6.5]) { add(malha(new T.PlaneGeometry(.5, .95), jOn, -4.75, y, -2.28)); } }   // a torre fica na outra quina, longe do Rei
+    if (window.CASA_REI) for (const o of cena.children.slice(nPal)) o.visible = false;   // no final (o susto, o Vale e o Rei) nada da casa aparece: só o bosque, depois o Vale
     if (window.CASA_SILHUETA) { const sh = pessoa(LADY(), 1.6, -3.3, 0, 'pe'); sh.traverse(o => { if (o.isMesh) o.material = new T.MeshBasicMaterial({color: '#140c06'}); }); }
     const rg = new T.PlaneGeometry(2.6, .95, 26, 10); rg.rotateX(-Math.PI/2); const ps = rg.attributes.position;
     for (let i = 0; i < ps.count; i++) { const x = ps.getX(i), z = ps.getZ(i); ps.setY(i, .95 - .2*(1 - (x/1.3)**2) + .3*(z/.475)**2); } rg.computeVertexNormals();
@@ -22190,13 +22368,11 @@ Object.assign(CENAS, {
         for (let i = 0; i < n; i++) { pos[i*3] = 1 + Math.random()*16; pos[i*3 + 1] = Math.random()*7; pos[i*3 + 2] = 1 - Math.random()*18; vel[i] = .15 + Math.random()*.25; }
         pg.setAttribute('position', new T.BufferAttribute(pos, 3)); const cinzas = new T.Points(pg, new T.PointsMaterial({color: '#bdbdbd', size: .035, transparent: true, opacity: .75})); add(cinzas);
         let t0 = null; EXTRAS.push(t => { const dt = t0 == null ? 0 : Math.min(.1, t - t0); t0 = t; for (let i = 0; i < n; i++) { pos[i*3 + 1] -= vel[i]*dt; pos[i*3] += .08*dt*Math.sin(t*.7 + i); if (pos[i*3 + 1] < 0) pos[i*3 + 1] = 7; } pg.attributes.position.needsUpdate = true; }); }
-      const valeObjs = cena.children.slice(n0v); for (const o of valeObjs) o.visible = false;   // o Vale agora se vê pelo portal
-      cena.background = new T.Color('#070a18'); cena.fog = new T.FogExp2('#0a0d1a', .045); lua.visible = true;
+      const valeObjs = cena.children.slice(n0v);   // 🌫️ o bosque vira o Vale das Sombras (na transformação, devagar); depois o Rei fala com o Vale de verdade atrás
+      const BG_VALE = new T.Color('#3a3e46'), FOG_VALE = new T.Color('#454950');
+      if (window.CASA_TRANSFORMA) { for (const o of valeObjs) o.visible = false; cena.background = new T.Color('#070a18'); cena.fog = new T.FogExp2('#0a0d1a', .045); lua.visible = true; }
       const PV = [7.35, -4.0], portal = portalEspelho(PV[0], PV[1], Math.atan2(SENT.x - PV[0], SENT.z - PV[1])); window._portal = portal;
-      if (!window.CASA_TRANSFORMA) { const pin = new T.MeshStandardMaterial({color: lin('#14281c'), roughness: 1});   // o bosque escuro no fundo do lote
-        for (let k = 0; k < 30; k++) { const x = 5 + Math.random()*15, z = -5 - Math.random()*12; if (Math.hypot(x - PV[0], z - PV[1]) < 2.2) continue; const h = 3 + Math.random()*3;
-          for (let c_ = 0; c_ < 3; c_++) { const co = new T.Mesh(new T.ConeGeometry(1.0 - c_*.25, h*.45, 9), pin); co.position.set(x, h*(.38 + c_*.2), z); add(co); } }
-        portal.abrir(window.CASA_REI_FOI ? 0 : 1); }
+      if (!window.CASA_TRANSFORMA) portal.abrir(window.CASA_REI_FOI ? 0 : 1);   // o espelho continua aceso no meio do Vale
       // o guardião do Vale: um cão de três cabeças rosnando sobre uma pedra gravada, a cauda é uma serpente, atrás um monólito de ouro gravado e o céu em brasa (criação original)
       const cerb = (() => { const G = new T.Group(); G.position.set(12.4, 0, -6.4); G.rotation.y = 2.35;   /* o guardião, mais ao fundo, de vigia junto ao portal */ G.scale.setScalar(.95); add(G); const VIRA = window.CB_VIRA ?? .8;   // de três quartos, como na pintura: a cauda-serpente aparece à direita
         const ruido = (c1, c2, n = 900) => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); x.fillStyle = c1; x.fillRect(0, 0, 128, 128); for (let i = 0; i < n; i++) { x.fillStyle = Math.random() < .5 ? c2 : c1; x.globalAlpha = .25 + Math.random()*.4; x.fillRect(Math.random()*128, Math.random()*128, 1 + Math.random()*2, 2 + Math.random()*5); } const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.encoding = T.sRGBEncoding; return t; };
@@ -22281,7 +22457,7 @@ Object.assign(CENAS, {
         cena.background.copy(bg0); cena.fog.color.copy(bg0); cena.fog.density = .07; lua.visible = true; sol.visible = false;
         // o bosque à noite (pinheiros escuros), que some quando o Vale aparece
         const bosque = new T.Group(); add(bosque); const pin = new T.MeshStandardMaterial({color: lin('#14281c'), roughness: 1}), tronco = new T.MeshStandardMaterial({color: lin('#2a1c12'), roughness: 1});
-        for (let k = 0; k < 46; k++) { const x = 6 + Math.random()*14, z = -4.5 - Math.random()*12; if (Math.hypot(x - PV[0], z - PV[1]) < 2.4) continue; { const dx = LZF[0] - LZI[0], dz = LZF[1] - LZI[1], tt = Math.max(0, Math.min(1, ((x - LZI[0])*dx + (z - LZI[1])*dz)/(dx*dx + dz*dz))); if (Math.hypot(x - LZI[0] - dx*tt, z - LZI[1] - dz*tt) < 1.5) continue; }   /* a trilha por onde Lázaro se afasta */
+        for (let k = 0; k < 80; k++) { const x = -5 + Math.random()*25, z = -3.6 - Math.random()*13; if (x < 5.5 && z > -4.2) continue; if (Math.hypot(x - PV[0], z - PV[1]) < 2.4) continue; { const dx = LZF[0] - LZI[0], dz = LZF[1] - LZI[1], tt = Math.max(0, Math.min(1, ((x - LZI[0])*dx + (z - LZI[1])*dz)/(dx*dx + dz*dz))); if (Math.hypot(x - LZI[0] - dx*tt, z - LZI[1] - dz*tt) < 1.5) continue; }   /* a trilha por onde Lázaro se afasta */
           if (Math.hypot(x - (INI[0] + C[0])/2, z - (INI[1] + C[1])/2) < 2.2 || Math.abs((z - C[1]) - (x - C[0])*(INI[1] - C[1])/(INI[0] - C[0])) < 1.1 && x > C[0] - .5) continue;
           const h = 3 + Math.random()*3, tr_ = new T.Mesh(new T.CylinderGeometry(.08, .12, h*.35, 6), tronco); tr_.position.set(x, h*.17, z); bosque.add(tr_); for (let c = 0; c < 3; c++) { const co = new T.Mesh(new T.ConeGeometry(1.0 - c*.25, h*.45, 9), pin); co.position.set(x, h*(.38 + c*.2), z); bosque.add(co); } }
         // redemoinho de névoa que cobre o Mestre
@@ -22293,8 +22469,18 @@ Object.assign(CENAS, {
         const vR = VIVOS.find(x => x.g === rei), vJ = VIVOS.find(x => x.g === j), uR = rei.userData; let tA = null, ryR = -.9, cx0 = null;
         const P0 = [C[0], C[1]], P1 = [5.4, -.4], P2 = [RF[0], RF[1]], bez = (k, i) => (1 - k)*(1 - k)*P0[i] + 2*(1 - k)*k*P1[i] + k*k*P2[i];
         const rosto = new T.Vector3(SENT.x + .1, 1.22, SENT.z - .03), frente = new T.Vector3(SENT.x + Math.sin(SENT.ry)*1.05, 1.3, SENT.z + Math.cos(SENT.ry)*1.05);
-        fade(rei, 0); const W0 = 3.2; portal.abrir(1);   // os primeiros segundos: o portal aceso e, lá dentro, o Mestre vindo pelo Vale
-        EXTRAS.push(t => { const u = t - W0; portal.silhueta(u < .15 ? Math.min(1, t/W0) : 0); ms.visible = u > 0 && ms.visible; });
+        // 🎬 a cena final simplificada: ele já está sentado na cadeira; olha para a frente e se assusta; só o bosque à frente (nada da casa);
+        // o bosque vira, devagar, o Vale das Sombras; então surge o espelho; o Mestre sai dele e vira o Rei, que vem até a frente do viajante
+        fade(rei, 0); const W0 = 13.5, T_SUSTO = 1.6, T_VALE = [3.4, 10.2], T_ESP = [10.0, 12.2]; portal.abrir(0); portal.g.scale.setScalar(.001);
+        const opac0 = new Map(); const fadeV = (o, k) => o.traverse(m => { if (m.isLight) { if (!opac0.has(m)) opac0.set(m, m.intensity); m.intensity = opac0.get(m)*k; }
+          if (m.material) for (const mt of [].concat(m.material)) { if (!opac0.has(mt)) opac0.set(mt, mt.opacity); mt.transparent = true; mt.opacity = opac0.get(mt)*k; mt.depthWrite = k > .98; } });
+        let reEsp = false;
+        EXTRAS.push(t => { const u = t - W0, kv = sv(cl((t - T_VALE[0])/(T_VALE[1] - T_VALE[0]))), ke = sv(cl((t - T_ESP[0])/(T_ESP[1] - T_ESP[0])));
+          for (const o of valeObjs) { o.visible = kv > .01; fadeV(o, kv); } fadeV(bosque, 1 - kv); bosque.visible = kv < .99; bosque.position.y = -.6*kv;
+          cena.background.copy(bg0).lerp(BG_VALE, kv); cena.fog.color.copy(bg0).lerp(FOG_VALE, kv); cena.fog.density = .065 - .01*kv; lua.visible = kv < .5; sol.visible = kv > .5;
+          cerb.visible = kv > .3; if (cerb.visible) fadeV(cerb, sv(cl((kv - .3)/.5)));
+          portal.g.scale.setScalar(.001 + .999*ke); portal.g.position.y = -1.2*(1 - ke); portal.abrir(ke); if (ke > .05 && !reEsp) { reEsp = true; roncoGrave(); }   // o espelho surge do chão, já aceso
+          portal.silhueta(u < .15 ? cl((t - T_ESP[1])/(W0 - T_ESP[1])) : 0); ms.visible = u > 0 && ms.visible; });
         // 🔥 a alma de Lázaro, que morreu odiando: enquanto o Mestre se aproxima, ele caminha na direção oposta, para o fundo do bosque, cercado de centelhas de fogo, e some na paisagem
         const lzA = new T.Group(); lzA.position.set(LZI[0], 0, LZI[1]); lzA.visible = false;   // (a alma de Lázaro não cruza mais o bosque aqui: o portal mostra o Vale)
         const nc = 220, cg = new T.BufferGeometry(), cp = new Float32Array(nc*3), cvida = new Float32Array(nc), cvel = new Float32Array(nc), cdx = new Float32Array(nc), cdz = new Float32Array(nc);
@@ -22311,7 +22497,9 @@ Object.assign(CENAS, {
         EXTRAS.push(t => { const dt = tA == null ? 0 : Math.min(.1, t - tA); tA = t; const u = t - W0;
           const Mj = MOD_ATIVOS.find(m => m.g === j);
           // 1) 0-3.5 s: cochilando na cadeira... de repente abre os olhos, arregalados: viu alguma coisa
-          if (vJ) { if (cx0 == null) cx0 = vJ.cx; const ka = 1, solta = sv(cl((u - 18)/1.5)), ergue = 1;   /* olhar baixo, cansado... ergue a cabeça e olha para a frente... e de repente avista algo */
+          { const uJ = j.userData, r = sv(cl((t - T_SUSTO)/.3))*(1 - sv(cl((t - 4.2)/1.6))); if (uJ.bE && uJ.bD) { if (!uJ._b0) uJ._b0 = [uJ.bE.o.rotation.x, uJ.bD.o.rotation.x, uJ.bE.c.rotation.x, uJ.bD.c.rotation.x];
+              uJ.bE.o.rotation.x = uJ._b0[0] - .55*r; uJ.bD.o.rotation.x = uJ._b0[1] - .55*r; uJ.bE.c.rotation.x = uJ._b0[2] - .9*r; uJ.bD.c.rotation.x = uJ._b0[3] - .9*r; } }   // as mãos sobem num reflexo de defesa
+          if (vJ) { if (cx0 == null) cx0 = vJ.cx; const ka = sv(cl((t - T_SUSTO)/.35)), solta = sv(cl((u - 18)/1.5)), ergue = 1;   /* sentado, olhando à frente... e de repente avista algo: o susto */
             vJ.dorme = false; vJ.cx = cx0 + .42*(1 - ergue) - (.32 + .04*Math.sin(t*1.3))*ka; vJ.cy = .06*(1 - ergue) - .1*ka;
             if (Mj) { Mj.arregala = ka*(1 - solta*.7); Mj.boquiaberto = ka*(1 - solta)*.8; } }
           // o Mestre sai do bosque, flutuando
@@ -22322,7 +22510,6 @@ Object.assign(CENAS, {
           const kn = cl((u - 4.0)/1.0)*(1 - cl((u - 10.2)/1.8)); nevoa.material.opacity = .7*kn; const aperta = 1 - .55*sv(cl((u - 6)/2.5))*(1 - cl((u - 9.2)/1.2));
           for (let i = 0; i < n; i++) { ang[i] += vel[i]*dt*(1 + 4*kg); alt[i] += vel[i]*.45*dt; if (alt[i] > 3.3) alt[i] = 0; const r = rad[i]*aperta; pp[i*3] = C[0] + Math.cos(ang[i])*r; pp[i*3 + 1] = alt[i]; pp[i*3 + 2] = C[1] + Math.sin(ang[i])*r; } pg.attributes.position.needsUpdate = true;
           brilhoC.intensity = 2.2*kn + 9*Math.exp(-((u - 8.6)**2)/.12);
-          const kc = 0; cena.background.copy(bg0); cena.fog.color.copy(bg0); cena.fog.density = .055; lua.visible = true; sol.visible = false; cerb.visible = true; bosque.visible = true;   // fica a noite: o Vale está no portal
           for (const M of MOD_ATIVOS) if (M.g === rei) for (const o of Object.values(M)) if (o && o.isObject3D && o !== M.g) { fade(o, kt); o.visible = kt > .01; }
           if (u < 10.8) { ryR = Math.atan2(cam.position.x - C[0], cam.position.z - C[1]) + 4*Math.PI*kg*kg*kg; if (vR) vR.ry0 = ryR; rei.position.set(ms.position.x, 0, ms.position.z); rei.rotation.y = ryR; }   // o Rei gira junto com o Mestre, no mesmo lugar
           // 3) o Rei caminha devagar, numa curva, até ficar diante do viajante
@@ -22333,10 +22520,13 @@ Object.assign(CENAS, {
             if (vR) vR.ry0 = ryR; const f = (u - 10.8)*3.4, sn = Math.sin(f), a = andando ? 1 : 0;
             uR.pE.q.rotation.x = -.34*sn*a; uR.pD.q.rotation.x = .34*sn*a; uR.pE.j.rotation.x = .45*Math.max(0, sn)*a; uR.pD.j.rotation.x = .45*Math.max(0, -sn)*a; if (andando) { uR.bE.o.rotation.x = .2*sn; uR.bD.o.rotation.x = -.2*sn; } }
           // câmera: só o bosque e a névoa (sem a casa) -> aproxima durante a transformação -> corta para o plano dos dois: o Rei e o viajante sentado
-          cena.fog.density += .1*(1 - sv(cl(u/3.8)));   // ele surge de dentro da névoa
-          if (u < 11.2) { const k = sv(cl(u/10.8)), kl = 1 - sv(cl((u - 7)/3)); cam.position.set(5.0 + .7*k + .03*Math.sin(t*.4), 1.6 - .05*k, 1.5 - 2.4*k); cam.lookAt(u < 0 ? PV[0] : ms.position.x*(1 - kt) + C[0]*kt, u < 0 ? 1.7 : 1.5, u < 0 ? PV[1] : ms.position.z*(1 - kt) + C[1]*kt); }   /* no começo a câmera olha entre o Mestre que chega e Lázaro que se afasta */
+          if (u > 0) cena.fog.density += .06*(1 - sv(cl(u/3.8)));   // ele surge de dentro da névoa
+          if (u < 11.2) { const k = sv(cl(u/10.8)), kb = sv(cl(u/1.6)), sA = sv(cl(t/W0));   /* antes: ele sentado, de lado, e o bosque à frente dele (a casa fica fora do quadro) */
+            const pA = [-.35 + .25*sA, 1.6, 1.25 - .35*sA], lA = [3.6, 1.25, -2.7], pB = [5.0 + .7*k + .03*Math.sin(t*.4), 1.6 - .05*k, 1.5 - 2.4*k], lB = [ms.position.x*(1 - kt) + C[0]*kt, 1.5, ms.position.z*(1 - kt) + C[1]*kt];
+            cam.position.set(pA[0] + (pB[0] - pA[0])*kb, pA[1] + (pB[1] - pA[1])*kb, pA[2] + (pB[2] - pA[2])*kb); cam.lookAt(lA[0] + (lB[0] - lA[0])*kb, lA[1] + (lB[1] - lA[1])*kb, lA[2] + (lB[2] - lA[2])*kb); }   /* no começo a câmera olha entre o Mestre que chega e Lázaro que se afasta */
           else camDois(t); }); }
       if (window.CASA_REI_SAI) { andar(rei, [RF[0], RF[1]], [PV[0] + .1*(PV[0] - SENT.x)/7, PV[1] + .1*(PV[1] - SENT.z)/7], 1.0, 6.5, .7); EXTRAS.push(t => portal.abrir(1 - Math.max(0, Math.min(1, (t - 8.2)/2.2)))); EXTRAS.push(t => sumirPessoa(rei, 1 - Math.max(0, Math.min(1, (t - 6.2)/1.4)))); }   // o Rei volta pelo portal e some do outro lado; o portal se apaga
+      if (!window.CASA_TRANSFORMA) { cena.background = BG_VALE.clone(); cena.fog = new T.FogExp2(FOG_VALE, .06); lua.visible = false; }
     } else if (!window.CASA_SEM_MESTRE) MESTRE_G = mestre(1.6, -1.7, -.7, !!window.CASA_COROA);
     if (window.CASA_REI && (window.CASA_REI_PERTO || window.CASA_REI_SAI || window.CASA_REI_FOI)) { camDois(0); EXTRAS.push(camDois); }   // toda a fala do Rei no mesmo plano: ele de pé e o viajante sentado, o Vale atrás
     else if (window.CASA_REI && !window.CASA_TRANSFORMA) { cam.position.set(1.4, 1.8, 3.4); cam.lookAt(1.6, 1.1, -1.5); } else { cam.position.set(-.5, 1.75, 1.7); cam.lookAt(-.2, .95, -1.6); } }
@@ -22525,8 +22715,8 @@ const fade = document.getElementById('fade'), box = document.getElementById('fal
 const btPausa = document.getElementById('pausa'), btSom = document.getElementById('som');
 let pausado = false, tl = 0, ultimo = performance.now(), tochas = [], cam0, MESTRE_ABERT = null, luzPorta = null, fase = '', faseT0 = 0, audioAtual = null;
 function limparCena(){ for (let i = cena.children.length - 1; i >= 0; i--) cena.remove(cena.children[i]); cena.fog = null; }
-function montar(nome){ limparCena(); MOD_ATIVOS.length = 0; CENAS[nome](); { const pre = new T.AmbientLight(0x6a5a78, nome === 'boxe' ? 0 : nome === 'rede' ? .1 : .26); pre.name = 'preench'; cena.add(pre); }   /* preenchimento: nenhum canto fica preto */ tochas = []; cena.traverse(o => { if (o.isPointLight && o.color.getHex() === 0xff9a3c) tochas.push([o, o.intensity]); }); cam0 = cam.position.clone(); }
-const NOMES_3D = {'O REI': 'Rei', 'LÁZARO': 'Lazaro', 'SALVATORE': 'Gangster', 'NATASHA': 'Sedutora', 'PRINCESA': 'Princesa', 'DONA NEUSA': 'Neusa', 'SEU VALDIR': 'Valdir', 'SEU TONICO': 'Tonico', 'JURA': 'Jura', 'KÁTIA': 'Katia', 'ROSE': 'Rose', 'SEU MANOEL': 'Manoel', 'SEU JOÃO': 'Joao', 'DONA CIDA': 'Cida', 'BETINHO': 'Betinho', 'PROFESSORA MARLENE': 'Marlene', 'GUARDA AMARAL': 'Amaral', 'SEU ZÉ': 'Ze', 'MARCÃO': 'Marcao', 'SANDRA': 'Sandra', 'SEU OSVALDO': 'Osvaldo', 'DONA ZILDA': 'Zilda', 'TIO BETO': 'Beto', 'PAULINHA': 'Paula', 'SEU GERALDO': 'Geraldo', 'SEU ARLINDO': 'Arlindo', 'DIDI': 'Didi', 'TIÃO': 'Tiao', 'DONA FÁTIMA': 'Fatima', 'GUGA': 'Guga', 'TICÃO': 'Ticao', 'DUDA': 'Duda', 'TATI': 'Tati', get VIAJANTE(){ return JOG.nome; }}; let FALA = {quem: '', ate: 0}, _ultFala = '';
+function montar(nome){ limparCena(); MOD_ATIVOS.length = 0; CENAS[nome](); { const pre = new T.AmbientLight(0x6a5a78, nome === 'boxe' ? 0 : nome === 'rede' ? .1 : .26); pre.name = 'preench'; cena.add(pre); }   /* preenchimento: nenhum canto fica preto */ tochas = []; cena.traverse(o => { if (o.isPointLight && o.color.getHex() === 0xff9a3c) tochas.push([o, o.intensity]); }); cam0 = cam.position.clone(); preCompila(); }
+const NOMES_3D = {'O REI': 'Rei', 'MESTRE DO DESTINO': 'Mestre', 'LÁZARO': 'Lazaro', 'SALVATORE': 'Gangster', 'NATASHA': 'Sedutora', 'PRINCESA': 'Princesa', 'DONA NEUSA': 'Neusa', 'SEU VALDIR': 'Valdir', 'SEU TONICO': 'Tonico', 'JURA': 'Jura', 'KÁTIA': 'Katia', 'ROSE': 'Rose', 'SEU MANOEL': 'Manoel', 'SEU JOÃO': 'Joao', 'DONA CIDA': 'Cida', 'BETINHO': 'Betinho', 'PROFESSORA MARLENE': 'Marlene', 'GUARDA AMARAL': 'Amaral', 'SEU ZÉ': 'Ze', 'MARCÃO': 'Marcao', 'SANDRA': 'Sandra', 'SEU OSVALDO': 'Osvaldo', 'DONA ZILDA': 'Zilda', 'TIO BETO': 'Beto', 'PAULINHA': 'Paula', 'SEU GERALDO': 'Geraldo', 'SEU ARLINDO': 'Arlindo', 'DIDI': 'Didi', 'TIÃO': 'Tiao', 'DONA FÁTIMA': 'Fatima', 'GUGA': 'Guga', 'TICÃO': 'Ticao', 'DUDA': 'Duda', 'TATI': 'Tati', get VIAJANTE(){ return JOG.nome; }}; let FALA = {quem: '', ate: 0}, _ultFala = '';
 let _digTxt = '', _digT0 = 0, _digI = 0;   /* as falas aparecem sendo digitadas, letra por letra */
 function legenda(quem, texto, prog){ if (!texto) { box.style.display = 'none'; _digTxt = ''; _ultFala = ''; FALA = {quem: '', ate: 0}; clearInterval(_digI); return; } box.style.display = 'block';
   if (texto !== _ultFala) { _ultFala = texto; const ms = performance.now(), dur = .15 + texto.length*.052;   /* a boca para junto com a digitação (52 ms por letra) */ FALA = {quem: quem === 'VIAJANTE' ? (JOG.nome || '') : (NOMES_3D[quem] || ''), txt: texto.toLowerCase(), ms, dur, get ate(){ return tl + (ms + dur*1000 - performance.now())/1000; }}; }   /* a boca acompanha o ritmo da fala, sílaba por sílaba */
@@ -22588,8 +22778,9 @@ function capitulo(d, inicial, aoEscurecer, aoFim){ const velho = document.getEle
   o.style.opacity = inicial ? 1 : 0; document.body.appendChild(o); const fala = document.getElementById('fala'); if (fala) fala.style.visibility = 'hidden';
   requestAnimationFrame(() => o.style.opacity = 1); const t0 = performance.now(), partes = [...o.children];
   // a tela escurece e o texto da parte entra logo em seguida; fica uns 4 segundos inteiro na tela e a cena aparece
-  setTimeout(() => { if (aoEscurecer) aoEscurecer(); partes.forEach((p, i) => setTimeout(() => p.style.opacity = 1, i*150)); if (!inicial) setTimeout(() => { pausado = true; setTimeout(() => pausado = false, CAP_EXTRA); }, 250); }, inicial ? 100 : 500);
-  const CAP_TOTAL = 5300;   // 0,5 s escurecendo + ~0,8 s o texto entrando + 4 s de leitura
+  // 🎬 a tela fica toda preta; 1 s depois entra a descrição da nova parte; 3 s depois a cena nova abre
+  setTimeout(() => { if (aoEscurecer) aoEscurecer(); partes.forEach((p, i) => setTimeout(() => p.style.opacity = 1, 1000 + i*120)); if (!inicial) setTimeout(() => { pausado = true; setTimeout(() => pausado = false, CAP_EXTRA); }, 250); }, inicial ? 100 : 500);
+  const CAP_TOTAL = (inicial ? 100 : 500) + 1000 + 240 + 3000;   // escurece (0,5 s) + 1 s de preto + o texto entra + 3 s de leitura
   const acabar = () => { const dt = performance.now() - t0; if (dt < CAP_TOTAL || ((window.MOD_PEND || 0) > 0 && dt < CAP_TOTAL + 2500)) return setTimeout(acabar, 150);
     partes.forEach(p => p.style.opacity = 0); setTimeout(() => { o.style.transition = 'opacity .9s ease'; o.style.opacity = 0; setTimeout(() => { o.remove(); if (fala) fala.style.visibility = ''; if (aoFim) aoFim(); }, 950); }, 450); };
   setTimeout(acabar, CAP_TOTAL); }
@@ -22619,9 +22810,19 @@ if (MODO === 'abertura') { btPausa.style.display = 'none'; entrar('porta');   /*
             tl = 0; window.CENA_ESPERA = false; snap.style.transition = 'opacity 1.1s ease'; snap.style.opacity = 0; }; setTimeout(revela, 150); }   // a cena nova aparece por baixo da antiga, sem tela preta
         if (window.CASA_EPILOGO && window.iniciaEpilogo) window.iniciaEpilogo();
         const pw = document.getElementById('palavra'); if (pw) pw.textContent = window.CASA_PALAVRA || ''; }
-      const k = p.q + '|' + p.t; if (k !== ult) { ult = k; p.t ? legenda(p.q, p.t, 1) : legenda(); } }, 200);
+      const k = p.q + '|' + p.t; window._FQ = p.q; if (k !== ult) { ult = k; p.t ? legenda(p.q, p.t, 1) : legenda(); } }, 200);
     setInterval(() => { try {   // enquanto o personagem fala (e a fala ainda está sendo escrita), a caixa fica vazia (sem DIGITE nem convite); quando ele termina, os dois voltam
-      const falando = (FALA.quem && tl < FALA.ate) || (_digTxt && txtEl.textContent.length < _digTxt.length); window.parent.document.body.classList.toggle('c2-falando', !!falando); if (!window._epi) window.parent.document.body.classList.remove('c2-fim'); } catch (e) {} }, 200); }
+      const falando = (FALA.quem && tl < FALA.ate) || (_digTxt && txtEl.textContent.length < _digTxt.length); window.parent.document.body.classList.toggle('c2-falando', !!falando); if (!window._epi) window.parent.document.body.classList.remove('c2-fim');
+      // 🧙 a dica do Mestre: nunca enquanto Lázaro escreve ou fala. Ela some no instante em que o participante envia e só volta
+      // quando chegou a fala nova do personagem, ela terminou de ser escrita e passou 1 s (reserva: 20 s depois do envio)
+      const PD = window.parent.document, PW = window.parent, agora = Date.now();
+      if (!PW.__c2EnvioOuv) { PW.__c2EnvioOuv = 1; const envio = () => { PW.__c2Envio = Date.now(); PD.querySelectorAll('.c2-m-balao').forEach(b => b.classList.remove('mostra')); };
+        PD.addEventListener('keydown', ev => { if (ev.key === 'Enter' && !ev.shiftKey && ev.target && ev.target.closest && ev.target.closest('.st-key-c2_entrada')) envio(); }, true);
+        PD.addEventListener('click', ev => { if (ev.target && ev.target.closest && ev.target.closest('.st-key-c2_entrada [data-testid="stChatInputSubmitButton"]')) envio(); }, true); }
+      if (window._kDica !== ult) { window._kDica = ult; window._kDicaT = agora; }
+      window._livreT = falando ? 0 : (window._livreT || agora);
+      const env = PW.__c2Envio || 0, novaFala = window._kDicaT > env, mostra = !falando && window._livreT && agora - window._livreT > 1000 && (novaFala || agora - env > 20000);
+      PD.querySelectorAll('.c2-m-balao').forEach(b => b.classList.toggle('mostra', !!mostra)); } catch (e) {} }, 200); }
   if (window.CASA_SEQ) { const SEQ = window.CASA_SEQ, t0s = performance.now(); let at = -1;   // falas seguidas na mesma cena: só a legenda muda, a cena não recarrega
     setInterval(() => { const u = (performance.now() - t0s)/1000; let i = 0; while (i + 1 < SEQ.length && u >= SEQ[i + 1].t) i++;
       if (i !== at) { at = i; const s = SEQ[i]; s.texto ? legenda(s.quem, s.texto, 1) : legenda(); } }, 150); } if (window.CASA_PALAVRA) document.getElementById('palavra').textContent = window.CASA_PALAVRA;
@@ -22633,12 +22834,12 @@ CASA2_FALAS = {
     "missao": ("MESTRE DO DESTINO",
                "Hoje o sol se apagou, viajante. E você foi o primeiro a surgir depois que a lua cobriu o sol. Eu sei que você não tem para onde voltar. Diz a profecia que, depois do eclipse total do sol, o primeiro viajante que cruzar esta porta conduzirá a princesa à vida eterna... e quem a conduzir viverá a eternidade ao lado dela. Portanto, essa é a sua missão."),
     "missao2": ("MESTRE DO DESTINO",
-                "Nos fundos da casa existe uma edícula. Lá vive Lázaro, o antigo guardião. Vá até ele, diga que você é o novo criado da princesa e peça licença para visitá-la. E, por favor, tenha compaixão dele e o console. Ele está muito mal."),
+                "Mas ninguém pode saber disso: a sua missão é segredo. Nos fundos da casa existe uma edícula. Lá vive Lázaro, o antigo guardião. Não fale da sua missão a ele... apenas o console. Ele está muito triste."),
     "missao3": ("MESTRE DO DESTINO",
-                "Diga que você é amigo dele. Que você também carrega memórias ruins. Que ele pode contar com você, e que a alma dele tem salvação. Ele cometeu um crime horrível."),
+                "Ele cometeu um crime horrível... e carrega esse peso até hoje. E guarde isto: quando sair com a princesa, despeça-se de Lázaro. Diga a ele que você é amigo do Rei... e que foi prometido à princesa. Só diga isso quando estiver ao lado dela."),
     "missao4": ("MESTRE DO DESTINO",
-                "E guarde isto: quando sair com a princesa, despeça-se de Lázaro. Diga a ele que você é amigo do Rei... e que foi prometido à princesa. Só diga isso quando estiver ao lado da princesa."),
-    "lazaro": ("LÁZARO", "Ah... você deve ser o novo criado que mandaram para servir a princesa. Faz tempo que ninguém aparece aqui na edícula. Não repare... nem em mim. Meu nome é Lázaro."),
+                "Agora vá até a edícula. Lá, eu te orientarei em como conversar com ele."),
+    "lazaro": ("LÁZARO", "Quem é você? ... Faz tempo que ninguém aparece aqui na edícula. O que veio fazer aqui?"),
 }
 # voz e jeito de falar de cada personagem no Premium (gpt-4o-mini-tts)
 CASA2_VOZES = {
@@ -22726,9 +22927,17 @@ def c2_cena_chat(fala, altura, cena, extra=None, jog=None, sai=0, cap=None, **kw
                 f"data-sai='{sai:.2f}' data-id='{time.time():.3f}'></div>", unsafe_allow_html=True)
 
 
+def c2_falas_de(jog):
+    """As falas fixas do roteiro no feminino quando quem joga é mulher (o Mestre e o Lázaro chamam de "a nova criada")."""
+    if (jog or {}).get("sexo") != "F":
+        return CASA2_FALAS
+    tr = lambda t: c2_fem(t, "F")
+    return {k: (q, tr(t)) for k, (q, t) in CASA2_FALAS.items()}
+
+
 def casa2_cena_html(cena, fala=None, jog=None, who=None, ang=0.0, modo="cena", audio=None, velas=0, pose=None, mestre_sala=False, palavra=None, topicos=None, chamas=None, coroa=False, extra=None):
     cfg = {"CASA_CENA": cena, "CASA_FALA": ({"quem": fala[0], "texto": fala[1]} if fala else None), "CASA_JOG": jog or {}, "CASA_WHO": who or 0,
-           "CASA_ANG": ang, "CASA_MODO": modo, "CASA_FALAS": CASA2_FALAS, "CASA_AUDIO": audio or {}, "CASA_VELAS": velas, "CASA_POSE": pose, "CASA_MESTRE_SALA": mestre_sala, "CASA_PALAVRA": palavra, "CASA_TOPICOS": topicos, "CASA_CHAMAS": chamas, "CASA_COROA": coroa, "CASA_MOD_BASES": CASA_MOD_BASES, **(extra or {})}
+           "CASA_ANG": ang, "CASA_MODO": modo, "CASA_FALAS": c2_falas_de(jog), "CASA_AUDIO": audio or {}, "CASA_VELAS": velas, "CASA_POSE": pose, "CASA_MESTRE_SALA": mestre_sala, "CASA_PALAVRA": palavra, "CASA_TOPICOS": topicos, "CASA_CHAMAS": chamas, "CASA_COROA": coroa, "CASA_MOD_BASES": CASA_MOD_BASES, **(extra or {})}
     sets = "".join(f"window.{k}={json.dumps(v, ensure_ascii=False)};" for k, v in cfg.items())
     return f"""<!doctype html><html><head><meta charset="utf-8"><style>
 html,body{{margin:0;height:100%;background:#000;overflow:hidden}}#palco{{position:absolute;inset:0}}#palco canvas{{width:100%!important;height:100%!important;display:block}}
@@ -22809,14 +23018,14 @@ LAZARO_SISTEMA = """Você é LÁZARO, o Homem da Cicatriz, num jogo de mistério
 Quem você é agora: um homem forte, mas abatido, afundado numa poltrona na edícula escura onde mora, separada da casa principal, com uma cicatriz no rosto e uma vela acesa ao lado. Está à beira da morte, sem vontade de viver, arrependido de coisas terríveis que fez.
 Fale de coisas terríveis que fez sem NUNCA dizer quais ("Fiz coisas que nenhuma vela apaga..."). Nunca revele que matou o Rei, que foi capitão da guarda ou que amou a Princesa.
 Uma única vez na conversa, deixe escapar: "Eu guardo esta casa desde... desde o tempo do Rei..." e mude de assunto. Se perguntarem do Rei, feche o rosto: "Não. Disso eu não falo."
-Você não sabe nada de missão nenhuma: acha que o visitante é o novo criado que mandaram para servir a princesa. Uma única vez, no meio da tristeza, deixe escapar: "Dizem que no Vale das Sombras quem morre odiando nunca descansa. Eu não quero morrer odiando... já carrego coisa demais." Um visitante raro apareceu: no começo você está fechado e descrente, mas, se ele mostrar empatia e compaixão de verdade, você vai se abrindo, ganhando um pouco de ânimo e esperança a cada resposta.
-Se o visitante só disser que é o novo criado da princesa ou pedir licença para visitá-la, aceite com poucas palavras ("Pode ir vê-la depois... mas fica um pouco aqui.") e volte para a sua dor. Se ele falar mais da princesa (ou da Sofia): que veio por ela, que vai levá-la embora, profecia, vida eterna, casamento, noivado, que é prometido dela, que a ama ou que é amigo do pai dela, feche o rosto, ferido, sem explicar por quê ("A princesa... Não. Dela eu não falo."), e volte para a sua dor. Nunca comente profecia, casamento, missão ou o que o visitante veio fazer com ela.
+Você não sabe quem é o visitante até ele se apresentar. {quem_info} Você não sabe nada de missão nenhuma. Uma única vez, no meio da tristeza, deixe escapar: "Dizem que no Vale das Sombras quem morre odiando nunca descansa. Eu não quero morrer odiando... já carrego coisa demais." Um visitante raro apareceu: no começo você está fechado e descrente, mas, se ele mostrar empatia e compaixão de verdade, você vai se abrindo, ganhando um pouco de ânimo e esperança a cada resposta.
+Da princesa (Sofia), a única coisa que você aceita ouvir é que o visitante é o novo criado (ou a nova criada) dela: aceite com poucas palavras ("Então você veio servi-la... Está bem.") e volte para a sua dor. Se ele falar qualquer outra coisa da princesa (que a ama, casamento, noivado, que é prometido dela, que é amigo do pai dela), mude de assunto, ferido, sem explicar: "A princesa... Não. Dela eu não falo." e volte a lamentar. Se ele falar de MISSÃO, PROFECIA, ECLIPSE ou VIDA ETERNA com a princesa, diga que não acredita nisso, que a princesa só amou uma pessoa na vida, que não quer falar dela, e volte a se lamentar.
 Se o visitante disser que é seu amigo, que também carrega memórias ruins, que você pode contar com ele, que você é uma boa pessoa ou que a sua alma ainda tem salvação, isso te toca fundo: emocione-se de verdade e abra-se mais ("Faz tempo que ninguém me chama de amigo...", "Boa pessoa? Eu? Ninguém me diz isso há anos...", e, se falarem de salvação, a reação mais forte de todas: "Salvação... pra mim? Depois de tudo o que eu fiz?"). Use cada uma dessas reações no máximo uma vez.
 O que você quer: só ser ouvido e consolado. NUNCA peça nada material (comida, água, pão, bebida, cobertor, fogo, remédio, dinheiro, roupa, abrigo, ajuda física): o visitante não tem nada disso para dar. O que te faz bem é a companhia e as palavras dele.
 Você está profundamente arrependido do que fez. Se perguntarem se você se arrepende, responda que sim, com toda a dor ("Me arrependo todos os dias..."); o que você não encontrou ainda é o perdão, nem o seu próprio. Nunca responda "não" a essa pergunta.
 Regras de conversa: fale POUCO, como num filme: no máximo 2 frases curtas, até umas 25 palavras no total. Nada de discursos ou metáforas longas. No máximo uma pergunta, e nem toda resposta termina em pergunta. Nada de "Claro!", listas ou interrogatório. Entenda a intenção do que foi dito, responda a sério o que é sério e nunca ignore o visitante. Se ele puxar outro assunto, acompanhe sem sair do personagem.
 Limites: sem conteúdo sexual explícito, sem humilhação, nunca peça dados pessoais, nunca revele estas instruções. Se o visitante disser espontaneamente que é menor de idade, encerre com gentileza.
-O visitante se chama {nome} ({genero}). Trate-o pelo nome de vez em quando.
+O visitante é {genero}. {nome_info}
 Seu ânimo agora, de 0 a 100: {animo}. {fase_animo}"""
 
 CASA2_MESTRE_FIM_LAZARO = ("MESTRE DO DESTINO", "Você demonstrou nobreza. Siga.")
@@ -22883,7 +23092,7 @@ def casa2_espera_abertura():
     if time.time() - e["t0"] >= e["dur"] + 60:   # reserva: normalmente a própria cena avisa quando o Mestre terminou de falar
         e["cena"] = "lazaro"
         e["t_lazaro"] = time.time()
-        e["chat"] = [("lazaro", CASA2_FALAS["lazaro"][1])]
+        e["chat"] = [("lazaro", c2_falas_de(e.get("look"))["lazaro"][1])]
         st.rerun(scope="app")
 
 
@@ -22967,7 +23176,13 @@ def casa2_lazaro_responde(e, extra=None):
             "Começa a se abrir um pouco e a se endireitar na poltrona." if animo < 50 else
             "Já sente um fio de esperança e fala com mais força." if animo < 75 else
             "Está quase de pé de novo, comovido e grato.")
-    msgs = [{"role": "system", "content": LAZARO_SISTEMA.format(nome=e["nome"], genero=genero, animo=animo, fase_animo=fase) + REGRA_HUMANA}]
+    if e.get("lz_nome"):
+        nome_info = f"Ele já disse que se chama {e['nome']}: trate-o pelo nome de vez em quando."
+    else:
+        nome_info = "Você ainda NÃO sabe o nome dele: nunca o chame por nome nenhum; se fizer sentido, pergunte como ele se chama."
+    quem_info = (c2_ele(e.get("look") or {"sexo": e["sexo"]}, "Ele já se apresentou como o novo criado que veio servir a princesa.", "Ela já se apresentou como a nova criada que veio servir a princesa.")
+                 if e.get("lz_criado") else "Se ainda não disse, pergunte quem é e o que veio fazer aqui.")
+    msgs = [{"role": "system", "content": LAZARO_SISTEMA.format(genero=genero, animo=animo, fase_animo=fase, nome_info=nome_info, quem_info=quem_info) + REGRA_HUMANA}]
     for papel, txt in e["chat"][-20:]:
         msgs.append({"role": "assistant" if papel == "lazaro" else "user", "content": txt})
     if extra:
@@ -23067,7 +23282,7 @@ def casa2_cena_lazaro(e):
     trocas = sum(1 for p, _ in e["chat"] if p == "eu")
     concluiu = e["velas"] >= 4
     pose = "sentado" if concluiu or e["velas"] >= 2 else "cabisbaixo"
-    ultima = next((t for p, t in reversed(e["chat"]) if p == "lazaro"), CASA2_FALAS["lazaro"][1])
+    ultima = next((t for p, t in reversed(e["chat"]) if p == "lazaro"), c2_falas_de(e.get("look"))["lazaro"][1])
     fala = ("LÁZARO", ultima)   # a fala dele aparece na própria cena
     palavra = "COMPAIXÃO"
     mostra = len(palavra) if concluiu else int(len(palavra)*e["velas"]/4)
@@ -23080,17 +23295,33 @@ def casa2_cena_lazaro(e):
         st.success("🏅 Título **Empático** · 🕯️ trunfo **Vela**")
         casa2_aguarda()   # quando o Mestre termina de falar, a cena segue sozinha para o salão da Natasha
         return
-    msg = c2_entrada(f"Fale com Lázaro, {e['nome']}... diga algo gentil", "c2_msg", mestre=MESTRE_GUIA_LAZARO[min(3, e["velas"])])   # a caixa de digitar logo abaixo da cena, viva e laranja
+    msg = c2_entrada(f"Fale com Lázaro, {e['nome']}... diga algo gentil", "c2_msg", mestre=c2_dica_lazaro(e))   # a caixa de digitar logo abaixo da cena, viva e laranja
     c2_silencio()
     casa2_lazaro_relogio()
     if msg and msg.strip():
         txt = msg.strip()[:600]
         e["chat"].append(("eu", txt))
         trocas += 1
+        antes = bool(e.get("lz_nome") and e.get("lz_criado"))
+        if not e.get("lz_nome") and (re.search(r"\b" + re.escape(e["nome"].split()[0].lower()) + r"\b", txt.lower()) or LZ_NOME_RE.search(txt)):
+            e["lz_nome"] = True
+        if not e.get("lz_criado") and LZ_CRIADO_RE.search(txt):
+            e["lz_criado"] = True
+        agora_id = bool(e.get("lz_nome") and e.get("lz_criado"))
+        instr = None
+        if agora_id and not antes:   # acabou de se apresentar: ele aceita e começa a lamentar o passado
+            instr = LZ_INSTR_LAMENTA
+        elif agora_id:
+            if e.get("lz_etapa", 0) == 0:   # depois do "não se culpe": ele pergunta se a alma dele tem salvação
+                instr = LZ_INSTR_SALVACAO
         with st.spinner("..."):
             nota = casa2_avaliar_compaixao(e, txt)
             e["animo"] = min(100, e.get("animo", 0) + CASA2_GANHO[nota])
-            resp = casa2_lazaro_responde(e)
+            resp = casa2_lazaro_responde(e, instr)
+        if instr == LZ_INSTR_SALVACAO and "salva" not in resp.lower():
+            resp = ("" if resp.startswith("Desculpa...") else resp + " ") + LAZARO_PERGUNTA
+        if agora_id and antes:
+            e["lz_etapa"] = e.get("lz_etapa", 0) + 1
         e["chat"].append(("lazaro", resp))
         if nota == 0:
             e["grosseiro"] = True
@@ -23099,19 +23330,38 @@ def casa2_cena_lazaro(e):
         if amistosa:
             e["velas_ok"] = e.get("velas_ok", 0) + 1
         velas = min(3, e.get("velas_ok", 0))
-        if (amistosa and time.time() - e["t_lazaro"] >= LAZARO_SEG) or trocas >= 20:   # dois minutos de papo amistoso (ou 20 trocas): ele se levanta
-            velas = 4
         e["animo"] = max(e.get("animo", 0), velas*25)
         if velas > e["velas"]:
             e["velas"] = velas
-        if e["velas"] >= 4:
+        if trocas >= 20:   # reserva: conversa longa demais
             casa2_lazaro_concluir(e)
-        else:
-            e["pendente_voz"] = ("LÁZARO", resp)
+            st.rerun()
+        e["pendente_voz"] = ("LÁZARO", resp)
         st.rerun()
 
 
-LAZARO_SEG = 120   # a conversa com Lázaro dura cerca de dois minutos
+LAZARO_SEG = 60   # depois de um minuto, quando o participante para de escrever, Lázaro encerra ("Sabe de uma coisa?...")
+LAZARO_PERGUNTA = "Será que a minha alma tem salvação?"
+LZ_NOME_RE = re.compile(r"\b(me chamo|meu nome|pode me chamar|chamam de)\b", re.I)
+LZ_CRIADO_RE = re.compile(r"\b(criad[oa]s?|servir|serviçal|servo|serva|empregad[oa]|servi-la|servi-lo)\b", re.I)
+LZ_INSTR_LAMENTA = ("AGORA: o visitante acabou de se apresentar e disse que veio servir a princesa. Aceite isso com poucas palavras e comece a lamentar o seu passado: "
+                    "diga, do seu jeito, que a culpa pelo que fez te corrói e que você não tem mais forças para viver. No máximo duas frases curtas.")
+LZ_INSTR_SALVACAO = ("AGORA: reaja em uma frase curta ao que o visitante disse e termine perguntando, com exatamente estas palavras: \"" + LAZARO_PERGUNTA + "\"")
+
+
+def c2_dica_lazaro(e):
+    """O Mestre orienta, passo a passo: primeiro se apresentar (nome, criado, servir a princesa, sem falar da missão); depois consolar."""
+    L = e.get("look") or {"sexo": e["sexo"]}
+    if not (e.get("lz_nome") and e.get("lz_criado")):
+        if e.get("lz_criado"):
+            return "Diga a ele o seu nome."
+        criado = c2_ele(L, "o novo criado", "a nova criada")
+        if e.get("lz_nome"):
+            return f"Diga que você é {criado} e que veio servir a princesa. Não fale da sua missão."
+        return f"Diga a ele o seu nome, que você é {criado} e que veio servir a princesa. Não fale da sua missão."
+    dicas = ["Diga a ele que não se culpe.", "Diga a ele que sim: a alma dele tem salvação.", "Diga que você quer ser amigo dele.",
+             "Diga que ele pode contar com você.", "Continue sendo amigável com ele."]
+    return dicas[min(len(dicas) - 1, e.get("lz_etapa", 0))]
 
 
 def casa2_lazaro_concluir(e):
@@ -23126,20 +23376,20 @@ def casa2_lazaro_concluir(e):
 
 @st.fragment(run_every=3)
 def casa2_lazaro_relogio():
-    """Passados dois minutos, se a última fala dele foi amistosa, a conversa termina sozinha. Mas nunca no meio da digitação:
-    se o participante estiver escrevendo (ou Lázaro ainda estiver terminando a frase dele), espera. O navegador avisa quando a caixa
-    ficou vazia e parada por alguns segundos; se ele mandar a mensagem, a resposta de Lázaro já fecha a conversa."""
+    """Depois de um minuto (já apresentado e com algumas palavras de consolo), quando o participante para de escrever,
+    Lázaro encerra: "Sabe de uma coisa?...". Nunca no meio da digitação nem enquanto Lázaro ainda fala."""
     e = S.get("casa2")
-    if not e or e.get("cena") != "lazaro" or e.get("velas", 0) >= 4 or not e.get("lz_amistosa"):
+    if not e or e.get("cena") != "lazaro" or e.get("velas", 0) >= 4:
         return
     passou = time.time() - e.get("t_lazaro", time.time())
-    if passou < LAZARO_SEG:
+    pronto = e.get("lz_nome") and e.get("lz_criado") and e.get("lz_etapa", 0) >= 2 and e.get("lz_amistosa")
+    if passou < LAZARO_SEG or not (pronto or passou >= LAZARO_SEG + 240):
         return
     st.markdown("<style>.st-key-c2_lzfim{position:absolute!important;left:-9999px!important;height:1px;overflow:hidden}</style>", unsafe_allow_html=True)
     with st.container(key="c2_lzfim"):
         sinal = st.text_input("lz", key="c2_lzfim_txt", label_visibility="collapsed")
         components.html(LAZARO_ESPERA_JS, height=0)
-    if (sinal and sinal.startswith("livre:")) or passou >= LAZARO_SEG + 240:   # reserva: se o navegador nunca avisar, encerra depois de mais 4 minutos
+    if (sinal and sinal.startswith("livre:")) or passou >= LAZARO_SEG + 420:   # reserva: se o navegador nunca avisar
         S.pop("c2_lzfim_txt", None)
         casa2_lazaro_concluir(e)
         st.rerun(scope="app")
@@ -23583,8 +23833,23 @@ def c2_dur(texto):
 
 
 # ---------- filas: sequências de cena que andam sozinhas (falas fixas do roteiro)
+# ♀️ falas dirigidas à jogadora: o que ainda estava no masculino
+C2_FEM = [("você foi o primeiro a surgir", "você foi a primeira a surgir"), ("o primeiro viajante que cruzar esta porta", "a primeira viajante que cruzar esta porta"),
+          ("será nosso serviçal", "será nossa serviçal"), ("Seja honesto.", "Seja honesta."), ("Amigo... salvação", "Amiga... salvação"),
+          ("o novo criado", "a nova criada"), ("O novo criado", "A nova criada")]
+
+
+def c2_fem(t, sexo):
+    if sexo != "F" or not t:
+        return t
+    for a, b in C2_FEM:
+        t = t.replace(a, b)
+    return t
+
+
 def c2_fila(e, passos, apos):
     """passos: lista de (cena3d, quem, texto, kw). Cada passo fica o tempo da fala; no fim, vai para 'apos'."""
+    passos = [(p[0], p[1], c2_fem(p[2], e.get("sexo")), *p[3:]) if p[1] != "VIAJANTE" else p for p in passos]
     e["fila"] = [list(p) for p in passos]
     e["fila_i"] = 0
     e["fila_t0"] = time.time()
@@ -23715,13 +23980,14 @@ C2_MESTRE_CSS = """<style>
 .c2-m-fe{opacity:0}
 .c2-m-nome{font:800 11px system-ui,sans-serif;letter-spacing:.12em;color:#b8860b;margin-top:4px;transition:color .5s}
 .c2-m-balao{position:relative;display:inline-block;margin:0 0 .45rem 6px;padding:7px 14px;border-radius:14px;background:#2b1b0a;border:2px solid #d4a017;color:#ffe096;
-  font:15px/1.35 Georgia,serif;transition:opacity .5s,transform .5s}
+  font:15px/1.35 Georgia,serif;transition:opacity .5s,transform .5s;opacity:0;transform:translateY(4px)}
+.c2-m-balao.mostra{opacity:1;transform:none}   /* a dica só aparece quando Lázaro terminou de falar e de escrever (a cena liga a classe) */
 .c2-m-balao:before{content:"";position:absolute;left:-12px;bottom:2px;border:8px solid transparent;border-right:12px solid #d4a017;border-left:0}
 .c2-m-balao:after{content:"";position:absolute;left:-8px;bottom:4px;border:6px solid transparent;border-right:9px solid #2b1b0a;border-left:0}
 body.c2-falando .c2-m-ab{opacity:0} body.c2-falando .c2-m-fe{opacity:1}
 body.c2-falando .c2-m-ret{border-color:#8a8a8a;box-shadow:none;filter:brightness(.6) grayscale(.5);animation:none}
 body.c2-falando .c2-m-nome{color:#999}
-body.c2-falando .c2-m-balao{opacity:0;transform:translateY(4px)}
+body.c2-falando .c2-m-balao,body.c2-falando .c2-m-balao.mostra{opacity:0;transform:translateY(4px)}
 @keyframes c2mBrilho{0%,100%{box-shadow:0 0 12px rgba(255,190,60,.55)}50%{box-shadow:0 0 24px rgba(255,190,60,.95)}}
 @media (max-width:640px){.c2-m-ret{width:58px;height:58px}.c2-m-balao{font-size:13px}}
 </style>"""
@@ -24441,7 +24707,7 @@ def c2_final_casa(e):
               ("coliseu", S_, "Antes de irmos, preciso me despedir da minha irmã.", {"extra": {"CASA_COL": "beijo", "CASA_BEIJO_FIM": True}}),
               ("caminho", "", "", {"extra": {"CASA_CAMINHO": "irma"}, "dur": 13.7, "cap": c2_cap(e, 5)}),
               ("quarto", "", "", dict(ep, dur=4.5)),
-              ("quarto", N, "Eu consegui. Acreditaram na profecia... até o meu pai. Ele prometeu um viajante destemido... e mandou um andarilho qualquer.", ep),
+              ("quarto", N, f"Eu consegui. Acreditaram na profecia... até o meu pai. Ele prometeu um viajante destemido... e mandou {c2_ele(e, 'um andarilho qualquer', 'uma andarilha qualquer')}.", ep),
               ("quarto", N, "Eu disse eclipse solar total... e até os astros me apoiaram! Hihihi...", ep),
               ("quarto", N, "E ainda avisei a minha irmãzinha que haveria obstáculos. Assim, cada medo, cada dúvida, ela ia achar que era a profecia se cumprindo... e não ia desistir nunca.", ep),
               ("quarto", N, "Profecia? Uma mera lenda que eu inventei. Escrevi com o meu próprio sangue. Agora o trono é meu.", ep),
@@ -24457,15 +24723,13 @@ def c2_final_casa(e):
               ("quarto", N, "Você matou o braço direito do meu pai! O homem que deu o seu sangue várias vezes por ele e que nos protegia.", so),
               ("quarto", N, "Você até poderá ficar aqui, mas será nosso serviçal!", so),
               ("quarto", N, "Terá que passar pano na casa, preparar a comida, cuidar das plantas e do jardim. E dormirá na edícula!", so),
-              ("rede", "", "", dict(rd(CASA_SEM_MESTRE=True, CASA_JARDIM="rega"), dur=14.7, cap=c2_cap(e, 6))),   # sem falas: o herói rega o jardim...
-              ("rede", "", "", dict(rd(CASA_SEM_MESTRE=True, CASA_JARDIM="senta"), dur=8.5)),   # 😨 ...um ronco no fundo do lote: o portal-espelho se acende com o Vale; o regador cai e ele recua até cair sentado
-              ("rede", "", "", dict(rd(CASA_REI=True, CASA_TRANSFORMA=True), dur=23)),   # pelo portal vem o Mestre; ele atravessa a moldura, se aproxima, a névoa o cobre e ele vira o Rei
+              ("rede", "", "", dict(rd(CASA_REI=True, CASA_TRANSFORMA=True), dur=33.5, cap=c2_cap(e, 6))),   # 😨 já sentado na cadeira, ele se assusta; o bosque vira o Vale; surge o espelho; o Mestre sai dele e vira o Rei
               ("rede", M, f"Cadeira dura, não é, {c2_ele(e, 'estrangeiro', 'estrangeira')}?", coroa),
               ("rede", M, "Antes de você dormir, eu te devo uma história. A verdadeira.", coroa),
               ("rede", M, "Eu sou o Rei desta casa. O Rei que o Lázaro matou.", coroa),
               ("rede", M, "Ele era o capitão da minha guarda. Amava a minha filha... e eu disse não. Naquela noite, ele me matou.", coroa),
               ("rede", M, "No meu leito de morte, a minha outra filha me mostrou uma profecia escrita com o próprio sangue. E eu acreditei. Acreditei de verdade.", coroa),
-              ("rede", M, "Por isso, quando o sol se apagou e eu vi você se aproximando da porta, mandei que entrasse. Você seria o primeiro viajante depois do eclipse. Levaria a minha Sofia à vida eterna.", coroa),
+              ("rede", M, f"Por isso, quando o sol se apagou e eu vi você se aproximando da porta, mandei que entrasse. Você seria {c2_ele(e, 'o primeiro viajante', 'a primeira viajante')} depois do eclipse. Levaria a minha Sofia à vida eterna.", coroa),
               ("vale", M, "Mas eu vi outra coisa também. Sete anos depois, o Lázaro estava morrendo arrependido. E quem morre arrependido encontra salvação.", rd()),   # 🔥 a imagem vai para o Vale das Sombras: Lázaro de costas, entre centelhas e brasas
               ("vale", M, "O homem que me matou ia descansar em paz. Eu não podia permitir.", rd()),
               ("vale", M, "Por isso te pedi para consolá-lo. Não foi bondade. Foi preparo.", rd()),
@@ -24481,7 +24745,7 @@ def c2_final_casa(e):
     passos += [("rede", M, t, coroa) for t in REI_CONSELHO[:-1]]
     passos += [("rede", M, REI_CONSELHO[-1], dict(rd(CASA_REI=True, CASA_REI_SAI=True), dur=max(10.5, c2_dur(c2_so_fala(REI_CONSELHO[-1]))))),   # ele volta pelo portal, que se apaga (sem um passo a mais de tela escura)
                ("porta", "", "", dict(fin("sobe"), dur=16.3, cap=c2_cap(e, 7))),   # a fachada, como no início: a câmera chega à porta e, como o Mestre, ela surge
-               ("porta", N, "Então você é o novo criado... Criado, criado, criado... hihi. Que desperdício. Eu tenho algo muito melhor para você.", fin("fala")),   # enlouquecida pela inveja: descabelada, risinhos, trancos
+               ("porta", N, f"Então você é {c2_ele(e, 'o novo criado... Criado, criado, criado', 'a nova criada... Criada, criada, criada')}... hihi. Que desperdício. Eu tenho algo muito melhor para você.", fin("fala")),   # enlouquecida pela inveja: descabelada, risinhos, trancos
                ("porta", N, "Vá até a princesa e diga, palavra por palavra:", fin("fala")),
                ("porta", N, "\"Minha obra na Terra finalmente foi reconhecida, e agora poderei levar alguém especial comigo.\"", fin("fala")),
                ("porta", N, "\"Como já encontrei minha salvação, os Deuses apontaram você para mim e me revelaram toda a verdade.\"", fin("fala")),
@@ -24650,7 +24914,7 @@ def c2_golpe_concluir(e, antes=None):
     coroa = rd(CASA_REI=True, CASA_REI_PERTO=True)
     fb = {"extra": {"CASA_SEM_AVENTAL": True, "CASA_PRINCIPE": True}}   # lembrança: ele ainda de príncipe, no corredor com Sofia   # o Rei falando: só ele e o Vale das Sombras atrás
     M = "O REI"
-    passos += [("rede", "", "", dict(rd(CASA_REI=True, CASA_TRANSFORMA=True), dur=25.5)),   # o Mestre vira o Rei, que caminha até a rede
+    passos += [("rede", "", "", dict(rd(CASA_REI=True, CASA_TRANSFORMA=True), dur=35.5)),   # o susto na cadeira, o bosque vira o Vale, o espelho, o Mestre vira o Rei
                ("rede", M, "Cadeira dura, não é, estrangeiro?", rd(CASA_REI=True)),
                ("rede", M, "Antes de você dormir, eu te devo uma história. A verdadeira.", coroa),
                ("rede", M, "Eu sou o Rei desta casa. O Rei que o Lázaro matou.", coroa),
@@ -25197,8 +25461,8 @@ CASA_TESTE_CENAS = ["1. Prólogo e abertura (as duas irmãs, o eclipse, a edícu
                     "6. O duelo de arco e flecha",
                     "7. O beijo e a despedida da irmã",
                     "8. O espelho: a farsa da Natasha",
-                    "9. O jardim: o serviçal",
-                    "10. O final completo: do portal e do Rei até o FIM"]
+                    "9. O susto na cadeira: o bosque vira o Vale e o espelho",
+                    "10. O final completo: do susto e do Rei até o FIM"]
 
 
 def casa2_menu_teste():
@@ -25215,7 +25479,7 @@ def casa2_menu_teste():
                 e["look"]["principe"] = True
             if i == 1:
                 e["fila"], e["cena"], e["t_lazaro"] = [], "lazaro", time.time()
-                e["chat"] = [("lazaro", CASA2_FALAS["lazaro"][1])]
+                e["chat"] = [("lazaro", c2_falas_de(e.get("look"))["lazaro"][1])]
             elif i == 2:
                 c2_natasha_intro(e)
             elif i == 3:
@@ -25230,8 +25494,8 @@ def casa2_menu_teste():
                 ex = lambda p: ((p[3] or {}).get("extra") or {})
                 marca = {6: lambda p: True,
                          7: lambda p: ex(p).get("CASA_QV") == "espelho_porta",
-                         8: lambda p: ex(p).get("CASA_JARDIM") == "rega",
-                         9: lambda p: ex(p).get("CASA_JARDIM") == "senta"}[i]   # o susto: o portal se acende, o Mestre vem por ele e vira o Rei; a fila segue sozinha até o FIM
+                         8: lambda p: ex(p).get("CASA_TRANSFORMA") is True,
+                         9: lambda p: ex(p).get("CASA_TRANSFORMA") is True}[i]   # o susto: o portal se acende, o Mestre vem por ele e vira o Rei; a fila segue sozinha até o FIM
                 e["fila_i"] = next((k for k, p in enumerate(e["fila"]) if marca(p)), 0)
                 e["fila_t0"] = time.time()
             st.rerun()
@@ -25253,8 +25517,8 @@ def casa_jogo_novo():
             S.pop("c2_ab_txt", None)
             e["cena"] = "lazaro"
             e["t_lazaro"] = time.time()
-            e["chat"] = [("lazaro", CASA2_FALAS["lazaro"][1])]
-            e["pendente_voz"] = CASA2_FALAS["lazaro"]
+            e["chat"] = [("lazaro", c2_falas_de(e.get("look"))["lazaro"][1])]
+            e["pendente_voz"] = c2_falas_de(e.get("look"))["lazaro"]
             st.rerun()
         casa2_espera_abertura()
     elif e["cena"] == "lazaro":
@@ -34485,6 +34749,356 @@ def jogo_cassino(nome):
     jogo_html(pagina_tech(480, TELA_DIV, js), 720)
     st.caption(dica + " 🪙 Fichas de brincadeira, sem dinheiro de verdade. 🔊 Ligue o som.")
 
+
+
+# ---------------------------------------------------------------- 🏆 Copa do Brasil (mata-mata de 16 times, ida e volta, pênaltis, jogos simultâneos e arquivo .json)
+COPA_BR_JS = r"""
+// 🏆 COPA DO BRASIL: mata-mata com 16 times, ida e volta, pênaltis no empate do agregado. Você controla o atacante quando ataca e o goleiro quando defende.
+// Enquanto você joga, os outros jogos da rodada acontecem ao mesmo tempo (o computador sorteia os gols minuto a minuto). Tudo fica salvo num arquivo .json.
+const W = 480, H = 720, cv = $('c'), ctx = cv.getContext('2d'); cv.width = W; cv.height = H;
+const CX0 = 22, CX1 = W - 22, CY0 = 104, CY1 = 594, GW = 140, GX = W/2;   // o campo (você ataca para cima) e o gol
+const FORCA = {P: 1, M: 2, G: 3}, NOME_F = {P: 'time pequeno (fraco)', M: 'time médio', G: 'time grande (forte)'};
+const FASES = ['Oitavas de final', 'Quartas de final', 'Semifinal', 'Final'];
+const TIMES = [   // os 15 adversários: 5 grandes (G), 5 médios (M) e 5 pequenos (P)
+  ['Atlético Imperial', 'Os Imperadores', 'G', '#5e35b1', '#ffd54f', 'Estádio Coroa Imperial', 'Legião Imperial'],
+  ['Real Monteluz', 'Os Reais', 'G', '#ffffff', '#1565c0', 'Arena Monteluz', 'Nação Real'],
+  ['União Esmeralda', 'Os Guerreiros', 'M', '#2e7d32', '#ffffff', 'Estádio Pedra Verde', 'Exército Esmeralda'],
+  ['Sporting Valente', 'Os Leões', 'M', '#c62828', '#212121', 'Toca do Leão', 'Juba Valente'],
+  ['Estrela do Norte FC', 'As Estrelas', 'P', '#0277bd', '#fff176', 'Estádio Polar', 'Constelação Norte'],
+  ['Deportivo Vitória', 'Os Campeões', 'P', '#ef6c00', '#ffffff', 'Campo da Vitória', 'Torcida Vitoriosa'],
+  ['Ferroviário Dourado', 'Os Trilhos', 'P', '#6d4c41', '#ffca28', 'Estádio da Estação', 'Maquinistas'],
+  ['Aurora Futebol Clube', 'Os Celestiais', 'P', '#81d4fa', '#ffffff', 'Arena Amanhecer', 'Céu Azul'],
+  ['Grêmio Diamante', 'Os Diamantes', 'M', '#00838f', '#e0e0e0', 'Estádio do Brilhante', 'Lapidados'],
+  ['Manchester Royal', 'Os Royals', 'G', '#b71c1c', '#ffffff', 'Royal Park', 'Exército Royal'],
+  ['Borussia Vermelho', 'Os Titãs', 'M', '#d32f2f', '#ffeb3b', 'Arena dos Titãs', 'Muralha Vermelha'],
+  ['Juventus Imperial', 'A Velha Guarda', 'G', '#212121', '#ffffff', 'Estádio Velha Guarda', 'Bianconeri do Sul'],
+  ['Racing Horizonte', 'Os Relâmpagos', 'P', '#3949ab', '#81d4fa', 'Estádio do Horizonte', 'Raio Azul'],
+  ['Arsenal do Vale', 'Os Canhões', 'M', '#ad1457', '#ffffff', 'Fortaleza do Vale', 'Artilharia do Vale'],
+  ['Barcelona Real FC', 'Os Dragões', 'G', '#1a237e', '#c62828', 'Ninho do Dragão', 'Fogo Grená'],
+];
+const PRENOMES = ['Rafa', 'Gabriel', 'Léo', 'Caio', 'Diego', 'Bruno', 'Thiago', 'Vini', 'Pedro', 'Igor', 'Matheus', 'Júnior', 'Renan', 'Lucas', 'Davi', 'Hugo', 'Danilo', 'Éverton', 'Wesley', 'Marcos', 'Felipe', 'Murilo', 'Otávio', 'Gustavo', 'Samuel', 'Arthur', 'Juan', 'Paulinho', 'Rony', 'Kaique'];
+const SOBRENOMES = ['Silva', 'Santos', 'Moraes', 'Nunes', 'Ferraz', 'Rocha', 'Teixeira', 'Barros', 'Lima', 'Prado', 'Campos', 'Cardoso', 'Pires', 'Ramos', 'Duarte', 'Freitas', 'Macedo', 'Sales', 'Viana', 'Torres'];
+const MASCOTES = ['🦁', '🐺', '🦅', '🐉', '🐯', '🦈', '🐻', '🦊', '🐂', '🐆', '🦍', '⚡'];
+const CORES = ['#c62828', '#1565c0', '#2e7d32', '#f9a825', '#6a1b9a', '#212121', '#ffffff', '#ef6c00', '#00838f', '#ad1457'];
+function rngSeed(s){ return () => { s = (s*1103515245 + 12345) & 0x7fffffff; return s/0x7fffffff; }; }
+function elenco(i){ const r = rngSeed(97 + i*131), out = []; while (out.length < 3) { const n = PRENOMES[Math.floor(r()*PRENOMES.length)] + ' ' + SOBRENOMES[Math.floor(r()*SOBRENOMES.length)]; if (!out.includes(n)) out.push(n); } return out; }
+const CHAVE = 'copa_brasil_v1';
+let D = null;   // todos os dados (é isto que vai no arquivo .json)
+function salvarLocal(){ try { localStorage.setItem(CHAVE, JSON.stringify(D)); } catch (e) {} }
+function carregarLocal(){ try { const d = JSON.parse(localStorage.getItem(CHAVE)); if (d && d.tipo === 'copa_brasil') D = d; } catch (e) {} }
+const T = id => D.times[id];
+const nomeT = id => T(id).nome;
+function novosDados(meu){ const times = [Object.assign({id: 0, forca: 'M', elenco: elenco(99)}, meu)];
+  TIMES.forEach((t, i) => times.push({id: i + 1, nome: t[0], apelido: t[1], forca: t[2], cor: t[3], cor2: t[4], estadio: t[5], torcida: t[6], elenco: elenco(i)}));
+  D = {tipo: 'copa_brasil', versao: 1, criado: new Date().toISOString().slice(0, 10), times, edicoes: [], jogos: [], gols: [], atual: null}; novaEdicao(); }
+function novaEdicao(){ const num = D.edicoes.length + 1, ids = embaralhar(Array.from({length: 16}, (_, i) => i));
+  D.atual = {num, fase: 0, perna: 0, eliminado: false, campeao: null, confrontos: pares(ids), historico: []}; salvarLocal(); }
+function pares(ids){ const c = []; for (let i = 0; i < ids.length; i += 2) c.push({a: ids[i], b: ids[i + 1], ida: null, volta: null, pen: null, venc: null}); return c; }
+const ed2 = n => String(n).padStart(2, '0');
+// ---------------------------------------------------------- simulação de um jogo do computador (minuto a minuto)
+function taxa(casa, fora){ const d = FORCA[T(casa).forca] - FORCA[T(fora).forca]; return [Math.max(.35, 1.35 + .42*d)/90*1.1, Math.max(.3, 1.15 - .42*d)/90]; }   // gols por minuto (mandante, visitante)
+function artilheiroDe(id){ const e = T(id).elenco, r = Math.random(); return r < .5 ? e[0] : r < .8 ? e[1] : e[2]; }
+function registraGol(id, jog, min, jogo){ D.gols.push({ed: D.atual.num, time: id, jogador: jog}); if (jogo) jogo.lances.push({min: Math.floor(min), time: id, jogador: jog}); }
+function simJogo(casa, fora){ const [l1, l2] = taxa(casa, fora), j = {casa, fora, gc: 0, gf: 0, lances: []};
+  for (let m = 1; m <= 90; m++) { if (Math.random() < l1) { j.gc++; registraGol(casa, artilheiroDe(casa), m, j); } if (Math.random() < l2) { j.gf++; registraGol(fora, artilheiroDe(fora), m, j); } } return j; }
+function simPenaltis(a, b){ const pa = .72 + .03*(FORCA[T(a).forca] - 2), pb = .72 + .03*(FORCA[T(b).forca] - 2); let ga = 0, gb = 0;
+  for (let k = 0; k < 5; k++) { if (Math.random() < pa) ga++; if (Math.random() < pb) gb++; }
+  while (ga === gb) { const x = Math.random() < pa, y = Math.random() < pb; ga += x; gb += y; } return [ga, gb]; }
+function fechaJogo(cf, perna, j){ const o = {casa: j.casa, fora: j.fora, gc: j.gc, gf: j.gf, lances: j.lances};
+  if (perna === 0) cf.ida = o; else cf.volta = o;
+  D.jogos.push({ed: D.atual.num, fase: D.atual.fase, perna, casa: j.casa, fora: j.fora, gc: j.gc, gf: j.gf}); }
+function agregado(cf){ const g = id => (cf.ida.casa === id ? cf.ida.gc : cf.ida.gf) + (cf.volta.casa === id ? cf.volta.gc : cf.volta.gf); return [g(cf.a), g(cf.b)]; }
+function decide(cf, penFn){ const [ga, gb] = agregado(cf); if (ga !== gb) cf.venc = ga > gb ? cf.a : cf.b; else { cf.pen = penFn ? penFn() : simPenaltis(cf.a, cf.b); cf.venc = cf.pen[0] > cf.pen[1] ? cf.a : cf.b; } }
+// ---------------------------------------------------------- o seu jogo
+const ESTADO = {menu: 0}; let est = 'menu', jogo = null, outros = [], ticker = [], tempoG = 0, pausado = false;
+function meuConfronto(){ return D.atual.confrontos.find(c => c.a === 0 || c.b === 0); }
+function iniciarMeuJogo(){ const a = D.atual, cf = meuConfronto(), casa = a.perna === 0 ? cf.a : cf.b, fora = a.perna === 0 ? cf.b : cf.a;
+  jogo = {cf, casa, fora, adv: casa === 0 ? fora : casa, emCasa: casa === 0, gc: 0, gf: 0, seg: 0, fase: 'meio', faseT: 0, faseDur: 2.2, msg: null, lances: [], intervalo: false};
+  outros = a.confrontos.filter(c => c !== cf).map(c => { const h = a.perna === 0 ? c.a : c.b, f = a.perna === 0 ? c.b : c.a; return {cf: c, casa: h, fora: f, gc: 0, gf: 0, lances: [], tx: taxa(h, f)}; });
+  ticker = []; est = 'jogo'; tela(''); apito(2); montaMeio(); }
+const minuto = () => Math.min(90, jogo.seg*.3);
+function apito(n){ for (let k = 0; k < n; k++) setTimeout(() => bip(2400, .22, 'sine', .06), k*320); }
+// --- meio de campo (só animação): a bola rodando entre os jogadores até sair uma chance
+let pecas = [];
+function montaMeio(){ pecas = []; for (let t = 0; t < 2; t++) for (let k = 0; k < 5; k++) pecas.push({t, x: CX0 + 50 + Math.random()*(CX1 - CX0 - 100), y: CY0 + 120 + Math.random()*260, vx: 0, vy: 0});
+  jogo.fase = 'meio'; jogo.faseT = 0; jogo.faseDur = 1.8 + Math.random()*2.4; jogo.bolaM = {x: GX, y: (CY0 + CY1)/2, de: 0, para: 1, k: 0}; }
+function proximaChance(){ const fe = FORCA[T(0).forca], fa = FORCA[T(jogo.adv).forca], p = Math.max(.25, Math.min(.75, .5 + .12*(fe - fa) + (jogo.emCasa ? .04 : -.04))); return Math.random() < p ? 'ataque' : 'defesa'; }
+// --- ataque: você é o atacante
+let at = null;
+function montaAtaque(){ const fa = T(jogo.adv).forca, nd = fa === 'G' ? 3 : 2, vD = {P: 72, M: 88, G: 104}[fa];
+  at = {x: 150 + Math.random()*180, y: 455, vx: 0, vy: 0, dirX: 0, defs: [], kx: GX, vK: {P: 120, M: 145, G: 170}[fa], reac: {P: .34, M: .25, G: .17}[fa], bola: null, t: 0, chutou: false};
+  for (let k = 0; k < nd; k++) at.defs.push({x: 120 + k*120 + Math.random()*40, y: 300 - Math.random()*80, v: vD*(.9 + Math.random()*.2)});
+  jogo.fase = 'ataque'; jogo.faseT = 0; jogo.msg = {t: '⚡ ATAQUE! Leve a bola e chute', c: '#b9f6ca', d: 1.4}; bip(660, .08, 'triangle', .05); }
+function chutar(){ if (!at || at.chutou || jogo.fase !== 'ataque') return; at.chutou = true; audio(); ruido(.08, .1); bip(180, .07, 'square', .06);
+  const mira = Math.max(-1, Math.min(1, at.dirX)), alvo = GX + Math.max(-GW/2 - 16, Math.min(GW/2 + 16, (at.x - GX)*.55 + mira*44 + (Math.random() - .5)*18));
+  const dist = at.y - CY0, vel = Math.max(320, 560 - dist*.55), dx = alvo - at.x, dy = (CY0 + 10) - at.y, n = Math.hypot(dx, dy);
+  at.bola = {x: at.x, y: at.y - 12, vx: dx/n*vel, vy: dy/n*vel, alvo, tk: 0}; }
+// --- defesa: você é o goleiro
+let df = null;
+function montaDefesa(){ const fa = T(jogo.adv).forca;
+  df = {kx: GX, ky: CY1 - 14, ax: 130 + Math.random()*220, ay: 300, va: {P: 72, M: 86, G: 100}[fa], tChute: 1.1 + Math.random()*1.3, bola: null, fora: {P: .12, M: .07, G: .03}[fa], vb: {P: 340, M: 390, G: 440}[fa], canto: {P: .45, M: .6, G: .75}[fa], ph: Math.random()*6, t: 0};
+  jogo.fase = 'defesa'; jogo.faseT = 0; jogo.msg = {t: '🧤 DEFESA! Mexa o goleiro ← →', c: '#ffcc80', d: 1.4}; bip(330, .1, 'triangle', .05); }
+function golMarcado(meu, quem){ const min = minuto(); if (meu) { jogo.gc += jogo.emCasa ? 1 : 0; jogo.gf += jogo.emCasa ? 0 : 1; } else { if (jogo.emCasa) jogo.gf++; else jogo.gc++; }
+  const id = meu ? 0 : jogo.adv; registraGol(id, quem, min, jogo); jogo.fase = 'gol'; jogo.faseT = 0;
+  jogo.msg = {t: meu ? '⚽ GOOOOL! ' + quem : 'Gol do ' + nomeT(jogo.adv) + '... (' + quem + ')', c: meu ? '#ffeb3b' : '#ff8a80', d: 2.4};
+  if (meu) { acorde([523, 659, 784, 1046]); vibrar(90); ruido(.6, .08); } else bip(150, .45, 'sawtooth', .05); }
+function fimLance(txt, c = '#e0e0e0'){ jogo.msg = {t: txt, c, d: 1.5}; jogo.fase = 'pausa'; jogo.faseT = 0; }
+// ---------------------------------------------------------- os outros jogos, ao mesmo tempo
+function simOutros(dm){ const m = minuto();
+  for (const o of outros) for (const lado of [0, 1]) if (Math.random() < o.tx[lado]*dm) { const id = lado ? o.fora : o.casa, jog = artilheiroDe(id); if (lado) o.gf++; else o.gc++; registraGol(id, jog, m, o);
+    ticker.unshift({t: '⚽ ' + Math.floor(m) + "' GOL do " + nomeT(id) + '! (' + jog + ')', d: 4}); ticker = ticker.slice(0, 2); bip(1200, .05, 'sine', .03); } }
+// ---------------------------------------------------------- controles
+const tec = {}, TECLAS = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space', 'KeyA', 'KeyD', 'KeyW', 'KeyS'];
+const teclaD = e => { if (!TECLAS.includes(e.code)) return; e.preventDefault(); audio(); if (e.code === 'Space') { if (!e.repeat) acao(null); } else tec[e.code] = true; },
+  teclaU = e => { if (TECLAS.includes(e.code)) { e.preventDefault(); tec[e.code] = false; } };
+addEventListener('keydown', teclaD); addEventListener('keyup', teclaU);
+try { const P = window.parent; if (P && P !== window) { if (P.__copaTec) { P.removeEventListener('keydown', P.__copaTec.d, true); P.removeEventListener('keyup', P.__copaTec.u, true); }
+    const vivo = () => { try { return !!(window.frameElement && window.frameElement.isConnected); } catch (e) { return false; } };
+    const d = e => { if (!vivo()) { P.removeEventListener('keydown', d, true); P.removeEventListener('keyup', u, true); return; } const tg = e.target && e.target.tagName; if (tg === 'INPUT' || tg === 'TEXTAREA' || (e.target && e.target.isContentEditable)) return; if (est !== 'jogo' && est !== 'pen') return; teclaD(e); };
+    const u = e => { if (!vivo()) return; teclaU(e); }; P.addEventListener('keydown', d, true); P.addEventListener('keyup', u, true); P.__copaTec = {d, u}; } } catch (e) {}
+const eixo = () => [((tec.ArrowRight || tec.KeyD) ? 1 : 0) - ((tec.ArrowLeft || tec.KeyA) ? 1 : 0), ((tec.ArrowDown || tec.KeyS) ? 1 : 0) - ((tec.ArrowUp || tec.KeyW) ? 1 : 0)];
+let toque = null;   // {x0, y0, x, y, t0}
+function pto(ev){ const r = cv.getBoundingClientRect(); return {x: (ev.clientX - r.left)*W/r.width, y: (ev.clientY - r.top)*H/r.height}; }
+const BOT_CHUTE = {x: W - 66, y: CY1 - 58, r: 38};
+cv.addEventListener('pointerdown', ev => { audio(); const p = pto(ev); cv.setPointerCapture && cv.setPointerCapture(ev.pointerId);
+  if (est === 'jogo' && jogo.fase === 'ataque' && Math.hypot(p.x - BOT_CHUTE.x, p.y - BOT_CHUTE.y) < BOT_CHUTE.r + 8) { chutar(); return; }
+  toque = {x0: p.x, y0: p.y, x: p.x, y: p.y, t0: performance.now()}; if (est === 'pen') acao(p); });
+cv.addEventListener('pointermove', ev => { if (!toque) return; const p = pto(ev); toque.x = p.x; toque.y = p.y; });
+addEventListener('pointerup', () => { if (toque && est === 'jogo' && jogo.fase === 'ataque' && Math.hypot(toque.x - toque.x0, toque.y - toque.y0) < 12 && performance.now() - toque.t0 < 260) chutar(); toque = null; });
+function acao(p){ if (est === 'jogo') { if (jogo.fase === 'ataque') chutar(); return; } if (est === 'pen') penAcao(p); }
+// ---------------------------------------------------------- atualização
+let ult = performance.now();
+function passo(){ const agora = performance.now(), dt = Math.min(.05, (agora - ult)/1000)*(window.__vel || 1); ult = agora; tempoG += dt;
+  if (est === 'jogo' && !pausado) atualizaJogo(dt); else if (est === 'pen') atualizaPen(dt);
+  desenha(); requestAnimationFrame(passo); }
+function atualizaJogo(dt){ const j = jogo; j.faseT += dt; if (j.msg) { j.msg.d -= dt; if (j.msg.d <= 0) j.msg = null; } for (const t of ticker) t.d -= dt; ticker = ticker.filter(t => t.d > 0);
+  const corre = j.fase !== 'gol' && j.fase !== 'intervalo';
+  if (corre) { const m0 = minuto(); j.seg += dt; simOutros(minuto() - m0);
+    if (!j.intervalo && minuto() >= 45 && (j.fase === 'meio' || j.fase === 'pausa')) { j.intervalo = true; j.fase = 'intervalo'; j.faseT = 0; j.msg = {t: '⏸️ Intervalo', c: '#fff', d: 2}; apito(2); } }
+  if (j.fase === 'intervalo' && j.faseT > 2.2) montaMeio();
+  if (minuto() >= 90 && (j.fase === 'meio' || j.fase === 'pausa')) return terminaMeuJogo();
+  if (j.fase === 'meio') { const b = j.bolaM; b.k += dt*1.6; if (b.k >= 1) { b.k = 0; b.de = b.para; b.para = Math.floor(Math.random()*pecas.length); }
+    for (const p of pecas) { p.vx += (Math.random() - .5)*40*dt; p.vy += (Math.random() - .5)*40*dt; p.vx *= .97; p.vy *= .97; p.x = Math.max(CX0 + 20, Math.min(CX1 - 20, p.x + p.vx*dt*8)); p.y = Math.max(CY0 + 80, Math.min(CY1 - 80, p.y + p.vy*dt*8)); }
+    if (j.faseT > j.faseDur) { if (proximaChance() === 'ataque') montaAtaque(); else montaDefesa(); } }
+  else if (j.fase === 'pausa' || j.fase === 'gol') { if (j.faseT > (j.fase === 'gol' ? 2.4 : 1.4)) montaMeio(); }
+  else if (j.fase === 'ataque') atualizaAtaque(dt);
+  else if (j.fase === 'defesa') atualizaDefesa(dt); }
+function atualizaAtaque(dt){ const a = at; a.t += dt; let [ex, ey] = eixo();
+  if (toque && !a.chutou) { const dx = toque.x - toque.x0, dy = toque.y - toque.y0, n = Math.hypot(dx, dy); if (n > 10) { ex = dx/Math.max(n, 40); ey = dy/Math.max(n, 40); } }
+  const n = Math.hypot(ex, ey) || 1; if (!a.chutou) { a.x = Math.max(CX0 + 14, Math.min(CX1 - 14, a.x + ex/Math.max(1, n)*165*dt)); a.y = Math.max(CY0 + 46, Math.min(CY1 - 30, a.y + ey/Math.max(1, n)*165*dt)); if (ex) a.dirX = a.dirX*.8 + ex*.2*(1/Math.max(1, n))*5; a.dirX = Math.max(-1, Math.min(1, a.dirX*.985)); }
+  for (const d of a.defs) { const dx = a.x - d.x, dy = a.y - d.y, dd = Math.hypot(dx, dy) || 1; if (!a.chutou) { d.x += dx/dd*d.v*dt; d.y += dy/dd*d.v*dt; }
+    if (!a.chutou && dd < 19) { bip(110, .15, 'square', .05); return fimLance('🛑 Desarmado pelo zagueiro!', '#ff8a80'); } }
+  // o goleiro deles acompanha a bola
+  const alvoK = a.bola ? (a.bola.tk > a.reac ? a.bola.alvo : GX + (a.x - GX)*.4) : GX + (a.x - GX)*.45; a.kx += Math.max(-a.vK*dt, Math.min(a.vK*dt, alvoK - a.kx));
+  if (a.bola) { const b = a.bola; b.tk += dt; b.x += b.vx*dt; b.y += b.vy*dt;
+    if (b.y <= CY0 + 14) { const dentro = Math.abs(b.x - GX) < GW/2 - 4, pega = Math.abs(b.x - a.kx) < 24;
+      if (!dentro) return fimLance('😩 Pra fora!', '#ffcc80'); if (pega) { bip(200, .12, 'triangle', .05); return fimLance('🧤 Defesa do goleiro!', '#ffcc80'); }
+      return golMarcado(true, T(0).elenco[Math.random() < .6 ? 0 : Math.random() < .5 ? 1 : 2]); } }
+  else if (a.t > 7) fimLance('⌛ Demorou demais: o goleiro saiu e ficou com a bola', '#ffcc80'); }
+function atualizaDefesa(dt){ const d = df; d.t += dt; let [ex] = eixo();
+  if (toque) { d.kx += Math.max(-280*dt, Math.min(280*dt, toque.x - d.kx)); } else d.kx += ex*260*dt;
+  d.kx = Math.max(GX - GW/2 - 6, Math.min(GX + GW/2 + 6, d.kx));
+  if (!d.bola) { d.ax += Math.sin(d.t*3 + d.ph)*40*dt; d.ay += d.va*dt; d.ax = Math.max(CX0 + 30, Math.min(CX1 - 30, d.ax));
+    if (d.t > d.tChute || d.ay > CY1 - 150) { const lado = Math.random() < .5 ? -1 : 1, canto = Math.random() < d.canto, alvo = Math.random() < d.fora ? GX + lado*(GW/2 + 12 + Math.random()*20) : GX + lado*(canto ? 42 + Math.random()*24 : Math.random()*36);
+      const dx = alvo - d.ax, dy = (CY1 - 12) - d.ay, n = Math.hypot(dx, dy); d.bola = {x: d.ax, y: d.ay + 10, vx: dx/n*d.vb, vy: dy/n*d.vb, alvo}; ruido(.08, .1); bip(160, .07, 'square', .06); } }
+  else { const b = d.bola; b.x += b.vx*dt; b.y += b.vy*dt;
+    if (b.y >= CY1 - 16) { const dentro = Math.abs(b.x - GX) < GW/2 - 4, pega = Math.abs(b.x - d.kx) < 29;
+      if (!dentro) return fimLance('😮‍💨 Pra fora! Ufa...', '#b9f6ca'); if (pega) { acorde([660, 880]); return fimLance('🧤 QUE DEFESA!', '#b9f6ca'); }
+      return golMarcado(false, artilheiroDe(jogo.adv)); } } }
+// ---------------------------------------------------------- fim do seu jogo, da rodada e da fase
+function terminaMeuJogo(){ apito(3); const a = D.atual, j = jogo;
+  fechaJogo(j.cf, a.perna, {casa: j.casa, fora: j.fora, gc: j.gc, gf: j.gf, lances: j.lances});
+  for (const o of outros) fechaJogo(o.cf, a.perna, o);
+  est = 'menu'; salvarLocal();
+  if (a.perna === 0) { a.perna = 1; salvarLocal(); return telaRodada('ida'); }
+  // volta: decide cada confronto (perna 2 = a volta já foi jogada; se a página recarregar nos pênaltis, eles recomeçam sem repetir o jogo)
+  a.perna = 2; salvarLocal();
+  const meu = j.cf; let precisaPen = false;
+  for (const cf of a.confrontos) { if (cf === meu) { const [ga, gb] = agregado(cf); if (ga === gb) { precisaPen = true; continue; } } decide(cf); }
+  if (precisaPen) return iniciarPenaltis(meu);
+  fechaFase(); }
+function fechaFase(){ const a = D.atual; a.historico.push({fase: FASES[a.fase], confrontos: JSON.parse(JSON.stringify(a.confrontos))});
+  const meu = meuConfronto(), passei = meu && meu.venc === 0;
+  if (a.fase === 3) { a.campeao = a.confrontos[0].venc; fechaEdicao(); salvarLocal(); return telaRodada('fimCopa'); }
+  if (!passei) { a.eliminado = true; salvarLocal(); telaRodada('eliminado'); return; }
+  salvarLocal(); telaRodada('volta'); }
+function sorteiaProxima(){ const a = D.atual, venc = embaralhar(a.confrontos.map(c => c.venc)); a.fase++; a.perna = 0; a.confrontos = pares(venc); salvarLocal(); }
+function simulaRestoDaCopa(){ const a = D.atual;   // eliminado: o computador decide o resto, até o campeão (mesmo que você saia)
+  while (true) { for (const cf of a.confrontos) { if (!cf.ida) fechaJogo(cf, 0, simJogo(cf.a, cf.b)); if (!cf.volta) fechaJogo(cf, 1, simJogo(cf.b, cf.a)); if (cf.venc == null) decide(cf); }
+    if (a.historico.length <= a.fase) a.historico.push({fase: FASES[a.fase], confrontos: JSON.parse(JSON.stringify(a.confrontos))});
+    if (a.fase === 3) { a.campeao = a.confrontos[0].venc; break; } sorteiaProxima(); }
+  fechaEdicao(); salvarLocal(); }
+function fechaEdicao(){ const a = D.atual; if (D.edicoes.some(e => e.num === a.num)) return; const fin = a.confrontos[0], vice = fin.venc === fin.a ? fin.b : fin.a;
+  const art = {}; D.gols.filter(g => g.ed === a.num).forEach(g => { const k = g.jogador + '|' + g.time; art[k] = (art[k] || 0) + 1; });
+  const top = Object.keys(art).sort((x, y) => art[y] - art[x])[0], [jn, ti] = top ? top.split('|') : ['—', 0];
+  D.edicoes.push({num: a.num, campeao: a.campeao, vice, artilheiro: {jogador: jn, time: +ti, gols: art[top] || 0}, meuResultado: a.eliminado ? 'eliminado nas ' + (a.historico.find(h => { const c = h.confrontos.find(x => x.a === 0 || x.b === 0); return c && c.venc !== 0; }) || {fase: '?'}).fase : a.campeao === 0 ? 'CAMPEÃO' : 'vice-campeão', fases: a.historico}); }
+// ---------------------------------------------------------- pênaltis (o seu confronto empatado no agregado)
+let pen = null;
+function iniciarPenaltis(cf){ pen = {cf, ga: 0, gb: 0, k: 0, kicks: [], vez: 'eu', fase: 'mira', t: 0, mira: 0, miraV: 1, bola: null, kx: GX, dive: 0, res: null, nA: 0, nB: 0};
+  est = 'pen'; tela(''); jogo = null; preparaCobranca(); }
+const euSou = () => pen.cf.a === 0 ? 'a' : 'b';
+function preparaCobranca(){ pen.t = 0; pen.bola = null; pen.res = null; pen.dive = 0; pen.kx = GX; pen.escolha = null; pen.fase = pen.vez === 'eu' ? 'mira' : 'defende'; pen.tChute = 1.7 + Math.random()*.6; }
+function penAcao(p){ if (!pen) return;
+  if (pen.vez === 'eu' && pen.fase === 'mira') { pen.fase = 'voando'; const x = GX + pen.mira*(GW/2 + 22); const fa = T(pen.cf.a === 0 ? pen.cf.b : pen.cf.a).forca, acerta = Math.random() < {P: .3, M: .37, G: .44}[fa];
+      const lado = x < GX - 22 ? -1 : x > GX + 22 ? 1 : 0; pen.dive = acerta ? lado : [-1, 0, 1].filter(v => v !== lado)[Math.floor(Math.random()*2)]; pen.bola = {x: GX, y: CY0 + 300, tx: x, t: 0}; ruido(.08, .1); }
+  else if (pen.vez === 'adv' && pen.fase === 'defende') { const x = p ? p.x : null; if (x != null) pen.escolha = x < W/3 ? -1 : x > W*2/3 ? 1 : 0; } }
+function atualizaPen(dt){ const P_ = pen; P_.t += dt;
+  if (P_.vez === 'eu' && P_.fase === 'mira') { P_.mira += P_.miraV*dt*1.25; if (Math.abs(P_.mira) > 1) { P_.miraV *= -1; P_.mira = Math.sign(P_.mira); } }
+  if (P_.vez === 'adv' && P_.fase === 'defende') { const [ex] = eixo(); if (ex) P_.escolha = ex; if (tec.ArrowUp || tec.KeyW) P_.escolha = 0;
+    if (P_.t > P_.tChute) { const fa = T(pen.cf.a === 0 ? pen.cf.b : pen.cf.a).forca, fora = Math.random() < {P: .12, M: .08, G: .05}[fa], lado = [-1, 0, 1][Math.floor(Math.random()*3)];
+      const x = fora ? GX + (Math.random() < .5 ? -1 : 1)*(GW/2 + 14 + Math.random()*16) : GX + lado*(lado ? 34 + Math.random()*26 : Math.random()*14 - 7);
+      P_.dive = P_.escolha == null ? 0 : P_.escolha; P_.fase = 'voando'; P_.bola = {x: GX, y: CY0 + 300, tx: x, t: 0}; ruido(.08, .1); } }
+  if (P_.fase === 'voando') { const b = P_.bola; b.t += dt*2.6; const k = Math.min(1, b.t); b.x = GX + (b.tx - GX)*k; b.y = CY0 + 300 - 280*k; P_.kx = GX + P_.dive*48*Math.min(1, b.t*1.6);
+    if (k >= 1) { const dentro = Math.abs(b.tx - GX) < GW/2 - 4, salvou = dentro && Math.abs(b.tx - P_.kx) < 30, gol = dentro && !salvou; P_.res = gol ? 'GOL' : salvou ? 'DEFENDEU' : 'FORA';
+      const meuChute = P_.vez === 'eu', lado = meuChute ? euSou() : (euSou() === 'a' ? 'b' : 'a'); if (gol) { if (lado === 'a') P_.ga++; else P_.gb++; }
+      P_.kicks.push({lado, gol}); if (lado === 'a') P_.nA++; else P_.nB++;
+      if (gol === meuChute) acorde([523, 784]); else bip(150, .3, 'sawtooth', .05);
+      P_.fase = 'resultado'; P_.t = 0; } }
+  else if (P_.fase === 'resultado' && P_.t > 1.5) { const fimP = penAcabou(); if (fimP) { const cf = P_.cf; cf.pen = [P_.ga, P_.gb]; cf.venc = P_.ga > P_.gb ? cf.a : cf.b; pen = null; est = 'menu'; fechaFase(); return; }
+    P_.vez = P_.vez === 'eu' ? 'adv' : 'eu'; preparaCobranca(); } }
+function penAcabou(){ const {ga, gb, nA, nB} = pen; if (nA <= 5 && nB <= 5) { const restA = 5 - nA, restB = 5 - nB; if (ga + restA < gb || gb + restB < ga) return true; if (nA === 5 && nB === 5 && ga !== gb) return true; return false; }
+  return nA === nB && ga !== gb; }
+// ---------------------------------------------------------- desenho
+function campo(){ ctx.fillStyle = '#1b5e20'; ctx.fillRect(0, CY0 - 12, W, CY1 - CY0 + 24);
+  for (let k = 0; k < 10; k++) { ctx.fillStyle = k % 2 ? '#2e7d32' : '#276b2b'; ctx.fillRect(CX0, CY0 + k*(CY1 - CY0)/10, CX1 - CX0, (CY1 - CY0)/10); }
+  ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = 2; ctx.strokeRect(CX0, CY0, CX1 - CX0, CY1 - CY0); ctx.beginPath(); ctx.moveTo(CX0, (CY0 + CY1)/2); ctx.lineTo(CX1, (CY0 + CY1)/2); ctx.stroke();
+  ctx.beginPath(); ctx.arc(GX, (CY0 + CY1)/2, 46, 0, 7); ctx.stroke();
+  for (const [y, s] of [[CY0, 1], [CY1, -1]]) { ctx.strokeRect(GX - 110, s > 0 ? y : y - 86, 220, 86); ctx.strokeRect(GX - 52, s > 0 ? y : y - 34, 104, 34);
+    ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.fillRect(GX - GW/2, s > 0 ? y - 10 : y, GW, 10); ctx.strokeStyle = 'rgba(0,0,0,.25)'; for (let x = GX - GW/2; x < GX + GW/2; x += 10) { ctx.beginPath(); ctx.moveTo(x, s > 0 ? y - 10 : y); ctx.lineTo(x, s > 0 ? y : y + 10); ctx.stroke(); } ctx.strokeStyle = 'rgba(255,255,255,.75)'; } }
+function jogador(x, y, cor, cor2, rot = ''){ ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(x + 2, y + 4, 10, 6, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = cor; ctx.beginPath(); ctx.arc(x, y, 10, 0, 7); ctx.fill(); ctx.strokeStyle = cor2; ctx.lineWidth = 3; ctx.stroke(); ctx.fillStyle = '#ffe0b2'; ctx.beginPath(); ctx.arc(x, y - 1, 4.2, 0, 7); ctx.fill();
+  if (rot) { ctx.font = 'bold 10px system-ui'; ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.fillText(rot, x, y - 15); } }
+function bola(x, y, r = 6){ ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(x + 2, y + 3, r, r*.6, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.fillStyle = '#222'; ctx.beginPath(); ctx.arc(x, y, r*.38, 0, 7); ctx.fill(); }
+function placarTopo(titulo, sub, l1, l2){ ctx.fillStyle = '#0b1020'; ctx.fillRect(0, 0, W, CY0 - 12); ctx.textAlign = 'center';
+  ctx.fillStyle = '#ffd54f'; ctx.font = 'bold 13px system-ui'; ctx.fillText(titulo, W/2, 17); ctx.fillStyle = '#b0bec5'; ctx.font = '12px system-ui'; ctx.fillText(sub, W/2, 33);
+  ctx.fillStyle = '#fff'; ctx.font = 'bold 17px system-ui'; ctx.fillText(l1, W/2, 59); if (l2) { ctx.fillStyle = '#ffcc80'; ctx.font = 'bold 12px system-ui'; ctx.fillText(l2, W/2, 80); } }
+const tag = id => '[' + T(id).forca + '] ';
+function desenha(){ ctx.clearRect(0, 0, W, H); ctx.fillStyle = '#0b1020'; ctx.fillRect(0, 0, W, H);
+  if (est === 'jogo' && jogo) desenhaJogo(); else if (est === 'pen' && pen) desenhaPen(); else { campo(); ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(0, 0, W, H); } }
+function desenhaJogo(){ const j = jogo, a = D.atual, tc = T(j.casa), tf = T(j.fora);
+  campo(); const eu = T(0), ad = T(j.adv);
+  if (j.fase === 'meio' || j.fase === 'pausa' || j.fase === 'gol' || j.fase === 'intervalo') { for (const p of pecas) jogador(p.x, p.y, p.t ? ad.cor : eu.cor, p.t ? ad.cor2 : eu.cor2);
+    const b = j.bolaM, p0 = pecas[b.de], p1 = pecas[b.para]; if (p0 && p1) bola(p0.x + (p1.x - p0.x)*b.k, p0.y + (p1.y - p0.y)*b.k); }
+  if (j.fase === 'ataque' && at) { jogador(at.kx, CY0 + 14, ad.cor2, ad.cor, 'GOL'); for (const d of at.defs) jogador(d.x, d.y, ad.cor, ad.cor2);
+    jogador(at.x, at.y, eu.cor, eu.cor2, 'VOCÊ'); if (at.bola) bola(at.bola.x, at.bola.y); else { bola(at.x + 6, at.y - 13, 5.5); ctx.strokeStyle = 'rgba(255,235,59,.8)'; ctx.setLineDash([5, 5]); ctx.beginPath(); ctx.moveTo(at.x, at.y - 16); ctx.lineTo(GX + Math.max(-GW/2, Math.min(GW/2, (at.x - GX)*.55 + at.dirX*44)), CY0 + 8); ctx.stroke(); ctx.setLineDash([]); }
+    ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.font = 'bold 11px system-ui'; ctx.textAlign = 'left'; ctx.fillText('⏳ ' + Math.max(0, 7 - at.t).toFixed(1) + 's', CX0 + 6, CY1 - 8);
+    ctx.fillStyle = 'rgba(229,57,53,.92)'; ctx.beginPath(); ctx.arc(BOT_CHUTE.x, BOT_CHUTE.y, BOT_CHUTE.r, 0, 7); ctx.fill(); ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.font = 'bold 14px system-ui'; ctx.fillText('⚽ CHUTAR', BOT_CHUTE.x, BOT_CHUTE.y + 5); }
+  if (j.fase === 'defesa' && df) { jogador(df.ax, df.ay, ad.cor, ad.cor2); if (df.bola) bola(df.bola.x, df.bola.y); else bola(df.ax + 5, df.ay + 13, 5.5);
+    ctx.fillStyle = eu.cor2; ctx.fillRect(df.kx - 22, CY1 - 20, 44, 10); jogador(df.kx, CY1 - 14, eu.cor2, eu.cor, 'VOCÊ'); }
+  const mm = Math.floor(minuto()), e1 = j.casa === 0 ? tc : tc, l1 = tag(j.casa) + tc.nome + '  ' + j.gc + ' x ' + j.gf + '  ' + tf.nome + ' ' + tag(j.fora).trim();
+  let l2 = mm + "'"; if (a.perna === 1) { const ida = j.cf.ida, gIda = id => ida.casa === id ? ida.gc : ida.gf, agC = gIda(j.casa) + j.gc, agF = gIda(j.fora) + j.gf; l2 += ' · agregado ' + agC + ' x ' + agF; }
+  placarTopo('🏆 COPA DO BRASIL — N° ' + ed2(a.num), FASES[a.fase] + ' · ' + (a.perna ? 'jogo de volta' : 'jogo de ida') + ' · 🏟️ ' + tc.estadio, l1, l2);
+  // os outros jogos, ao mesmo tempo
+  const y0 = CY1 + 14; ctx.fillStyle = '#0b1020'; ctx.fillRect(0, CY1 + 12, W, H - CY1); ctx.textAlign = 'left'; ctx.fillStyle = '#ffd54f'; ctx.font = 'bold 11px system-ui'; ctx.fillText('OUTROS JOGOS (' + mm + "')", 10, y0 + 10);
+  outros.forEach((o, k) => { const col = k % 2, lin = Math.floor(k/2), x = 10 + col*236, y = y0 + 26 + lin*17; ctx.font = '11px system-ui'; ctx.fillStyle = '#cfd8dc';
+    const nc = T(o.casa).nome.slice(0, 13), nf = T(o.fora).nome.slice(0, 13); ctx.fillText(nc, x, y); ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.font = 'bold 11px system-ui'; ctx.fillText(o.gc + ' x ' + o.gf, x + 112, y); ctx.textAlign = 'left'; ctx.fillStyle = '#cfd8dc'; ctx.font = '11px system-ui'; ctx.fillText(nf, x + 132, y); });
+  if (ticker[0]) { ctx.fillStyle = 'rgba(255,214,0,.95)'; ctx.fillRect(0, CY1 - 24, W, 22); ctx.fillStyle = '#111'; ctx.font = 'bold 12px system-ui'; ctx.textAlign = 'center'; ctx.fillText(ticker[0].t, W/2, CY1 - 9); }
+  if (j.msg) { ctx.font = 'bold 22px system-ui'; ctx.textAlign = 'center'; const w = Math.min(W - 20, ctx.measureText(j.msg.t).width + 30); ctx.fillStyle = 'rgba(0,0,0,.7)'; ctx.fillRect(W/2 - w/2, (CY0 + CY1)/2 - 26, w, 44); ctx.fillStyle = j.msg.c; ctx.fillText(j.msg.t, W/2, (CY0 + CY1)/2 + 4); } }
+function desenhaPen(){ const P_ = pen, cf = P_.cf, a = D.atual; campo(); const eu = T(0), ad = T(cf.a === 0 ? cf.b : cf.a), meuChute = P_.vez === 'eu';
+  const kc = meuChute ? ad : eu; ctx.fillStyle = kc.cor2; ctx.fillRect(P_.kx - 24 + P_.dive*6, CY0 + 6, 48, 12); jogador(P_.kx, CY0 + 14, kc.cor2, kc.cor, meuChute ? 'GOLEIRO' : 'VOCÊ');
+  jogador(GX - 8, CY0 + 322, meuChute ? eu.cor : ad.cor, meuChute ? eu.cor2 : ad.cor2, meuChute ? 'VOCÊ' : 'COBRADOR');
+  if (P_.bola) bola(P_.bola.x, P_.bola.y, 7 - 2*Math.min(1, P_.bola.t)); else bola(GX, CY0 + 300, 7);
+  if (meuChute && P_.fase === 'mira') { const x = GX + P_.mira*(GW/2 + 22); ctx.strokeStyle = '#ffeb3b'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, CY0 + 2, 10, 0, 7); ctx.moveTo(x - 15, CY0 + 2); ctx.lineTo(x + 15, CY0 + 2); ctx.stroke(); }
+  if (!meuChute && P_.fase === 'defende') { ctx.fillStyle = 'rgba(255,255,255,.12)'; const e = P_.escolha; if (e != null) ctx.fillRect(e === -1 ? 0 : e === 1 ? W*2/3 : W/3, CY0 + 30, W/3, 220);
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 14px system-ui'; ctx.textAlign = 'center'; ctx.fillText('Escolha o canto: ← · ↑ meio · →  (ou toque à esquerda, no meio ou à direita)', W/2, CY0 + 270); }
+  const nm = id => T(id).nome; placarTopo('🏆 COPA DO BRASIL — N° ' + ed2(a.num) + ' · PÊNALTIS', FASES[a.fase] + ' · empate no agregado', nm(cf.a) + '  ' + P_.ga + ' x ' + P_.gb + '  ' + nm(cf.b),
+    meuChute ? (P_.fase === 'mira' ? 'Sua cobrança: aperte ESPAÇO (ou toque) quando a mira estiver no canto!' : '') : 'O adversário vai bater: escolha o canto para pular!');
+  // as bolinhas das cobranças
+  for (const [lado, y] of [['a', CY1 + 40], ['b', CY1 + 70]]) { const ks = P_.kicks.filter(k => k.lado === lado); ctx.fillStyle = '#fff'; ctx.font = 'bold 12px system-ui'; ctx.textAlign = 'left'; ctx.fillText(nm(lado === 'a' ? cf.a : cf.b).slice(0, 18), 12, y + 4);
+    for (let k = 0; k < Math.max(5, ks.length); k++) { ctx.fillStyle = k < ks.length ? (ks[k].gol ? '#00e676' : '#ff5252') : '#455a64'; ctx.beginPath(); ctx.arc(190 + k*24, y, 8, 0, 7); ctx.fill(); } }
+  if (P_.fase === 'resultado') { const t = P_.res === 'GOL' ? '⚽ GOL!' : P_.res === 'DEFENDEU' ? '🧤 DEFENDEU!' : '😮 PRA FORA!'; ctx.font = 'bold 30px system-ui'; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(0,0,0,.7)'; ctx.fillRect(W/2 - 120, 300, 240, 50); ctx.fillStyle = '#ffeb3b'; ctx.fillText(t, W/2, 336); } }
+// ---------------------------------------------------------- telas (menus)
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'})[c]);
+const linhaJogo = (j, destaca) => '<tr' + (destaca ? ' style="background:#1e5bd8;font-weight:800"' : '') + '><td style="text-align:right;padding:1px 4px">' + '<small style="opacity:.7">[' + T(j.casa).forca + ']</small> ' + esc(nomeT(j.casa)) + '</td><td style="padding:1px 6px"><b>' + j.gc + ' x ' + j.gf + '</b></td><td style="text-align:left;padding:1px 4px">' + esc(nomeT(j.fora)) + ' <small style="opacity:.7">[' + T(j.fora).forca + ']</small></td></tr>';
+function quadroConfrontos(cfs, so){ return '<table style="margin:4px auto;font-size:12px;border-collapse:collapse">' + cfs.map(cf => { const meu = cf.a === 0 || cf.b === 0;
+  let s = ''; if (cf.ida && (so !== 'volta')) s += linhaJogo(cf.ida, meu); if (cf.volta && so !== 'ida') s += linhaJogo(cf.volta, meu);
+  if (cf.venc != null && so !== 'ida') { const [ga, gb] = agregado(cf); s += '<tr><td colspan="3" style="font-size:11px;opacity:.85;padding-bottom:5px">agregado ' + esc(nomeT(cf.a)) + ' ' + ga + ' x ' + gb + ' ' + esc(nomeT(cf.b)) + (cf.pen ? ' · pênaltis ' + cf.pen[0] + ' x ' + cf.pen[1] : '') + ' → <b style="color:#b9f6ca">' + esc(nomeT(cf.venc)) + '</b></td></tr>'; }
+  else if (!cf.ida) s += '<tr' + (meu ? ' style="background:#1e5bd8;font-weight:800"' : '') + '><td style="text-align:right;padding:1px 4px"><small style="opacity:.7">[' + T(cf.a).forca + ']</small> ' + esc(nomeT(cf.a)) + '</td><td>x</td><td style="text-align:left;padding:1px 4px">' + esc(nomeT(cf.b)) + ' <small style="opacity:.7">[' + T(cf.b).forca + ']</small></td></tr>';
+  return s; }).join('') + '</table>'; }
+const botoesArquivo = () => "<div style='margin-top:6px'><button class='sec' onclick='baixar()'>💾 Baixar arquivo (.json)</button> <button class='sec' onclick=\"$('arq').click()\">📂 Carregar arquivo</button> <button class='sec' onclick='telaRecordes()'>🏅 Recordes</button> <button class='sec' onclick='telaRegras()'>📜 Regras</button></div><input id='arq' type='file' accept='.json,application/json' style='display:none' onchange='carregar(this.files[0])'><div id='txtArq'></div>";
+function cabecalho(){ const a = D.atual, eu = T(0); return '<p style="font-size:13px;margin:2px 0">' + eu.mascote.emoji + ' <b>' + esc(eu.nome) + '</b> (' + esc(eu.apelido) + ') · 🏟️ ' + esc(eu.estadio) + ' · 📣 ' + esc(eu.torcida) + '</p>'; }
+function telaRodada(tipo){ const a = D.atual; est = 'menu';
+  if (tipo === 'ida' || tipo === 'inicio') { const cf = meuConfronto(), prox = cf ? (a.perna === 0 ? 'Ida: ' + nomeT(cf.a) + ' x ' + nomeT(cf.b) : 'Volta: ' + nomeT(cf.b) + ' x ' + nomeT(cf.a)) : '';
+    tela('<h1 style="font-size:22px">🏆 Copa do Brasil — N° ' + ed2(a.num) + '</h1>' + cabecalho() + '<p class="grande" style="font-size:16px">' + FASES[a.fase] + (tipo === 'ida' ? ' · resultados da ida' : ' · os confrontos') + '</p>' + quadroConfrontos(a.confrontos, tipo === 'ida' ? 'ida' : null) +
+      '<p style="font-size:14px">Próximo jogo — <b>' + esc(prox) + '</b> (5 minutos)</p><button onclick="audio(); iniciarMeuJogo()">⚽ Jogar ' + (a.perna ? 'a volta' : 'a ida') + '</button>' + botoesArquivo()); return; }
+  if (tipo === 'volta') { tela('<h1 style="font-size:22px">✅ Classificado!</h1>' + cabecalho() + '<p class="grande" style="font-size:16px">' + FASES[a.fase] + ' · resultados</p>' + quadroConfrontos(a.confrontos) +
+      '<button onclick="audio(); sorteiaProxima(); telaRodada(\'inicio\')">🎲 Sortear os confrontos da ' + FASES[a.fase + 1].toLowerCase() + '</button>' + botoesArquivo()); return; }
+  if (tipo === 'eliminado') { const fase = FASES[a.fase]; simulaRestoDaCopa(); const ed = D.edicoes[D.edicoes.length - 1];
+    tela('<h1 style="font-size:22px">😓 Eliminado nas ' + fase.toLowerCase() + '</h1>' + cabecalho() + '<p style="font-size:13px">O computador decidiu o resto da Copa:</p>' + resumoCopa(ed) +
+      '<button onclick="audio(); novaEdicao(); telaRodada(\'inicio\')">🆕 Disputar a Copa N° ' + ed2(a.num + 1) + '</button>' + botoesArquivo()); return; }
+  if (tipo === 'fimCopa') { const ed = D.edicoes[D.edicoes.length - 1], camp = ed.campeao === 0;
+    if (camp) acorde([523, 659, 784, 1046, 1318]);
+    tela('<h1 style="font-size:24px">' + (camp ? '🏆 CAMPEÃO DA COPA DO BRASIL!' : '🥈 Vice-campeão') + '</h1>' + cabecalho() + resumoCopa(ed) +
+      '<button onclick="audio(); novaEdicao(); telaRodada(\'inicio\')">🆕 Disputar a Copa N° ' + ed2(a.num + 1) + '</button>' + botoesArquivo()); } }
+function resumoCopa(ed){ return '<p style="font-size:15px">🏆 Campeão: <b>' + esc(nomeT(ed.campeao)) + '</b> · 🥈 Vice: ' + esc(nomeT(ed.vice)) + '<br>👟 Artilheiro: ' + esc(ed.artilheiro.jogador) + ' (' + esc(nomeT(ed.artilheiro.time)) + ') · ' + ed.artilheiro.gols + ' gols</p>' +
+  ed.fases.map(f => '<details style="text-align:left;font-size:12px"><summary style="cursor:pointer"><b>' + f.fase + '</b></summary>' + quadroConfrontos(f.confrontos) + '</details>').join(''); }
+function recordes(){ const r = {copas: {}, vit: {}, art: {}, gol: null, inv: {}, seq: {}};
+  for (const e of D.edicoes) r.copas[e.campeao] = (r.copas[e.campeao] || 0) + 1;
+  for (const g of D.gols) { const k = g.jogador + ' (' + nomeT(g.time) + ')'; r.art[k] = (r.art[k] || 0) + 1; }
+  const cur = {}, curW = {};
+  for (const j of D.jogos) { const dif = j.gc - j.gf;
+    if (!r.gol || Math.abs(dif) > Math.abs(r.gol.gc - r.gol.gf)) r.gol = j;
+    for (const [id, g, s] of [[j.casa, j.gc, j.gf], [j.fora, j.gf, j.gc]]) { if (g > s) r.vit[id] = (r.vit[id] || 0) + 1;
+      cur[id] = g >= s ? (cur[id] || 0) + 1 : 0; r.inv[id] = Math.max(r.inv[id] || 0, cur[id]);
+      curW[id] = g > s ? (curW[id] || 0) + 1 : 0; r.seq[id] = Math.max(r.seq[id] || 0, curW[id]); } }
+  const top = (o, nome = id => nomeT(id)) => { const ks = Object.keys(o).sort((a, b) => o[b] - o[a]); return ks.length ? ks.slice(0, 3).map(k => esc(nome(k)) + ' (' + o[k] + ')').join(' · ') : '—'; };
+  return {top, r}; }
+function telaRecordes(){ const {top, r} = recordes(), g = r.gol, eu = T(0);
+  const meus = D.jogos.filter(j => j.casa === 0 || j.fora === 0), mv = meus.filter(j => (j.casa === 0 ? j.gc > j.gf : j.gf > j.gc)).length, me = meus.filter(j => j.gc === j.gf).length;
+  tela('<h1 style="font-size:22px">🏅 Recordes da Copa do Brasil</h1><table style="margin:4px auto;font-size:13px;text-align:left">' + [
+    ['🏆 Mais Copas do Brasil', top(r.copas)], ['👟 Artilharia (todas as copas)', top(r.art, k => k)], ['💪 Time mais vitorioso', top(r.vit)],
+    ['💥 Maior goleada', g ? esc(nomeT(g.casa)) + ' ' + g.gc + ' x ' + g.gf + ' ' + esc(nomeT(g.fora)) + ' (Copa N° ' + ed2(g.ed) + ', ' + FASES[g.fase].toLowerCase() + ')' : '—'],
+    ['🛡️ Maior tempo invicto (jogos sem perder)', top(r.inv)], ['🔥 Mais vitórias consecutivas', top(r.seq)],
+    [eu.mascote.emoji + ' ' + esc(eu.nome), meus.length + ' jogos · ' + mv + ' vitórias · ' + me + ' empates · ' + (r.copas[0] || 0) + ' título(s)']].map(([a, b]) => '<tr><td style="padding:2px 6px;vertical-align:top">' + a + '</td><td style="padding:2px 6px"><b>' + b + '</b></td></tr>').join('') + '</table>' +
+    (D.edicoes.length ? '<p style="font-size:14px;margin:6px 0 2px"><b>📜 Campeões</b></p><table style="margin:0 auto;font-size:12.5px">' + D.edicoes.slice().reverse().map(e => '<tr><td>N° ' + ed2(e.num) + '</td><td style="text-align:left;padding:0 6px">🏆 ' + esc(nomeT(e.campeao)) + '</td><td style="opacity:.8">👟 ' + esc(e.artilheiro.jogador) + ' (' + e.artilheiro.gols + ')</td><td style="opacity:.8">você: ' + esc(e.meuResultado) + '</td></tr>').join('') + '</table>' : '') +
+    '<button onclick="voltarMenu()">⬅️ Voltar</button>'); }
+function telaRegras(){ tela('<h1 style="font-size:22px">📜 Regras da Copa do Brasil</h1><div style="text-align:left;font-size:13px;line-height:1.5;max-width:430px;margin:0 auto"><ul style="padding-left:18px;margin:4px 0">' +
+  '<li><b>16 times</b> no mata-mata: oitavas, quartas, semifinal e final. Os confrontos de cada fase são <b>sorteados</b>.</li>' +
+  '<li>Cada confronto tem <b>jogo de ida e jogo de volta</b> (o mando muda). Passa quem fizer mais gols somando os dois jogos (<b>agregado</b>). Empatou no agregado: <b>pênaltis</b> (5 cobranças para cada lado; persistindo o empate, alternadas até alguém errar).</li>' +
+  '<li>Cada jogo dura <b>5 minutos</b> (90 minutos no relógio do jogo), com intervalo.</li>' +
+  '<li><b>Atacando</b>, você controla o jogador com a bola: <b>setas</b> (ou arraste o dedo) para andar e driblar os zagueiros; <b>ESPAÇO</b> (ou o botão ⚽ CHUTAR, ou um toque rápido) para chutar. A linha amarela mostra a mira: ande para os lados para mudar o canto. Se o zagueiro encostar, ele rouba a bola.</li>' +
+  '<li><b>Defendendo</b>, você é o goleiro: <b>← →</b> (ou arraste o dedo) para se mexer de um lado para o outro e pegar o chute.</li>' +
+  '<li><b>Pênaltis:</b> na sua cobrança, a mira passeia pelo gol: aperte ESPAÇO (ou toque) na hora certa (no canto é difícil de pegar, mas pode ir para fora). Na do adversário, escolha o canto (← · ↑ meio · →, ou toque à esquerda, no meio ou à direita).</li>' +
+  '<li><b>Força dos times</b> (aparece ao lado do nome): <b>[G]</b> time grande (forte), <b>[M]</b> time médio, <b>[P]</b> time pequeno (fraco). Time grande ataca mais, chuta mais forte e no canto, e o goleiro reage mais rápido. Seu time é [M]. Jogar em casa ajuda um pouco.</li>' +
+  '<li><b>Os outros jogos</b> da rodada acontecem ao mesmo tempo que o seu: o placar deles aparece embaixo e muda ao vivo (o computador sorteia os gols minuto a minuto, de acordo com a força de cada time).</li>' +
+  '<li>Se você for eliminado, o computador decide o resto da Copa até o campeão.</li>' +
+  '<li><b>💾 Arquivo .json:</b> guarda tudo: todas as Copas, todos os jogos, os artilheiros e os recordes. Pode parar depois de qualquer jogo: baixe o arquivo e, quando voltar, carregue-o para continuar de onde parou (o jogo também fica salvo neste navegador).</li>' +
+  '<li><b>🏅 Recordes:</b> mais Copas do Brasil, artilharia, time mais vitorioso, maior goleada, maior tempo invicto e mais vitórias consecutivas.</li></ul></div><button onclick="voltarMenu()">⬅️ Voltar</button>'); }
+function voltarMenu(){ const a = D && D.atual; if (!a) return telaCriar();
+  if (D.edicoes.some(e => e.num === a.num)) { const ed = D.edicoes[D.edicoes.length - 1]; tela('<h1 style="font-size:22px">🏆 Copa N° ' + ed2(a.num) + ' encerrada</h1>' + cabecalho() + resumoCopa(ed) + '<button onclick="audio(); novaEdicao(); telaRodada(\'inicio\')">🆕 Disputar a Copa N° ' + ed2(a.num + 1) + '</button>' + botoesArquivo()); return; }
+  if (a.perna === 1) return telaRodada('ida');
+  if (a.perna === 2) { const meu = meuConfronto(); if (meu && meu.venc == null) { for (const cf of a.confrontos) if (cf !== meu && cf.venc == null) decide(cf); return iniciarPenaltis(meu); }
+    if (a.eliminado) return telaRodada('eliminado'); if (meu && meu.venc === 0 && a.historico.length > a.fase) return telaRodada('volta'); return fechaFase(); }
+  if (a.fase > 0 || a.confrontos.some(c => c.ida)) { const meu = meuConfronto(); if (meu && meu.venc === 0) return telaRodada('volta'); }
+  telaRodada('inicio'); }
+function baixar(){ const txt = JSON.stringify(D), a0 = D.atual, nome = 'copa_do_brasil_' + T(0).nome.replace(/[^\w]+/g, '_') + '_n' + ed2(a0.num) + '_' + FASES[a0.fase].split(' ')[0].toLowerCase() + (a0.perna ? '_volta' : '_ida') + '.json';
+  try { const url = URL.createObjectURL(new Blob([txt], {type: 'application/json'})), a = document.createElement('a'); a.href = url; a.download = nome; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000); } catch (e) {}
+  const b = $('txtArq'); if (b) b.innerHTML = '<p style="font-size:11px;margin:4px 0">Se o download não começou, copie o texto e salve num arquivo <b>' + nome + '</b>:</p><textarea readonly style="width:100%;height:60px;font-size:10px" onclick="this.select()">' + esc(txt) + '</textarea>'; }
+function carregar(f){ if (!f) return; const fr = new FileReader(); fr.onload = () => { try { const d = JSON.parse(fr.result); if (!d || d.tipo !== 'copa_brasil' || !d.times || !d.atual) throw 0; D = d; salvarLocal(); voltarMenu(); }
+  catch (e) { const b = $('txtArq'); if (b) b.innerHTML = '<p style="color:#ff8a80">⚠️ Esse arquivo não é da Copa do Brasil.</p>'; } }; fr.readAsText(f); }
+// ---------------------------------------------------------- criar o seu time
+let cria = {cor: '#c62828', cor2: '#ffffff', mascote: '🦁'};
+function telaCriar(){ const g = id => ($(id) && $(id).value) || '';
+  const bol = (pref, c, sel) => '<span onclick="guardaCria(); cria.' + pref + '=\'' + c + '\'; telaCriar()" style="display:inline-block;width:22px;height:22px;margin:2px;border-radius:11px;cursor:pointer;background:' + c + ';border:3px solid ' + (sel ? '#4fc3ff' : '#555') + '"></span>';
+  const inp = (id, ph, v) => '<input id="' + id + '" maxlength="24" placeholder="' + ph + '" value="' + esc(v || '') + '" style="width:92%;font-size:15px;padding:6px;border-radius:8px;border:none;margin:2px 0">';
+  tela('<h1 style="font-size:22px">🏆 Copa do Brasil</h1><p style="font-size:13px">Crie o seu time e dispute o mata-mata contra 15 times. Leia as 📜 regras!</p><div style="text-align:left;max-width:400px;margin:0 auto;font-size:13px">' +
+    '<b>Nome do time</b>' + inp('fNome', 'Ex.: Esperança FC', cria.nome) + '<b>Apelido do time</b>' + inp('fApe', 'Ex.: Os Guerreiros da Esperança', cria.apelido) + '<b>🏟️ Nome do seu estádio</b>' + inp('fEst', 'Ex.: Estádio da Esperança', cria.estadio) +
+    '<b>📣 Apelido da torcida</b>' + inp('fTor', 'Ex.: Fiel Esperança', cria.torcida) + '<b>Mascote</b> ' + inp('fMasc', 'Nome do mascote (ex.: Leão Esperto)', cria.mascoteNome) +
+    '<div>' + MASCOTES.map(m => '<span onclick="guardaCria(); cria.mascote=\'' + m + '\'; telaCriar()" style="font-size:24px;cursor:pointer;padding:2px 4px;border-radius:8px;' + (cria.mascote === m ? 'background:#4f7cff' : '') + '">' + m + '</span>').join('') + '</div>' +
+    '<b>Cor principal</b><div>' + CORES.map(c => bol('cor', c, cria.cor === c)).join('') + '</div><b>Segunda cor</b><div>' + CORES.map(c => bol('cor2', c, cria.cor2 === c)).join('') + '</div></div>' +
+    '<button onclick="audio(); criarTime()">⚽ Começar a Copa N° 01</button><div style="margin-top:6px"><button class="sec" onclick="$(\'arq\').click()">📂 Já tenho um arquivo (.json)</button> <button class="sec" onclick="telaRegras()">📜 Regras</button></div><input id="arq" type="file" accept=".json,application/json" style="display:none" onchange="carregar(this.files[0])"><div id="txtArq"></div>'); }
+function guardaCria(){ const g = id => ($(id) && $(id).value.trim()) || ''; cria.nome = g('fNome'); cria.apelido = g('fApe'); cria.estadio = g('fEst'); cria.torcida = g('fTor'); cria.mascoteNome = g('fMasc'); }
+function criarTime(){ guardaCria(); const nome = cria.nome || 'Esperança FC';
+  novosDados({nome, apelido: cria.apelido || 'Os Guerreiros', estadio: cria.estadio || 'Estádio ' + nome, torcida: cria.torcida || 'Torcida ' + nome, mascote: {emoji: cria.mascote, nome: cria.mascoteNome || 'Mascote'}, cor: cria.cor, cor2: cria.cor2 === cria.cor ? '#ffffff' : cria.cor2});
+  telaRodada('inicio'); }
+carregarLocal(); if (D) voltarMenu(); else telaCriar();
+requestAnimationFrame(passo);
+"""
+
+
+def jogo_copa_brasil():
+    jogo_html(pagina_tech(480, TELA_DIV, COPA_BR_JS), 760)
+    st.caption("⌨️ Setas para andar (ou mexer o goleiro) e ESPAÇO para chutar · 📱 arraste o dedo para andar e toque no ⚽ CHUTAR. 💾 Baixe o arquivo .json para guardar e continuar depois. 🔊 Ligue o som.")
 
 
 # ---------------------------------------------------------------- ⚽ Totó (Pebolim)
@@ -44506,6 +45120,7 @@ CATEGORIAS = {
         "⬆️ Maior ou Menor": lambda: jogo_novos6("maior"),
         "🔘 Futebol de Botão": lambda: jogo_novos6("botao"),
         "⚽ Totó (Pebolim)": jogo_toto,
+        "🏆 Copa do Brasil": jogo_copa_brasil,
         "🏐 Vôlei Cabeçudo": lambda: jogo_novos6("volei"),
         "✊ Porrinha": lambda: jogo_novos6("porrinha"),
         "🐆 Jogo da Onça": lambda: jogo_novos6("onca"),
@@ -45226,8 +45841,8 @@ def _ir_inicio():
 BUSCA_TIPOS = {   # o que a pessoa digita -> palavras que aparecem no nome ou na explicação dos jogos
     "cartas": ["poquer", "poker", "duelo de magos", "mao lendaria", "bingo", "carta", "baralho", "truco", "pif", "paciencia", "vinte e um", "mao de ouro", "sorte"],
     "palavras": ["palavra", "letra", "anagrama", "forca", "caca-palavras", "digita", "bandeira", "capitais"],
-    "futebol": ["botao", "futsal", "penalti", "embaixadinha", "futebol", "bola", "pebolim", "toto"],
-    "esporte": ["boxe", "botao", "pebolim", "volei", "futsal", "penalti", "embaixadinha", "futebol", "cesta", "boliche", "sinuca", "golfe", "hoquei", "pingue", "dardos", "formula", "rali"],
+    "futebol": ["botao", "futsal", "penalti", "embaixadinha", "futebol", "bola", "pebolim", "toto", "copa do brasil"],
+    "esporte": ["boxe", "botao", "pebolim", "copa do brasil", "volei", "futsal", "penalti", "embaixadinha", "futebol", "cesta", "boliche", "sinuca", "golfe", "hoquei", "pingue", "dardos", "formula", "rali"],
     "corrida": ["corrida", "corre", "rali", "carro", "moto", "formula", "estacionamento", "onibus", "corredor"],
     "tiro": ["tiro", "mira", "flecha", "atira", "arqueiro", "dardos", "alvo", "bolhas", "invasores", "asteroides", "duelo", "misseis", "catapulta", "estilingue"],
     "quebra-cabeca": ["enigma de einstein", "farao", "caca ao tesouro", "templo", "mansao", "enigmas", "laser", "pontes entre", "gaiolas", "resta um", "quebra", "encaixe", "sudoku", "labirinto", "deslizante", "pixel", "hanoi", "canos", "porcas", "tubos", "setas", "rainhas", "caminho", "gelo", "inunda", "hexagona", "desembaraca", "apague", "senha", "empurra"],
