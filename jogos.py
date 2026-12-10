@@ -19876,22 +19876,58 @@ function pessoa(L, x, z, ry, nome, seat, extra){ if (L === SED && nome === 'cint
   const g = gente(L); g.position.set(x, 0, z); g.rotation.y = ry; add(g);
   const a = {u: g.userData, p: g, seat: seat || .5}; aplicar(a, Object.assign(pose(nome, 1.3, a), extra || {}), 1); g.updateMatrixWorld(true);
   modVestir(g, L);
-  const u = g.userData; if (u.cab) VIVOS.push({u, g, nome: L.nome, ph: Math.random()*7, ry0: g.rotation.y, cx: u.cab.rotation.x, cy: u.cab.rotation.y, dorme: nome === 'dormindo',
+  const u = g.userData; if (u.cab) VIVOS.push({u, g, nome: L.nome, pose: nome, ph: Math.random()*7, ry0: g.rotation.y, cx: u.cab.rotation.x, cy: u.cab.rotation.y, dorme: nome === 'dormindo',
     gest: ['pe', 'tenso', 'sentado', 'cintura'].includes(nome) && (!extra || !Object.keys(extra).length) && !['servir', 'combate', 'serv1', 'serv2', 'serv3'].includes(window.CASA_CENA)}); return g; }
-function vivos(t){ for (const v of VIVOS) { const u = v.u, k = t + v.ph;
+// 👀 conversa: quem fala olha para quem escuta (o último a falar com ele, o viajante ou a câmera); quem escuta olha para quem fala.
+// A cabeça vira devagar, sem tranco, e quando a conversa acaba volta ao jeito da cena. Cenas coreografadas marcam userData.semOlhar.
+const _gA = new T.Vector3(), _gB = new T.Vector3(), _gQ = new T.Quaternion(), _gE = new T.Euler();
+const ehViajante = v => !!v.nome && (v.nome === JOG.nome || /^Voce/.test(v.nome));
+const cabDe = v => (v.u.cab || v.g).getWorldPosition(new T.Vector3());
+const pertoDe = (a, b, d) => a.g.visible !== false && b.g.visible !== false && a.g.getWorldPosition(_gA).distanceTo(b.g.getWorldPosition(_gB)) < (d || 7);
+const CHAMA = {Sedutora: /\bnatasha\b/, Princesa: /\b(sofia|princesa)\b/, Lazaro: /\bl[áa]zaro\b/, Gangster: /\bsalvatore\b/, Rei: /\b(majestade|meu rei|pai)\b/};
+const SEM_OLHAR = ['dormindo', 'deitado', 'caido', 'morto', 'ajoelhado_morto'];
+function alvosConversa(t){ const M = new Map(); if (!FALA.quem || t > FALA.ate + 8 || window.CENA_ESPERA) return M;   // até 8 s depois da fala, os olhares continuam no par da conversa
+  const fal = VIVOS.find(v => v.nome === FALA.quem && v.g.visible !== false);
+  if (fal) { const ant = FALA.ant && VIVOS.find(v => v.nome === FALA.ant && v !== fal), eu = VIVOS.find(v => ehViajante(v) && v !== fal);
+    const chamou = VIVOS.find(v => v !== fal && !ehViajante(v) && CHAMA[v.nome] && CHAMA[v.nome].test(FALA.txt || '') && pertoDe(fal, v));   // chamou alguém pelo nome: fala com ele
+    const ouv = ehViajante(fal) ? (ant && pertoDe(fal, ant) ? ant : VIVOS.filter(v => v !== fal && pertoDe(fal, v, 5)).sort((x, y) => x.g.position.distanceTo(fal.g.position) - y.g.position.distanceTo(fal.g.position))[0])
+      : chamou || (eu && pertoDe(fal, eu) ? eu : ant && pertoDe(fal, ant) ? ant : null);   /* os personagens falam com o viajante; o viajante responde a quem falou com ele */
+    M.set(fal, ouv ? cabDe(ouv) : cam.position.clone());   /* sem ninguém na cena: ele fala com o viajante, que é a câmera */
+    for (const v of VIVOS) if (v !== fal && pertoDe(v, fal)) M.set(v, cabDe(fal)); }
+  else if (FALA.quem === JOG.nome) for (const v of VIVOS) M.set(v, cam.position.clone());   /* o viajante fala pela câmera: quem está ali olha para ele */
+  return M; }
+// piscar de gente: intervalos irregulares (às vezes duas piscadas seguidas), a pálpebra desce e sobe suave, e quase sempre pisca ao começar a falar ou ao virar o olhar
+function piscaDe(o, t, forca){ if (o.pt == null) o.pt = t + .5 + Math.random()*2.5;
+  if (forca && t > (o.pf || 0) && t < o.pt - .25) { o.pt = t + .05; o.pf = t + 2.5; }
+  if (t > o.pt + .17) { const dupla = Math.random() < .18; o.pt = t + (dupla ? .28 : 2 + Math.random()*4.2); }
+  const d = t - o.pt; return d < 0 || d > .17 ? 0 : d < .06 ? d/.06 : 1 - (d - .06)/.11; }
+function vivos(t){ const ALV = alvosConversa(t); for (const v of VIVOS) { const u = v.u, k = t + v.ph, dt = Math.min(.1, Math.max(0, t - (v.tU ?? t))); v.tU = t;
     if (u.tor) u.tor.scale.y = 1 + .014*Math.sin(k*1.7);
-    u.cab.rotation.x = v.cx + .03*Math.sin(k*.53) + .015*Math.sin(k*1.9);
-    u.cab.rotation.y = v.cy + .09*Math.sin(k*.31) + .04*Math.sin(k*.83);
+    // o olhar: ângulo até a cabeça de quem conversa com ele, relativo ao corpo (nunca vira mais que um ombro: alvo nas costas, não procura)
+    let alvo = !v.dorme && !SEM_OLHAR.includes(v.pose) && !v.g.userData.semOlhar ? ALV.get(v) : null, gy = v.cy, gx = v.cx;
+    if (alvo) { const h = cabDe(v), dx = alvo.x - h.x, dz = alvo.z - h.z, dy = alvo.y - h.y; v.g.getWorldQuaternion(_gQ); _gE.setFromQuaternion(_gQ, 'YXZ');
+      let yaw = Math.atan2(dx, dz) - _gE.y - (u.tor ? u.tor.rotation.y : 0); while (yaw > Math.PI) yaw -= 2*Math.PI; while (yaw < -Math.PI) yaw += 2*Math.PI;
+      if (Math.abs(yaw) > 1.75) alvo = null; else { gy = Math.max(-1.05, Math.min(1.05, yaw)); gx = Math.max(-.38, Math.min(.42, -Math.atan2(dy, Math.hypot(dx, dz))*.8)); } }
+    v.gw = (v.gw || 0) + ((alvo ? 1 : 0) - (v.gw || 0))*Math.min(1, dt*2.2);
+    if (alvo) { const mud = v.gyA != null && Math.abs(gy - v.gyA) > .35; v.gyA = gy; v.gxA = gx; if (mud) v.olhou = t; }   // virou o olhar para outra pessoa: pisca junto
+    v.gy = v.gy ?? v.cy; v.gx = v.gx ?? v.cx; const kk = Math.min(1, dt*4.2); v.gy += ((v.gyA ?? v.cy) - v.gy)*kk; v.gx += ((v.gxA ?? v.cx) - v.gx)*kk;
+    const w = v.gw, bal = 1 - .6*w;   // olhando para alguém, a cabeça balança menos
+    u.cab.rotation.x = v.cx + (v.gx - v.cx)*w + (.03*Math.sin(k*.53) + .015*Math.sin(k*1.9))*bal;
+    u.cab.rotation.y = v.cy + (v.gy - v.cy)*w + (.09*Math.sin(k*.31) + .04*Math.sin(k*.83))*bal;
+    u.olhaW = w; u.olharYaw = (v.gy - v.cy)*w; u.olhoRes = alvo ? Math.max(-.3, Math.min(.3, (v.gyA - v.gy)*w)) : 0;   // os olhos chegam antes da cabeça
     v.g.rotation.y = v.ry0 + .025*Math.sin(k*.23);
     const fala = v.nome && v.nome === FALA.quem && t < FALA.ate;   // quem está falando mexe a boca e a cabeça
-    if (u.boca) u.boca.scale.y = fala ? 1 + Math.abs(Math.sin(t*12.5 + v.ph))*2.7 : 1;
-    if (fala) u.cab.rotation.x += .035*Math.sin(t*5.5);
-    if (u.olhos && !v.dorme) { const pp = k % (u.pisca || 3.1); for (const o of u.olhos) o.scale.y = pp < .12 ? .1 : 1;
+    if (fala && !v.falava) v.olhou = t; v.falava = fala;
+    if (u.boca) { const vz = fala ? visema() : [0, 0]; v.bA = (v.bA || 0) + (vz[0] - (v.bA || 0))*.45; u.boca.scale.y = 1 + v.bA*2.8; }   // a boca segue as sílabas da fala
+    if (fala) u.cab.rotation.x += .03*Math.sin(t*5.5)*(.5 + .5*(v.bA || 0));
+    u.piscaK = v.dorme ? 1 : piscaDe(v.pk = v.pk || {}, t, v.olhou && t - v.olhou < .2);
+    if (u.olhos && !v.dorme) { for (const o of u.olhos) o.scale.y = 1 - .9*u.piscaK;
       // o olhar passeia: pequenos saltos de vez em quando, como gente de verdade
       if (!v.olhar) { v.olhar = {t: 0, dx: 0, dy: 0, x: 0, y: 0}; for (const o of u.olhos) o.userData.b = o.position.clone(); }
-      const ol = v.olhar; if (t > ol.t) { ol.t = t + 1.4 + Math.random()*2.8; const longe = Math.random() < .55; ol.dx = longe ? (Math.random()*2 - 1)*.009 : 0; ol.dy = longe ? (Math.random()*2 - 1)*.004 : 0; }
+      const ol = v.olhar; if (t > ol.t) { ol.t = t + 1.4 + Math.random()*2.8; const longe = Math.random() < .55*(1 - .8*v.gw); ol.dx = longe ? (Math.random()*2 - 1)*.009 : 0; ol.dy = longe ? (Math.random()*2 - 1)*.004 : 0; }   // conversando, o olhar quase não foge
       ol.x += (ol.dx - ol.x)*.35; ol.y += (ol.dy - ol.y)*.35; for (const o of u.olhos) if (o.userData.b) o.position.set(o.userData.b.x + ol.x, o.userData.b.y + ol.y, o.userData.b.z); }
-    if (u.boca && !fala) u.boca.scale.x = 1 + .1*Math.sin(k*.37) + .05*Math.sin(k*1.1);   // a boca nunca fica parada de vez
+    if (u.boca) u.boca.scale.x = fala ? 1 + .35*(v.bL || 0) : 1 + .1*Math.sin(k*.37) + .05*Math.sin(k*1.1);   // a boca nunca fica parada de vez
+    if (u.boca && fala) { const vz = visema(); v.bL = (v.bL || 0) + (vz[1] - (v.bL || 0))*.45; }
     // gestos: as mãos acompanham a fala; calado, só um respiro nos braços
     if (v.gest && u.bE && u.bD) { if (!v.br) v.br = {eo: u.bE.o.rotation.x, ec: u.bE.c.rotation.x, ez: u.bE.o.rotation.z, do_: u.bD.o.rotation.x, dc: u.bD.c.rotation.x, dz: u.bD.o.rotation.z, a: 0};
       v.br.a += ((fala ? (v.nome === SED.nome ? .55 : 1.25) : (v.nome === SED.nome ? .15 : .35)) - v.br.a)*.05;   /* Natasha gesticula pouco: nada de levantar a mão ou abrir os braços a cada frase */ if (u.tor) u.tor.rotation.z = .025*Math.sin(k*.45); /* o peso do corpo muda de um pé para o outro */ const a = v.br.a, pulso = Math.max(0, Math.sin(k*.9))**2;
@@ -19901,7 +19937,7 @@ function vivos(t){ for (const v of VIVOS) { const u = v.u, k = t + v.ph;
   for (const f of EXTRAS) if (!f.fim) f(t); for (const f of EXTRAS) if (f.fim) f(t);   // 🪞 por último: a vista do Vale pelo espelho, já com a câmera deste quadro
   for (const M of MOD_ATIVOS) modSeguir(M, t);   // os modelos realistas seguem o boneco guia em TODA cena (antes paravam depois da primeira troca de cena)
   { const mf = FALA.quem === 'Mestre' && t < FALA.ate;   // 👄 o Mestre mexe os lábios enquanto fala
-    for (const m of MESTRES) { if (m.g !== MESTRE_ABERT) m.g.position.y = m.y0 + .05*Math.sin(t*1.3 + m.ph); if (m.boca) { const ab = mf ? Math.abs(Math.sin(t*12.5 + m.ph))*(.6 + .4*Math.abs(Math.sin(t*3.1))) : 0; m.boca.scale.set(1 - .2*ab, 1 + 4.5*ab, 1); } } } }
+    for (const m of MESTRES) { if (m.g !== MESTRE_ABERT) m.g.position.y = m.y0 + .05*Math.sin(t*1.3 + m.ph); if (m.boca) { const vz = mf ? visema() : [0, 0]; m.bA = (m.bA || 0) + (vz[0] - (m.bA || 0))*.45; m.bL = (m.bL || 0) + (vz[1] - (m.bL || 0))*.45; const ab = m.bA; m.boca.scale.set(1 - .2*ab + .15*m.bL, 1 + 4.5*ab, 1); }   /* sílaba por sílaba, no tempo da voz */ } } }
 function rasgos(g){ const t = g.userData.tor; if (!t) return; const cor = '#2a231c';
   for (const [x, y, w, h, r] of [[.07, .12, .07, .03, .5], [-.09, .02, .05, .025, -.4], [.02, -.1, .06, .02, .2]]) { const m = caixa(w, h, .006, cor, x, y, .16); m.rotation.z = r; t.add(m); }
   for (const lado of ['pE', 'pD']) { const pp = g.userData[lado]; if (pp && pp.c) { const m = caixa(.06, .035, .006, cor, 0, -.18, .085); m.rotation.z = .3; pp.c.add(m); } } }
@@ -20012,7 +20048,7 @@ function lazaroTriste(h, POSE){ const u = h.userData, a = {u, p: h, seat: .5}, v
   const sorteia = fala => { const ops = fala ? ['frente', 'frente', 'joelhos'] : (tri ? ['baixo', 'baixo', 'esfrega', 'testa', 'joelhos', 'frente', 'lado'] : ['baixo', 'joelhos', 'joelhos', 'esfrega', 'frente', 'lado']);
     let n = cur; for (let i = 0; i < 6 && n === cur; i++) n = ops[Math.floor(Math.random()*ops.length)]; cur = n; lado = Math.random() < .5 ? -1 : 1; ate = ult + (fala ? 1.8 + Math.random()*1.6 : 3.2 + Math.random()*3.5); };
   EXTRAS.push(t => { const dt = Math.min(.05, Math.max(0, t - ult)); ult = t; if (window.CENA_ESPERA) return;
-    const fala = FALA.quem === 'Lazaro' && t < FALA.ate;
+    const fala = (FALA.quem === 'Lazaro' || (FALA.quem && FALA.quem === JOG.nome)) && t < FALA.ate;   // quando ele fala e quando o viajante fala com ele, levanta os olhos para o viajante
     if (window.LZ_FIXO) cur = window.LZ_FIXO;
     else if (fala && !falou) { falou = true; cur = 'frente'; ate = t + 1.5 + Math.random(); }        // começa a falar: levanta os olhos para o viajante
     else if (!fala && falou) { falou = false; cur = 'baixo'; ate = t + 2.5 + Math.random()*2; }      // terminou a frase: o olhar cai
@@ -20188,7 +20224,17 @@ function modVestir(g, L){ const nome = modeloDe(L); if (!nome || !MOD_BASES.leng
 const VISEMAS = {a: [1, .25], e: [.6, .75], i: [.32, 1], o: [.72, -.7], u: [.38, -1], m: [0, 0], b: [0, 0], p: [0, 0], f: [.12, .25], v: [.12, .25], l: [.35, .1], r: [.3, 0], s: [.18, .45], z: [.18, .45], x: [.2, -.3], j: [.22, -.35], ç: [.18, .4], c: [.25, .1], q: [.25, -.3], g: [.28, 0], t: [.2, .2], d: [.22, .2], n: [.2, .15], h: [.3, 0], k: [.25, .1], y: [.32, .9], w: [.38, -.9]};
 const _ACENTO = {á: 'a', à: 'a', â: 'a', ã: 'a', é: 'e', ê: 'e', í: 'i', ó: 'o', ô: 'o', õ: 'o', ú: 'u', ü: 'u'};
 function _vis(c){ c = _ACENTO[c] || c; return VISEMAS[c] || (/[\s.,;:!?…"'()-]/.test(c) ? [0, 0] : [.25, .1]); }
-function visema(){ if (window.VIS_FIXO) return window.VIS_FIXO; if (!FALA.txt) return [0, 0]; const s = FALA.txt, p = (performance.now() - FALA.ms)/(FALA.dur*1000); if (p < 0 || p >= 1) return [0, 0];
+// 🔊 a voz da fala: o áudio que está tocando agora (na página, no Premium, ou o da abertura); a boca segue o tempo dele
+function vozDaFala(){ if (!FALA.txt) return null; const agora = performance.now();
+  if (FALA.aud) return FALA.aud.ended ? null : FALA.aud;
+  if (agora - FALA.ms > 3000 || agora - (FALA.busca || 0) < 150) return null; FALA.busca = agora;
+  try { const cands = [...window.parent.document.querySelectorAll('audio')].filter(a => !a.closest('.st-key-c2_musica') && !a.paused && !a.ended && a.currentTime < 3 && isFinite(a.duration) && a.duration > .5 && a.duration < 45);   /* só falas: a trilha (longa) nunca conta */
+    if (typeof audioAtual !== 'undefined' && audioAtual && !audioAtual.paused && !audioAtual.ended && isFinite(audioAtual.duration) && audioAtual.duration < 45) cands.push(audioAtual);
+    if (cands.length) FALA.aud = cands[cands.length - 1]; } catch (e) {}
+  return FALA.aud || null; }
+function progFala(){ const a = vozDaFala(); if (a && isFinite(a.duration) && a.duration > 0) return a.paused && !a.ended ? -1 : (a.currentTime - .08)/Math.max(.3, a.duration - .35);   /* pausado: boca fechada; o fim do áudio tem um respiro mudo */
+  return (performance.now() - FALA.ms)/(FALA.dur*1000); }
+function visema(){ if (window.VIS_FIXO) return window.VIS_FIXO; if (!FALA.txt) return [0, 0]; const s = FALA.txt, p = progFala(); if (p < 0 || p >= 1) return [0, 0];
   const x = p*s.length, i = Math.floor(x), f = x - i, a = _vis(s[i]), b = _vis(s[i + 1] || ' '), e = f*f*(3 - 2*f);
   const pausa = /[.,;:!?…]/.test(s[i]) ? .15 : 1;   // na vírgula e no ponto a boca descansa
   return [(a[0] + (b[0] - a[0])*e)*pausa*(.85 + .15*Math.sin(i*1.7)), a[1] + (b[1] - a[1])*e]; }
@@ -20218,15 +20264,17 @@ function modSeguir(M, t){ const {r, B, g, u} = Object.assign(M, {u: M.g.userData
   for (const [n, f1, f2] of M.alvos) { const b = B[n]; if (!b || !M.eixo[n]) continue; const a = f1().clone(), z = f2().clone(); modMirar(b, M.eixo[n], a, z); }
   // cabeça: copia a inclinação da cabeça do guia
   if (B.Bip01_Head) { const hq = u.cab.getWorldQuaternion(new T.Quaternion()), gq = g.getWorldQuaternion(new T.Quaternion()); const rel = gq.invert().multiply(hq);
-    const e = new T.Euler().setFromQuaternion(rel, 'YXZ'); const h = B.Bip01_Head; h.rotateZ(e.x*.9); h.rotateY(-e.y*.9); h.updateMatrixWorld(true); }
+    const e = new T.Euler().setFromQuaternion(rel, 'YXZ'); const h = B.Bip01_Head, gy = u.olharYaw || 0; h.rotateZ(e.x*.9); h.rotateY(-(e.y - gy)*.9); if (gy) h.rotateX((window.OLHAR_SINAL ?? 1)*gy*.95); h.updateMatrixWorld(true); }   /* o olhar da conversa gira a cabeça no eixo do pescoço (o balanço da cena continua como era) */
   // olhos, boca e piscar
   const fala = M.L.nome && M.L.nome === FALA.quem && t < FALA.ate, k = t + (M.ph = M.ph || Math.random()*7);
   { const vz = fala || window.VIS_FIXO ? visema() : [0, 0], kk = .45; M.vA = (M.vA || 0) + (vz[0] - (M.vA || 0))*kk; M.vL = (M.vL || 0) + (vz[1] - (M.vL || 0))*kk;   // a boca forma cada vogal: abre no A, estica no E e no I, arredonda no O e no U, fecha no M, no B e no P
     if (B.Bip01_MJaw) B.Bip01_MJaw.rotateZ(.24*M.vA + (fala ? .012 : .004) + .16*(M.boquiaberto || 0));   /* + abre o queixo */ boca(M); }
-  if (!M.ol || t > M.ol.t) M.ol = {t: t + 1.4 + Math.random()*2.6, x: Math.random() < .5 ? 0 : (Math.random()*2 - 1)*.25, y: (Math.random()*2 - 1)*.08};
-  for (const n of ['Bip01_LEye', 'Bip01_REye']) if (B[n]) { B[n].rotateY(M.ol.x); B[n].rotateZ(M.ol.y); }
-  const pisca = (k % (2.6 + (M.ph % 1.5))) < .13;
-  for (const n of ['Bip01_LEyeBlinkTop', 'Bip01_REyeBlinkTop']) if (B[n]) { if (!M.pb) M.pb = {}; M.pb[n] = M.pb[n] || B[n].position.clone(); B[n].position.copy(M.pb[n]); if (pisca && !M.arregala) B[n].position.y -= .006; if (M.arregala) B[n].position.y += .005*M.arregala; }
+  const ow = u.olhaW || 0;   // conversando, os olhos ficam em quem fala com ele: os desvios ficam raros e pequenos
+  if (!M.ol || t > M.ol.t) { const foge = Math.random() < .5*(1 - .85*ow); M.ol = {t: t + 1.4 + Math.random()*2.6, x: foge ? (Math.random()*2 - 1)*.25*(1 - .6*ow) : (Math.random()*2 - 1)*.03, y: (Math.random()*2 - 1)*.08*(1 - .6*ow)}; }
+  M.olx = (M.olx || 0) + (M.ol.x - (M.olx || 0))*.5;   // um salto rápido, como o olho de verdade
+  for (const n of ['Bip01_LEye', 'Bip01_REye']) if (B[n]) { B[n].rotateY(M.olx + .8*(u.olhoRes || 0)); B[n].rotateZ(M.ol.y); }
+  const pk = u.piscaK != null ? u.piscaK : ((k % (2.6 + (M.ph % 1.5))) < .13 ? 1 : 0);
+  for (const n of ['Bip01_LEyeBlinkTop', 'Bip01_REyeBlinkTop']) if (B[n]) { if (!M.pb) M.pb = {}; M.pb[n] = M.pb[n] || B[n].position.clone(); B[n].position.copy(M.pb[n]); if (pk && !M.arregala) B[n].position.y -= .006*pk; if (M.arregala) B[n].position.y += .005*M.arregala; }
   if (M.saia) { const pe = B.Bip01_Pelvis.getWorldPosition(new T.Vector3()), jl = B.Bip01_L_Calf.getWorldPosition(new T.Vector3()), jr = B.Bip01_R_Calf.getWorldPosition(new T.Vector3());
     const meio = jl.add(jr).multiplyScalar(.5), d = meio.clone().sub(pe).normalize().add(new T.Vector3(0, -1.6, 0)).normalize(); M.saia.position.copy(pe).addScaledVector(d, .48*M.esc*1.1); M.saia.quaternion.setFromUnitVectors(new T.Vector3(0, -1, 0), d); M.saia.scale.setScalar(M.esc*1.05); M.saia.visible = pe.y > .72;
     if (M.saiaS) { const sent = !M.saia.visible && M.g.visible !== false, joel = meio.clone(); M.saiaS.forEach(m => m.visible = sent);
@@ -21221,7 +21269,7 @@ CENAS.coliseu = function(){ const MODO_C = window.CASA_COL || 'forma';
               ? {dx: .16, hE: -.5, hS: .55, yaw: .16, pe: 0, ePe: .06, sT: .28, sO: -1.1, sZ: .55, sY: 1.2, sC: -1.7, eO: -.12, eZ: -.12, eC: -.85, tor: -.05}   /* com uma jogadora (mais baixa): Sofia curva o tronco e baixa a cabeça; ela fica na ponta dos pés e ergue o rosto */
               : {dx: .18, hE: .45, hS: -.35, yaw: .16, pe: .05, ePe: 0, sT: 0, sO: -1.5, sZ: .55, sY: 1.2, sC: -1.7, eO: -.12, eZ: -.12, eC: -.85, tor: .14}, window.BJ_DBG || {});   /* conferido de frente, de trás, de cima e dos dois lados: os braços dela envolvem o pescoço, as mãos na nuca; os corpos a 36 cm, nada atravessa */   /* 👩‍❤️‍👨 a altura das duas cabeças muda com quem joga: com uma jogadora, quase não precisa inclinar */   /* conferido de frente, de trás, de cima e dos lados: os braços dela no pescoço dele, as mãos dele na cintura dela, nada atravessa */   /* calibrado olhando de perfil e dos dois lados: os rostos se encontram e nenhuma mão atravessa o corpo do outro */
           // o beijo, de perfil: os corpos encostam, ela na ponta dos pés erguendo o rosto, ele baixando a cabeça; os braços dela envolvem o pescoço dele e os dele, a cintura dela
-          eu.position.set(-B.dx*kb, (B.ePe || 0)*kb, 1.2 - .2*kb); eu.rotation.y = ryE; if (vv) { vv.ry0 = ryE; vv.cy = B.yaw*kb; vv.cx = B.hE*kb; }
+          eu.userData.semOlhar = sof.userData.semOlhar = true;   /* o beijo tem o olhar ajustado à mão */ eu.position.set(-B.dx*kb, (B.ePe || 0)*kb, 1.2 - .2*kb); eu.rotation.y = ryE; if (vv) { vv.ry0 = ryE; vv.cy = B.yaw*kb; vv.cx = B.hE*kb; }
           sof.position.set(.6 - (.6 - B.dx)*kb, B.pe*kb, 1.0); sof.rotation.y = -Math.PI/2; if (vS) { vS.ry0 = -Math.PI/2; vS.cy = B.yaw*kb; vS.cx = B.hS*kb; }
           const uS = sof.userData, uE = eu.userData; if (uS.bE) { uS.bE.o.rotation.x = B.sO*kb; uS.bE.o.rotation.z = -B.sZ*kb; uS.bD.o.rotation.x = B.sO*kb; uS.bD.o.rotation.z = B.sZ*kb;   /* os braços abrem para os lados e se fecham por trás do pescoço dele (antes se cruzavam e entravam no peito) */ uS.bE.c.rotation.x = B.sC*kb; uS.bD.c.rotation.x = B.sC*kb; uS.bE.o.rotation.y = B.sY*kb; uS.bD.o.rotation.y = -B.sY*kb; }
           if (uE.bE) { uE.bE.o.rotation.x = B.eO*kb; uE.bE.o.rotation.z = -B.eZ*kb; uE.bE.c.rotation.x = B.eC*kb; uE.bD.o.rotation.x = B.eO*kb; uE.bD.o.rotation.z = B.eZ*kb; uE.bD.c.rotation.x = B.eC*kb; } if (uE.tor) uE.tor.rotation.x = B.tor*kb; if (uS.tor) uS.tor.rotation.x = (B.sT || 0)*kb; } }   /* sT: ela curva o tronco para a frente (quando quem joga é mais baixa) */
@@ -22892,8 +22940,9 @@ function limparCena(){ for (let i = cena.children.length - 1; i >= 0; i--) cena.
 function montar(nome){ limparCena(); MOD_ATIVOS.length = 0; CENAS[nome](); { const pre = new T.AmbientLight(0x6a5a78, nome === 'boxe' ? 0 : nome === 'rede' ? .1 : .26); pre.name = 'preench'; cena.add(pre); }   /* preenchimento: nenhum canto fica preto */ tochas = []; cena.traverse(o => { if (o.isPointLight && o.color.getHex() === 0xff9a3c) tochas.push([o, o.intensity]); }); cam0 = cam.position.clone(); preCompila(); }
 const NOMES_3D = {'O REI': 'Rei', 'MESTRE DO DESTINO': 'Mestre', 'LÁZARO': 'Lazaro', 'SALVATORE': 'Gangster', 'NATASHA': 'Sedutora', 'PRINCESA': 'Princesa', 'DONA NEUSA': 'Neusa', 'SEU VALDIR': 'Valdir', 'SEU TONICO': 'Tonico', 'JURA': 'Jura', 'KÁTIA': 'Katia', 'ROSE': 'Rose', 'SEU MANOEL': 'Manoel', 'SEU JOÃO': 'Joao', 'DONA CIDA': 'Cida', 'BETINHO': 'Betinho', 'PROFESSORA MARLENE': 'Marlene', 'GUARDA AMARAL': 'Amaral', 'SEU ZÉ': 'Ze', 'MARCÃO': 'Marcao', 'SANDRA': 'Sandra', 'SEU OSVALDO': 'Osvaldo', 'DONA ZILDA': 'Zilda', 'TIO BETO': 'Beto', 'PAULINHA': 'Paula', 'SEU GERALDO': 'Geraldo', 'SEU ARLINDO': 'Arlindo', 'DIDI': 'Didi', 'TIÃO': 'Tiao', 'DONA FÁTIMA': 'Fatima', 'GUGA': 'Guga', 'TICÃO': 'Ticao', 'DUDA': 'Duda', 'TATI': 'Tati', get VIAJANTE(){ return JOG.nome; }}; let FALA = {quem: '', ate: 0}, _ultFala = '';
 let _digTxt = '', _digT0 = 0, _digI = 0;   /* as falas aparecem sendo digitadas, letra por letra */
-function legenda(quem, texto, prog){ if (!texto) { box.style.display = 'none'; _digTxt = ''; _ultFala = ''; FALA = {quem: '', ate: 0}; clearInterval(_digI); return; } box.style.display = 'block';
-  if (texto !== _ultFala) { _ultFala = texto; const ms = performance.now(), dur = .15 + texto.length*.052;   /* a boca para junto com a digitação (52 ms por letra) */ FALA = {quem: quem === 'VIAJANTE' ? (JOG.nome || '') : (NOMES_3D[quem] || ''), txt: texto.toLowerCase(), ms, dur, get ate(){ return tl + (ms + dur*1000 - performance.now())/1000; }}; }   /* a boca acompanha o ritmo da fala, sílaba por sílaba */
+function legenda(quem, texto, prog){ if (!texto) { box.style.display = 'none'; _digTxt = ''; _ultFala = ''; FALA = {quem: '', ate: 0, ant: FALA.quem || FALA.ant}; clearInterval(_digI); return; } box.style.display = 'block';
+  if (texto !== _ultFala) { _ultFala = texto; const ms = performance.now(), dur = .15 + texto.length*.052;   /* a boca para junto com a digitação (52 ms por letra) */ const q3 = quem === 'VIAJANTE' ? (JOG.nome || '') : (NOMES_3D[quem] || ''), ant = FALA.quem && FALA.quem !== q3 ? FALA.quem : FALA.ant;
+    FALA = {quem: q3, ant, txt: texto.toLowerCase(), ms, dur, get ate(){ const a = vozDaFala(); if (a && !a.ended && isFinite(a.duration)) return tl + Math.max(0, a.duration - a.currentTime - .25) + .05; return tl + (ms + dur*1000 - performance.now())/1000; }}; }   /* a boca acompanha o ritmo da fala, sílaba por sílaba */
   const emCima = quem === 'LÁZARO' && ['revelacao', 'duelo', 'serv3', 'combate'].includes(window.CASA_CENA); box.style.top = emCima ? '4%' : 'auto'; box.style.bottom = emCima ? 'auto' : '4%'; const doPrologo = window.CASA_QV === 'prologo'; const COR_FALA = {'NATASHA': 'rgba(110,12,48,.9)', 'PRINCESA': 'rgba(22,52,120,.9)', 'LÁZARO': 'rgba(78,54,30,.92)', 'O REI': 'rgba(128,88,12,.94)', 'SALVATORE': 'rgba(62,68,84,.92)', 'MESTRE DO DESTINO': 'rgba(52,26,92,.92)', 'VIAJANTE': 'rgba(18,82,52,.9)'};
   box.style.background = COR_FALA[quem] || ''; box.style.border = quem === 'O REI' ? '1.5px solid #ffd54f' : ''; { const qn = document.getElementById('fala_quem'); if (qn) qn.style.color = quem === 'O REI' ? '#fff' : ''; } box.style.textAlign = '';   // cada personagem com a sua cor, do começo ao fim   // cada irmã com a sua cor (Natasha vinho, Sofia azul)   // no prólogo, o nome de cada irmã aparece em dourado para saber quem fala
   const semNome = !quem || (window.CASA_SO_LEGENDA && quem !== 'MESTRE DO DESTINO'); quemEl.textContent = semNome ? '' : (quem === 'PRINCESA' ? 'SOFIA' : quem === 'VIAJANTE' ? (JOG.nome || 'VOCÊ').toUpperCase() : quem); quemEl.style.display = semNome ? 'none' : 'block'; if (texto !== _digTxt) { _digTxt = texto; _digT0 = performance.now(); clearInterval(_digI); txtEl.textContent = '';
