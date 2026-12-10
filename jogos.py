@@ -19759,7 +19759,7 @@ def casa_premium_ui():
                "Se ela falhar no meio do jogo, a partida continua no modo texto.")
 
 
-LINK_AFILIADOS = "https://www.meusagentesia.com.br/ma_afiliado_socio.html"   # 🔗 o link do painel de afiliados entra aqui; todos os botões de compartilhar levam para ele
+LINK_AFILIADOS = "https://meusagentesia.com.br/ma_divulga.html"   # 🔗 o link do painel de afiliados entra aqui; todos os botões de compartilhar levam para ele
 
 
 def botao_afiliados(rotulo, key, alvo=None):
@@ -20050,17 +20050,77 @@ const _pendFim = () => { window.MOD_PEND = Math.max(0, window.MOD_PEND - 1); if 
 function modTex(base, f, srgb){ window.MOD_PEND++; const t = new T.Texture(); t.flipY = false; if (srgb) t.encoding = T.sRGBEncoding;   // se a textura falhar num endereço (ex.: o CDN ainda sem o arquivo), tenta os outros: sem isso o rosto ficava preto
   const bases = [base, ...MOD_BASES.filter(b => b !== base)], tenta = i => { if (i >= bases.length) return _pendFim(); TL.load(bases[i] + f, tx => { t.image = tx.image; t.needsUpdate = true; _pendFim(); }, undefined, () => tenta(i + 1)); };
   tenta(0); return t; }
+// textura que chega e é retocada num canvas antes de ir para o boneco (o rosto da Natasha no final, a manga rasgada, a roupa simples da Sofia)
+function modTexMexe(base, f, mexe){ window.MOD_PEND++; const t = new T.Texture(); t.flipY = false; t.encoding = T.sRGBEncoding;
+  const bases = [base, ...MOD_BASES.filter(b => b !== base)], tenta = i => { if (i >= bases.length) return _pendFim();
+    TL.load(bases[i] + f, tx => { try { const c = document.createElement('canvas'); c.width = tx.image.width; c.height = tx.image.height; const x = c.getContext('2d'); x.drawImage(tx.image, 0, 0); mexe(x, c.width, c); t.image = c; } catch (e) { t.image = tx.image; } t.needsUpdate = true; _pendFim(); }, undefined, () => tenta(i + 1)); };
+  tenta(0); return t; }
+// 😈 o rosto da Natasha no final: olhos vermelhos (com um brilho leve), batom preto e uma cruz preta na testa, como um risco de carvão
+const NAT_OLHO_EMIS = new T.Texture(); NAT_OLHO_EMIS.flipY = false;
+function rostoMal(x, W){ const k = W/1024; x.save(); x.scale(k, k);
+  x.save(); x.filter = 'blur(1.5px)'; x.globalCompositeOperation = 'multiply'; x.fillStyle = 'rgba(25,8,12,.9)';   // batom preto
+  x.beginPath(); x.moveTo(466, 412); x.bezierCurveTo(482, 398, 500, 398, 511, 404); x.bezierCurveTo(522, 398, 540, 398, 557, 412); x.bezierCurveTo(540, 430, 484, 430, 466, 412); x.fill(); x.restore();
+  let sd = 5; const rnd = () => (sd = (sd*16807) % 2147483647)/2147483647;   // a cruz: traços de carvão, irregulares
+  x.save(); x.filter = 'blur(.8px)'; x.lineCap = 'round';
+  for (let i = 0; i < 9; i++) { x.strokeStyle = `rgba(8,4,4,${.5 + rnd()*.4})`; x.lineWidth = 7 + rnd()*5;
+    x.beginPath(); x.moveTo(512 + (rnd() - .5)*4, 172 + rnd()*5); x.lineTo(512 + (rnd() - .5)*5, 246 - rnd()*6); x.stroke();
+    x.beginPath(); x.moveTo(484 + rnd()*4, 198 + (rnd() - .5)*4); x.lineTo(540 - rnd()*4, 198 + (rnd() - .5)*4); x.stroke(); } x.restore();
+  const iris = (cx, cy) => { const g = x.createRadialGradient(cx, cy, 5, cx, cy, 34); g.addColorStop(0, '#120000'); g.addColorStop(.2, '#e01018'); g.addColorStop(.55, '#a00010'); g.addColorStop(.8, 'rgba(150,10,16,.55)'); g.addColorStop(1, 'rgba(120,0,8,0)'); x.fillStyle = g; x.beginPath(); x.arc(cx, cy, 34, 0, 7); x.fill();
+    x.fillStyle = '#050000'; x.beginPath(); x.arc(cx, cy, 5.5, 0, 7); x.fill(); };   // a íris toda vermelha, e o vermelho invade um pouco o branco do olho
+  iris(270, 951); x.restore();
+  const m = document.createElement('canvas'); m.width = m.height = 1024; const mx = m.getContext('2d'); mx.fillStyle = '#000'; mx.fillRect(0, 0, 1024, 1024);   // só a íris brilha
+  const gm = mx.createRadialGradient(270, 951, 5, 270, 951, 26); gm.addColorStop(0, '#200'); gm.addColorStop(.3, '#ff2020'); gm.addColorStop(1, '#000'); mx.fillStyle = gm; mx.beginPath(); mx.arc(270, 951, 26, 0, 7); mx.fill();
+  NAT_OLHO_EMIS.image = m; NAT_OLHO_EMIS.needsUpdate = true; }
+// a roupa da Sofia no corpo da Natasha: a manga do braço do cajado rasgada (o pulso cortado fica à mostra), o suéter encardido
+const MANGA_LADO = window.MANGA_LADO ?? 0;   // 0: a manga da esquerda da textura · 1: a da direita
+function roupaRoubada(x, W){ const k = W/1024; x.save(); x.scale(k, k); let sd = 3; const rnd = () => (sd = (sd*16807) % 2147483647)/2147483647;
+  const pele = x.getImageData(110*k, 120*k, 1, 1).data, cor = `rgb(${pele[0]},${pele[1]},${pele[2]})`;
+  x.save(); if (MANGA_LADO) { x.translate(1024, 0); x.scale(-1, 1); }
+  x.beginPath(); x.moveTo(0, 290); let y = 290; x.lineTo(150 + rnd()*20, 290); for (y = 300; y <= 520; y += 14) x.lineTo(140 + rnd()*45, y); x.lineTo(0, 525); x.closePath();
+  x.save(); x.clip(); x.fillStyle = cor; x.fillRect(0, 280, 230, 260); for (let i = 0; i < 60; i++) { x.fillStyle = `rgba(60,40,30,${.04 + rnd()*.07})`; x.beginPath(); x.arc(rnd()*200, 290 + rnd()*230, 4 + rnd()*14, 0, 7); x.fill(); } x.restore();
+  x.strokeStyle = 'rgba(70,62,55,.7)'; x.lineWidth = 2; for (let i = 0; i < 14; i++) { const yy = 300 + rnd()*210, xx = 150 + rnd()*30; x.beginPath(); x.moveTo(xx, yy); x.quadraticCurveTo(xx - 10, yy + 6, xx - 18 - rnd()*14, yy + 10 + rnd()*10); x.stroke(); }   // fios soltos da manga rasgada
+  x.restore();
+  for (let i = 0; i < 90; i++) { const g = x.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, `rgba(70,52,34,${.12 + rnd()*.2})`); g.addColorStop(1, 'rgba(70,52,34,0)'); x.save(); x.translate(250 + rnd()*520, 300 + rnd()*480); x.scale(8 + rnd()*30, 6 + rnd()*22); x.fillStyle = g; x.beginPath(); x.arc(0, 0, 1, 0, 7); x.fill(); x.restore(); }   // manchas de sujeira e fuligem
+  x.restore(); }
+// a roupa simples da Sofia no final: o suéter vira um linho claro, liso
+function roupaSimples(x, W){ const d = x.getImageData(0, 0, W, W), p = d.data;
+  for (let i = 0; i < p.length; i += 4) { const r = p[i], g = p[i + 1], b = p[i + 2], mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (r + g + b)/3;
+    if (l > 120 && mx - mn < 28) { const v = 150 + (l - 150)*.35; p[i] = v*1.06 + 18; p[i + 1] = v*1.0 + 10; p[i + 2] = v*.86; } }   // o tricô branco e cinza vira linho bege, com a trama bem suave
+  x.putImageData(d, 0, 0); }
+// 👑 a Coroa da Maldade: ferro negro como se tivesse saído do fogo, pontas em forma de lâmina (tortas, de tamanhos diferentes) e rubis escuros
+function coroaMaldade(){ const c = new T.Group(); const ferro = new T.MeshStandardMaterial({color: lin('#0b0909'), metalness: .3, roughness: .82, emissive: lin('#1a0302'), emissiveIntensity: .45});   // fosco: ferro queimado, sem brilho dourado
+  const aro = new T.Mesh(new T.CylinderGeometry(.112, .104, .038, 28, 1, true), ferro); ferro.side = T.DoubleSide; c.add(aro);
+  for (const y of [-.019, .019]) { const r_ = new T.Mesh(new T.TorusGeometry(y < 0 ? .105 : .113, .006, 6, 28), ferro); r_.rotation.x = Math.PI/2; r_.position.y = y; c.add(r_); }
+  const rubi = new T.MeshStandardMaterial({color: lin('#4a0006'), metalness: .3, roughness: .15, emissive: lin('#8a0010'), emissiveIntensity: .5}); c.userData.rubi = rubi;
+  let sd = 9; const rnd = () => (sd = (sd*16807) % 2147483647)/2147483647; const n = 9;
+  for (let i = 0; i < n; i++) { const a = i/n*Math.PI*2 + (rnd() - .5)*.12, h = (i % 3 === 0 ? .15 : .075) + rnd()*.05, lam = new T.Mesh(new T.ConeGeometry(.024, h, 4), ferro);
+    lam.scale.z = .28; lam.position.set(Math.sin(a)*.11, .019 + h/2, Math.cos(a)*.11); lam.rotation.y = a; lam.rotateX(.1 + rnd()*.12); lam.rotateZ((rnd() - .5)*.25); c.add(lam);   // a lâmina se abre para fora, torta
+    if (i % 3 === 0) { const g = new T.Mesh(new T.OctahedronGeometry(.016), rubi); g.scale.y = 1.4; g.position.set(Math.sin(a)*.118, 0, Math.cos(a)*.118); c.add(g); }
+    else if (rnd() < .6) { const g = new T.Mesh(new T.OctahedronGeometry(.009), rubi); g.position.set(Math.sin(a)*.116, .002, Math.cos(a)*.116); c.add(g); } }
+  c.traverse(o => { if (o.isMesh) o.castShadow = true; }); return c; }
 const MOD_ATIVOS = [];
 const _v1 = new T.Vector3(), _v2 = new T.Vector3(), _q1 = new T.Quaternion(), _q2 = new T.Quaternion(), _q3 = new T.Quaternion();
 function modVestir(g, L){ const nome = modeloDe(L); if (!nome || !MOD_BASES.length) return; window.MOD_PEND = (window.MOD_PEND || 0) + 1;
+  const HIB = L === SED && !!window.CASA_FINAL && window.CASA_CENA === 'porta', SIMP = !!L.simples;   // 👑 a Natasha do final veste a roupa da Sofia (o corpo é o da Sofia, a cabeça é a dela) · a Sofia do final, de roupa simples
   g.visible = false; setTimeout(() => { g.visible = true; }, 45000);   // enquanto o modelo realista não chega, o boneco antigo fica escondido (internet lenta: antes ele aparecia aos 6 s, “faltando pedaços”; agora só se o modelo nunca chegar)
   const base = []; g.traverse(o => { if (o.isMesh) base.push(o); });
-  (MOD_CACHE[nome] = MOD_CACHE[nome] || modBaixar(nome)).then(({g: gl, base: url}) => {
-    const r = gl.scene.clone ? cloneSkinned(gl.scene) : gl.scene; const B = {};
+  const carga = HIB ? Promise.all([MOD_CACHE.sofia = MOD_CACHE.sofia || modBaixar('sofia'), MOD_CACHE[nome] = MOD_CACHE[nome] || modBaixar(nome)]).then(([a, b]) => Object.assign({}, a, {cabG: b.g}))
+    : (MOD_CACHE[nome] = MOD_CACHE[nome] || modBaixar(nome));
+  carga.then(({g: gl, base: url, cabG}) => {
+    const r = gl.scene.clone ? cloneSkinned(gl.scene) : gl.scene; const B = {}, nomeC = HIB ? 'sofia' : nome, tirar = [];
     r.traverse(o => { if (o.isBone) B[o.name] = o; if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; const n = o.material.name || '';
       const k = n.includes('body') ? 'body' : n.includes('head') ? 'head' : 'opacity';
-      o.material = k === 'opacity' ? new T.MeshStandardMaterial({map: modTex(url, nome + '_opacity_color.png', 1), transparent: true, alphaTest: .35, side: T.DoubleSide, roughness: .8, skinning: true})
-        : new T.MeshStandardMaterial({map: modTex(url, `${nome}_${k}_color.jpg`, 1), normalMap: modTex(url, `${nome}_${k}_normal.jpg`), roughness: k === 'head' ? .62 : .78, skinning: true}); } });
+      if (HIB && k !== 'body') { tirar.push(o); return; }   // a cabeça e o cabelo da Sofia saem: entram os da Natasha
+      const cor = k === 'body' && HIB ? modTexMexe(url, 'sofia_body_color.jpg', roupaRoubada) : k === 'body' && SIMP ? modTexMexe(url, nomeC + '_body_color.jpg', roupaSimples) : null;
+      o.material = k === 'opacity' ? new T.MeshStandardMaterial({map: modTex(url, nomeC + '_opacity_color.png', 1), transparent: true, alphaTest: .35, side: T.DoubleSide, roughness: .8, skinning: true})
+        : new T.MeshStandardMaterial({map: cor || modTex(url, `${nomeC}_${k}_color.jpg`, 1), normalMap: modTex(url, `${nomeC}_${k}_normal.jpg`), roughness: k === 'head' ? .62 : SIMP ? .9 : .78, skinning: true}); } });
+    tirar.forEach(o => o.parent && o.parent.remove(o));
+    if (HIB && cabG) { const rc = cloneSkinned(cabG.scene), cab_ = []; rc.updateMatrixWorld(true); rc.traverse(o => { if (o.isSkinnedMesh && !/body/.test(o.material.name || '')) cab_.push(o); });
+      for (const o of cab_) { const k = /head/.test(o.material.name || '') ? 'head' : 'opacity';
+        o.material = k === 'opacity' ? new T.MeshStandardMaterial({map: modTex(url, 'natasha_opacity_color.png', 1), transparent: true, alphaTest: .35, side: T.DoubleSide, roughness: .8, skinning: true})
+          : new T.MeshStandardMaterial({map: modTexMexe(url, 'natasha_head_color.jpg', rostoMal), normalMap: modTex(url, 'natasha_head_normal.jpg'), roughness: .62, skinning: true, emissive: new T.Color('#ffffff'), emissiveMap: NAT_OLHO_EMIS, emissiveIntensity: 1.3});
+        const ossos = o.skeleton.bones.map(b => B[b.name] || b); o.bind(new T.Skeleton(ossos, o.skeleton.boneInverses), o.bindMatrix);   // a cabeça dela presa ao esqueleto do corpo da Sofia (os ossos têm o mesmo nome)
+        o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; if (o.parent) o.parent.remove(o); r.add(o); } }
     if (!B.Bip01_Pelvis) return;
     add(r); r.updateMatrixWorld(true);
     // eixo de cada osso (para onde aponta o filho) no espaço do próprio osso, na pose de repouso
@@ -20096,7 +20156,15 @@ function modVestir(g, L){ const nome = modeloDe(L); if (!nome || !MOD_BASES.leng
     g.traverse(o => { if (o.isMesh && !manter(o)) o.visible = false; });
     // acessórios que eram do boneco: tiara, cicatriz, vestido de princesa
     const cab = B.Bip01_Head;
-    if (L === PRIN || L.nome === 'Princesa') { const t = new T.Group(); add(t);
+    if (HIB) { const c = document.createElement('canvas'); c.width = 64; c.height = 256; const x = c.getContext('2d'); let sd = 13; const rnd = () => (sd = (sd*16807) % 2147483647)/2147483647;
+      x.fillStyle = '#3f6fb0'; x.fillRect(0, 0, 64, 256); const gq = x.createLinearGradient(0, 150, 0, 256); gq.addColorStop(0, 'rgba(20,12,8,0)'); gq.addColorStop(.6, 'rgba(25,14,8,.75)'); gq.addColorStop(1, 'rgba(8,4,2,.95)'); x.fillStyle = gq; x.fillRect(0, 150, 64, 106);   // a barra suja e queimada
+      for (let i = 0; i < 40; i++) { x.fillStyle = `rgba(30,20,12,${.1 + rnd()*.25})`; x.beginPath(); x.arc(rnd()*64, 60 + rnd()*170, 2 + rnd()*7, 0, 7); x.fill(); }
+      x.globalCompositeOperation = 'destination-out'; x.beginPath(); x.moveTo(0, 256); for (let px = 0; px <= 64; px += 4) x.lineTo(px, 238 + rnd()*14); x.lineTo(64, 256); x.fill();   // a borda roída
+      const tq = new T.CanvasTexture(c); tq.encoding = T.sRGBEncoding;
+      const saia = new T.Mesh(new T.CylinderGeometry(.16, .5, 1.0, 28, 1, true), new T.MeshStandardMaterial({map: tq, roughness: .6, metalness: .05, side: T.DoubleSide, transparent: true, alphaTest: .4})); saia.castShadow = true; add(saia); M.saia = saia;
+      const cr = coroaMaldade(); add(cr); M.coroa = cr; }
+    if (SIMP) { const saia = new T.Mesh(new T.CylinderGeometry(.16, .5, 1.0, 28, 1, true), new T.MeshStandardMaterial({color: lin('#d6c8a8'), roughness: .95, side: T.DoubleSide})); saia.castShadow = true; add(saia); M.saia = saia; }
+    else if (L === PRIN || L.nome === 'Princesa') { const t = new T.Group(); add(t);
       const tt = malha(new T.TorusGeometry(.085, .007, 8, 24, Math.PI), brilho('#e8c25a', .5), 0, 0, 0); t.add(tt); t.userData.tiara = true; M.tiara = t;
       for (const k of [-.05, 0, .05]) t.add(malha(new T.ConeGeometry(.012, .04, 6), brilho('#e8c25a', .6), k, .05 + (k ? 0 : .01), 0));
       const saia = new T.Mesh(new T.CylinderGeometry(.16, .5, 1.0, 28, 1, true), new T.MeshStandardMaterial({color: new T.Color('#3f6fb0').convertSRGBToLinear(), roughness: .35, metalness: .1, side: T.DoubleSide})); saia.castShadow = true; add(saia); M.saia = saia;
@@ -20165,6 +20233,7 @@ function modSeguir(M, t){ const {r, B, g, u} = Object.assign(M, {u: M.g.userData
     const up = new T.Vector3(0, 1, 0).applyQuaternion(hq), fr = new T.Vector3(0, 0, 1).applyQuaternion(hq), sd = new T.Vector3(1, 0, 0).applyQuaternion(hq);
     return {p: p.addScaledVector(up, alt*M.esc).addScaledVector(fr, frente*M.esc).addScaledVector(sd, lat*M.esc), q: hq}; };
   if (M.tiara) { const c = cabeca(.17, .02, 0); M.tiara.position.copy(c.p); M.tiara.quaternion.copy(c.q); M.tiara.scale.setScalar(M.esc); }
+  if (M.coroa) { const c = cabeca(window.COROA_Y ?? .19, window.COROA_Z ?? -.01, 0); M.coroa.position.copy(c.p); M.coroa.quaternion.copy(c.q); M.coroa.rotateX(-.1); M.coroa.scale.setScalar(M.esc*(window.COROA_K ?? 1.05)); }
   if (M.chapeu) { const c = cabeca(.17, -.005, 0); M.chapeu.position.copy(c.p); M.chapeu.quaternion.copy(c.q); M.chapeu.rotateX(-.08); M.chapeu.scale.setScalar(M.esc); }
   if (M.cic) { const c = cabeca(.065, .095, .045); M.cic.position.copy(c.p); M.cic.quaternion.copy(c.q); M.cic.rotateZ(.55); M.cic.scale.setScalar(M.esc); }
   if (M.botas) [['Bip01_L_Calf', 'Bip01_L_Foot'], ['Bip01_R_Calf', 'Bip01_R_Foot']].forEach(([a, b], i) => { const p0 = B[a].getWorldPosition(new T.Vector3()), p1 = B[b].getWorldPosition(new T.Vector3());
@@ -20801,30 +20870,31 @@ function portalEspelho(x, z, ry){ const G = new T.Group(); G.position.set(x, 0, 
   const sup = new T.Mesh(new T.CircleGeometry(1, 72), new T.MeshBasicMaterial({map: tx, transparent: true, opacity: 0, fog: false})); sup.scale.set(SX*.97, SY*.97, 1); sup.position.set(0, CY, .01); G.add(sup);
   const halo = new T.Mesh(new T.RingGeometry(1.02, 1.5, 72), new T.MeshBasicMaterial({color: '#ff6a10', transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false, fog: false})); halo.scale.set(SX, SY, 1); halo.position.set(0, CY, -.03); G.add(halo);
   const luzV = new T.PointLight(0xff5a1a, 0, 11, 1.5); luzV.position.set(0, 1.7, 1.0); G.add(luzV);
-  const ruinas = Array.from({length: 10}, (_, i) => ({x: i*27 + Math.random()*14, w: 12 + Math.random()*20, h: 26 + Math.random()*80, j: Math.random()}));
-  const brs = Array.from({length: 80}, () => ({x: Math.random()*256, y: 180 + Math.random()*236, v: 14 + Math.random()*40, r: .8 + Math.random()*1.9, f: Math.random()*6}));
   const ns = 90, sg = new T.BufferGeometry(), sp = new Float32Array(ns*3), sv_ = Array.from({length: ns}, () => ({v: Math.random(), x: (Math.random() - .5)*1.4, y: Math.random()*2.6, s: .4 + Math.random()*.8}));
-  sg.setAttribute('position', new T.BufferAttribute(sp, 3)); const cvF = document.createElement('canvas'); cvF.width = cvF.height = 32; { const c2 = cvF.getContext('2d'), g2 = c2.createRadialGradient(16, 16, 0, 16, 16, 16); g2.addColorStop(0, 'rgba(255,190,80,1)'); g2.addColorStop(.4, 'rgba(255,90,10,.8)'); g2.addColorStop(1, 'rgba(255,40,0,0)'); c2.fillStyle = g2; c2.fillRect(0, 0, 32, 32); }
+  sg.setAttribute('position', new T.BufferAttribute(sp, 3)); const cvF = document.createElement('canvas'); cvF.width = cvF.height = 32; { const c2 = cvF.getContext('2d'), g2 = c2.createRadialGradient(16, 16, 0, 16, 16, 16); g2.addColorStop(0, 'rgba(245,230,255,1)'); g2.addColorStop(.4, 'rgba(160,100,255,.8)'); g2.addColorStop(1, 'rgba(255,40,0,0)'); c2.fillStyle = g2; c2.fillRect(0, 0, 32, 32); }
   const fag = new T.Points(sg, new T.PointsMaterial({size: .13, map: new T.CanvasTexture(cvF), transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending})); G.add(fag);
   let k = 0, sil = 0, t0 = null, tDes = -1;
-  // ⚡ leve: o fundo fixo (céu, coroa do sol, ruínas) é desenhado UMA vez numa tela à parte; sem shadowBlur por quadro; o espelho se redesenha a ~24 qps
-  const H = 270, fundo = document.createElement('canvas'); fundo.width = 256; fundo.height = 416;
-  { const f = fundo.getContext('2d'), g = f.createLinearGradient(0, 0, 0, 416); g.addColorStop(0, '#160200'); g.addColorStop(.4, '#6a1204'); g.addColorStop(.62, '#e0500c'); g.addColorStop(.66, '#ff9a30'); g.addColorStop(.68, '#2a0802'); g.addColorStop(1, '#120300'); f.fillStyle = g; f.fillRect(0, 0, 256, 416);
-    const gs = f.createRadialGradient(128, 96, 20, 128, 96, 62); gs.addColorStop(0, 'rgba(255,200,90,1)'); gs.addColorStop(.25, 'rgba(255,150,40,.85)'); gs.addColorStop(1, 'rgba(255,90,10,0)'); f.fillStyle = gs; f.fillRect(60, 30, 136, 136);
-    f.fillStyle = '#0a0200'; f.beginPath(); f.arc(128, 96, 27, 0, 7); f.fill();   // o sol apagado, com a coroa de fogo
-    for (const r of ruinas) { f.fillStyle = '#1a0602'; f.fillRect(r.x, H - r.h, r.w, r.h); f.beginPath(); f.moveTo(r.x - 3, H - r.h); f.lineTo(r.x + r.w/2, H - r.h - 12); f.lineTo(r.x + r.w + 3, H - r.h); f.fill(); } }
+  // 🪞 o vidro não mostra paisagem nenhuma: é um escuro fundo, quase vivo, cortado por lampejos (clarões e riscos de luz) de vez em quando; o Mestre atravessa por ele
+  let fl = 0, proxFl = 1.2, fimFl = -1, riscos = [];
+  const novoRisco = () => { const pts = []; let x = 40 + Math.random()*176, y = 10 + Math.random()*60; pts.push([x, y]); while (y < 400) { x += (Math.random() - .5)*46; y += 18 + Math.random()*30; pts.push([x, y]); } return pts; };
   EXTRAS.push(t => { const dt = t0 == null ? 0 : Math.min(.1, t - t0); t0 = t; if (k <= 0) { sup.material.opacity = halo.material.opacity = luzV.intensity = fag.material.opacity = 0; return; }
+    if (t > proxFl && fimFl < t) { fimFl = t + .22 + Math.random()*.3; proxFl = fimFl + .7 + Math.random()*1.9; riscos = Array.from({length: 1 + (Math.random()*2|0)}, novoRisco); }
+    fl = t < fimFl ? (.55 + .45*Math.random())*(Math.sin(t*47) > -.3 ? 1 : .25) : Math.max(0, fl - dt*6);   // o clarão tremula e apaga depressa
     const redesenha = t - tDes > 1/24; if (redesenha) { tDes = t;
-    c.drawImage(fundo, 0, 0);
-    for (const r of ruinas) { c.fillStyle = `rgba(255,${120 + 60*Math.sin(t*3 + r.j*9)|0},30,.9)`; c.fillRect(r.x + r.w*.35, H - r.h*.7, 3, 5); if (r.h > 60) c.fillRect(r.x + r.w*.55, H - r.h*.4, 3, 5); }
-    c.lineCap = 'round';
-    for (const [x0, w0, ph] of [[40, 9, 0], [150, 12, 2], [230, 7, 4]]) { const pts = []; for (let y = H + 4; y <= 420; y += 8) pts.push([x0 + 22*Math.sin(y/30 + ph + t*.4) + (y - H)*.25*(x0 < 128 ? 1 : -1), y]);
-      for (const [lw, cor] of [[w0 + 10, 'rgba(255,90,0,.25)'], [w0, `rgb(255,${150 + 50*Math.sin(t*2 + ph)|0},50)`]]) { c.strokeStyle = cor; c.lineWidth = lw; c.beginPath(); pts.forEach(([xx, yy], i) => i ? c.lineTo(xx, yy) : c.moveTo(xx, yy)); c.stroke(); } } }
-    for (const b of brs) { b.y -= b.v*dt; b.x += 8*Math.sin(t + b.f)*dt; if (b.y < 0) { b.y = 416; b.x = Math.random()*256; } if (!redesenha) continue; b.y -= b.v*dt; b.x += 8*Math.sin(t + b.f)*dt; if (b.y < 0) { b.y = 416; b.x = Math.random()*256; } c.fillStyle = `rgba(255,${140 + (b.f*20|0)},40,${.6 + .4*Math.sin(t*5 + b.f)})`; c.beginPath(); c.arc(b.x, b.y, b.r, 0, 7); c.fill(); }
-    if (sil > 0 && redesenha) { const sc = .25 + .95*sil*sil, yb = H + 20 + 126*sil, hh = 150*sc; c.save(); c.translate(128, yb); c.fillStyle = '#070100';   // o Mestre vindo lá de dentro
+    const gb = c.createRadialGradient(128, 208, 10, 128, 208, 230); gb.addColorStop(0, '#0d0614'); gb.addColorStop(.6, '#050209'); gb.addColorStop(1, '#000'); c.fillStyle = gb; c.fillRect(0, 0, 256, 416);
+    c.globalCompositeOperation = 'lighter';
+    for (let q = 0; q < 3; q++) { const a = t*.35 + q*2.1, x = 128 + 60*Math.cos(a), y = 208 + 110*Math.sin(a*.8), g = c.createRadialGradient(x, y, 0, x, y, 110);   // uma névoa escura girando devagar lá dentro
+      g.addColorStop(0, `rgba(${60 + q*20},${20 + q*8},${90 - q*20},.16)`); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(0, 0, 256, 416); }
+    if (fl > .02) { const g = c.createRadialGradient(128, 190, 0, 128, 190, 260); g.addColorStop(0, `rgba(240,225,255,${.85*fl})`); g.addColorStop(.35, `rgba(170,120,255,${.5*fl})`); g.addColorStop(1, `rgba(255,140,60,${.12*fl})`); c.fillStyle = g; c.fillRect(0, 0, 256, 416);
+      c.lineCap = c.lineJoin = 'round'; for (const pts of riscos) for (const [lw, a] of [[9, .25], [2.4, 1]]) { c.strokeStyle = `rgba(255,248,255,${a*fl})`; c.lineWidth = lw; c.beginPath(); pts.forEach(([xx, yy], n) => n ? c.lineTo(xx, yy) : c.moveTo(xx, yy)); c.stroke(); } }
+    c.globalCompositeOperation = 'source-over'; }
+    if (sil > 0 && redesenha) { const sc = .25 + .95*sil*sil, yb = 290 + 126*sil, hh = 150*sc;   // o Mestre vindo lá de dentro: uma luz violeta atrás dele recorta a silhueta
+      const gl = c.createRadialGradient(128, yb - .6*hh, 0, 128, yb - .6*hh, hh*.9); gl.addColorStop(0, `rgba(190,150,255,${.55*Math.min(1, sil*2)})`); gl.addColorStop(1, 'rgba(120,60,220,0)'); c.fillStyle = gl; c.fillRect(0, 0, 256, 416);
+      c.save(); c.translate(128, yb); c.fillStyle = '#070100';
       c.beginPath(); c.moveTo(-.2*hh, 0); c.lineTo(-.09*hh, -.62*hh); c.lineTo(.09*hh, -.62*hh); c.lineTo(.2*hh, 0); c.fill(); c.beginPath(); c.arc(0, -.68*hh, .07*hh, 0, 7); c.fill();
       c.beginPath(); c.moveTo(-.17*hh, -.74*hh); c.lineTo(.17*hh, -.74*hh); c.lineTo(.02*hh, -1.0*hh); c.fill(); c.fillRect(.24*hh, -.95*hh, .025*hh, .95*hh); c.restore(); }
-    if (redesenha) tx.needsUpdate = true; sup.material.opacity = k; halo.material.opacity = .5*k*(.85 + .15*Math.sin(t*3)); luzV.intensity = (3.6 + .8*Math.sin(t*7) + .4*Math.sin(t*19))*k; fag.material.opacity = .9*k;
+    if (redesenha) tx.needsUpdate = true; sup.material.opacity = k; halo.material.opacity = (.22 + .7*fl)*k*(.85 + .15*Math.sin(t*3)); halo.material.color.setRGB(.32 + .63*fl, .14 + .6*fl, .55 + .4*fl);
+    luzV.color.setRGB(.75 + .25*fl, .55 + .4*fl, 1); luzV.intensity = (1.4 + 7*fl + .3*Math.sin(t*7))*k; fag.material.opacity = .6*k;
     for (let i = 0; i < ns; i++) { const o = sv_[i]; o.v += dt*o.s*.5; if (o.v > 1) { o.v = 0; o.x = (Math.random() - .5)*1.4; o.y = .4 + Math.random()*2.6; } sp[i*3] = o.x*(1 + o.v); sp[i*3 + 1] = o.y + o.v*1.2; sp[i*3 + 2] = .05 + o.v*2.2; } sg.attributes.position.needsUpdate = true; });
   return {g: G, abrir: v => { k = v; }, silhueta: v => { sil = v; }}; }
 function roncoGrave(){   // um ronco grave, do fundo da terra, quando o portal se abre
@@ -20859,13 +20929,13 @@ function natIronica(nat, MF, T0){   // Natasha irônica: queixo erguido, cabeça
   const mf = t => T0 == null ? MF : (t < T0 ? 'fala' : 'vira'), tv = t => T0 == null ? t : t - T0;
   const u = nat.userData, v = VIVOS.find(x => x.g === nat), cx0 = v ? v.cx : 0; if (!u.bD || !u.bE) return; if (MF === 'fala' && v) v.gest = false;
   const b0 = {o: 0, z: -.08, c: -.3}, cur = {o: u.bD.o.rotation.x, z: u.bD.o.rotation.z, c: u.bD.c.rotation.x}, e0 = {o: u.bE.o.rotation.x, z: u.bE.o.rotation.z, c: u.bE.c.rotation.x}; let incl = 0, tU = null, ultRl = -1, somRl = false;
-  // 🧙 o cajado de bruxa: madeira escura e retorcida, com uma esfera roxa acesa na ponta; ela o segura com a mão esquerda, apoiado no chão
+  // 🧙 o cajado de bruxa: madeira escura e retorcida, com uma esfera vermelho-escura acesa na ponta; ela o segura com a mão esquerda, apoiado no chão
   const baston = new T.Group(); add(baston); const mad = new T.MeshStandardMaterial({color: lin('#2a1a10'), roughness: .85, transparent: true});
   { const h = new T.Mesh(new T.CylinderGeometry(.018, .028, 1.56, 8), mad); h.position.y = .78; h.castShadow = true; baston.add(h);
     for (let k = 0; k < 3; k++) { const n = new T.Mesh(new T.SphereGeometry(.03, 8, 6), mad); n.position.set(0, .4 + k*.38, 0); n.scale.set(1, .6, 1); baston.add(n); }   // os nós da madeira
     const garra = new T.Mesh(new T.TorusGeometry(.075, .016, 6, 14, Math.PI*1.5), mad); garra.position.y = 1.64; garra.rotation.z = Math.PI*.25; baston.add(garra);   // a ponta curva que segura a esfera
-    const orbe = new T.Mesh(new T.SphereGeometry(.055, 16, 12), brilho('#7a22d0', .9)); orbe.position.y = 1.64; baston.add(orbe); orbe.material.transparent = true;
-    const lo = new T.PointLight(0xb04dff, .9, 3.2, 2); lo.position.y = 1.64; baston.add(lo); baston.userData = {orbe, lo, mad}; }
+    const orbe = new T.Mesh(new T.SphereGeometry(.055, 16, 12), brilho('#7a0610', .45)); orbe.position.y = 1.64; baston.add(orbe); orbe.material.transparent = true;   // vermelho-escura, como os olhos e os rubis
+    const lo = new T.PointLight(0xd0202a, .9, 3.2, 2); lo.position.y = 1.64; baston.add(lo); baston.userData = {orbe, lo, mad}; }
   const fios = new T.Group(); add(fios); { const mf = new T.MeshStandardMaterial({color: lin('#1c130d'), roughness: .9, transparent: true}); fios.userData.mf = mf; let sd = 7; const rnd = () => (sd = (sd*16807) % 2147483647)/2147483647;
     for (let k = 0; k < 0; k++) { const az = rnd()*Math.PI*2,   /* sem fios extras: fica o cabelo original do modelo */ el = .1 + rnd()*1.3, r0 = .1, dir = new T.Vector3(Math.cos(el)*Math.sin(az), Math.sin(el), Math.cos(el)*Math.cos(az)); if (dir.z > .3 && dir.y < .8) continue;   /* nada caindo na frente do rosto */   /* nada caindo na frente do rosto */
       const pts = [dir.clone().multiplyScalar(r0)]; let p = pts[0].clone(), d = dir.clone(); for (let i = 0; i < 6; i++) { d.add(new T.Vector3(rnd() - .5, rnd() - .45, rnd() - .5).multiplyScalar(1.2)).normalize(); p = p.clone().addScaledVector(d, .018 + rnd()*.03); pts.push(p); }   // fios longos, armados e embaraçados
@@ -20891,6 +20961,7 @@ function natIronica(nat, MF, T0){   // Natasha irônica: queixo erguido, cabeça
     proxGota -= 1/60; if (proxGota <= 0) { proxGota = 1.1 + Math.random()*1.4; const g = new T.Mesh(new T.SphereGeometry(.007, 6, 5), gM); g.position.copy(corte.position).add(new T.Vector3(0, -.015, 0)); g.userData = {vy: 0, t: .45}; g.scale.set(1, 1.6, 1); add(g); gotas.push(g); }
     for (let i = gotas.length - 1; i >= 0; i--) { const g = gotas[i]; if (g.userData.t > 0) { g.userData.t -= 1/60; g.scale.y = 1.6 + (.45 - g.userData.t)*3; continue; }   // a gota cresce presa à pele e depois cai
       g.userData.vy -= 9.8/60; g.position.y += g.userData.vy/60; g.scale.y = 2.2; if (g.position.y < .01) { cena.remove(g); gotas.splice(i, 1); } } });
+  EXTRAS.push(t => { const Mh = MOD_ATIVOS.find(q => q.g === nat); if (Mh && Mh.coroa) Mh.coroa.userData.rubi.emissiveIntensity = .35 + .35*baston.userData.lo.intensity + .1*Math.sin(t*2.3); });   // os rubis acendem junto com a esfera
   nat.userData.cajado = baston; const gripE = {o: 0, z: -1.45, c: 0};   /* o braço reto, paralelo ao chão, segurando o cajado ao lado, com a parte de dentro virada para a tela */   /* o braço esquerdo erguido segurando o cajado, com a parte de dentro do antebraço virada para a tela */   // o braço esquerdo dobrado, segurando o cajado
   EXTRAS.push(t => { const Mn = MOD_ATIVOS.find(m => m.g === nat);   // o canto da boca sobe de um lado só
     { const txF = FALA.txt || '', acabou = FALA.quem === 'Sedutora' && txF.includes('salvação!') && t > FALA.ate - .4;   /* "...tem... salvação!": ela termina explodindo de rir */
@@ -20939,7 +21010,7 @@ function natIronica(nat, MF, T0){   // Natasha irônica: queixo erguido, cabeça
 function finalNatasha(){ const MF = window.CASA_FINAL, cl = x => Math.max(0, Math.min(1, x)), sv = x => x*x*(3 - 2*x), P0 = [0, 2.2];
   const EPf = MF === 'licao' && !!window.CASA_EPILOGO, MV = MF === 'licao' ? 'vira' : MF;   // 'licao' = o giro da Natasha + o recado + o romance, tudo numa tela só
   const NF = MF === 'licao' && !EPf ? +(window.CASA_NATFALA_SEG || 0) : 0;   // quanto tempo ela ainda fala antes de girar (0: o giro começa já)
-  const nat = EPf ? null : pessoa(SED, P0[0], P0[1], 0, 'cintura'); if (nat) { desbota(nat); farrapos(nat); } if (nat && MV !== 'fala' && !NF) charme(nat); if (nat) { if (NF) natIronica(nat, 'fala', NF); else natIronica(nat, MV); }
+  const nat = EPf ? null : pessoa(SED, P0[0], P0[1], 0, 'cintura');  if (nat && MV !== 'fala' && !NF) charme(nat); if (nat) { if (NF) natIronica(nat, 'fala', NF); else natIronica(nat, MV); }
   const eu = MF === 'vira' || MF === 'licao' ? pessoa(JOG, P0[0], P0[1], 0, 'pe', .5, {}) : null;
   const luzF = new T.SpotLight(0xffe0c8, .75, 10, .35, .7); luzF.position.set(0, 4.2, 5.5); luzF.target.position.set(0, 1.2, 2.2); add(luzF); add(luzF.target);
   if (MF === 'sobe') { EXTRAS.push(t => { const k = cl((t - 6.6)/2); nat.position.y = -2.2*(1 - k) + .05*Math.sin(t*1.3)*(1 - k); nat.visible = k > .02; const a = cl(t/6.5), e_ = a*a*(3 - 2*a);   /* igual ao Mestre: a câmera chega à porta e, só então, ela surge do chão */
@@ -20993,7 +21064,12 @@ function finalRomance(eu, O = 0){ const cl = x => Math.max(0, Math.min(1, x)), s
   for (const s_ of [-1, 1]) { const piv = new T.Group(); piv.position.set(s_*.95, 0, -.52); add(piv); const f = new T.Mesh(new T.BoxGeometry(.95, 2.5, .1), madP); f.position.set(-s_*.475, 1.77, 0); f.castShadow = true; piv.add(f);
     for (const y of [1.0, 2.6]) { const b = new T.Mesh(new T.BoxGeometry(.93, .08, .12), new T.MeshStandardMaterial({color: lin('#2a2a2a'), metalness: .7, roughness: .4})); b.position.set(-s_*.475, y, 0); piv.add(b); } folhas.push([piv, s_]); }
   const luzP = new T.PointLight(0xffc27a, 0, 8, 1.6); luzP.position.set(0, 1.9, -.2); add(luzP);
-  const so = pessoa(Object.assign({}, PRIN, {cab: 'longo_ondulado'}), 0, -.75, 0, 'pe', .5, {}); tiara(so); const vS = VIVOS.find(x => x.g === so); if (vS) vS.gest = false;
+  const so = pessoa(Object.assign({}, PRIN, {cab: 'longo_ondulado', simples: true}), 0, -.75, 0, 'pe', .5, {}); const vS = VIVOS.find(x => x.g === so); if (vS) vS.gest = false;   // de roupa simples, sem tiara: vinha da cozinha
+  // 🧺 o pano de prato: na mão direita quando ela abre a porta; quando junta as mãos no peito, joga o pano no ombro
+  const panoTex = (() => { const c = document.createElement('canvas'); c.width = 64; c.height = 96; const x = c.getContext('2d'); x.fillStyle = '#f2eee4'; x.fillRect(0, 0, 64, 96); x.fillStyle = '#b3262e'; for (const y of [8, 14, 80, 86]) x.fillRect(0, y, 64, 3);
+      x.fillStyle = 'rgba(150,40,46,.18)'; for (let i = 0; i < 64; i += 6) x.fillRect(i, 0, 1, 96); const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; return t; })();
+  const panoG = new T.PlaneGeometry(.24, .38, 4, 8); panoG.translate(0, -.19, 0); const pano = new T.Mesh(panoG, new T.MeshStandardMaterial({map: panoTex, side: T.DoubleSide, roughness: .95})); pano.castShadow = true; add(pano);
+  const pB = panoG.attributes.position, p0 = pB.array.slice();
   // ela sai pela porta e dá dois passos para o lado, no alto da escada (para não ficar escondida atrás dele), escuta, e desce nos últimos ~12 s do recado
   const PS = [-.74, 2.32], PL = [-1.0, -.12], tAnda = Math.max(10, L - 22);   /* desce cedo e devagar (15 s) e para ao lado dele, a um ombro de distância: chega bem antes do fim do recado */
   andarCaminho(so, [{de: [0, -.75], para: PL, t0: 1.8 - D, dur: 2.6, ry: mira(PL[0], PL[1], 0, 2.6)}, {de: PL, para: PS, t0: tAnda - D, dur: 15, ry: 0}]);
@@ -21004,6 +21080,10 @@ function finalRomance(eu, O = 0){ const cl = x => Math.max(0, Math.min(1, x)), s
   EXTRAS.push(t => { const T_ = t + D;
     const ka = sv(cl((T_ - 1.0)/1.8)); folhas.forEach(([p, s_]) => p.rotation.y = -s_*1.35*ka); luzP.intensity = 3.2*ka; vao.material.color.copy(lin('#2a1608')).lerp(lin('#ffcf8a'), ka);   // a porta abre e a luz quente sai
     so.visible = T_ > 1.5; yS += (altura(so.position.z) - yS)*.2; so.position.y = yS;
+    { pano.visible = so.visible; so.updateMatrixWorld(true); const qS = so.getWorldQuaternion(new T.Quaternion()), mao = maoW(so, 'D'), omb = uS.bD ? uS.bD.o.getWorldPosition(new T.Vector3()) : mao.clone(), up = new T.Vector3(0, 1, 0), fr = new T.Vector3(0, 0, 1).applyQuaternion(qS), ld = new T.Vector3(1, 0, 0).applyQuaternion(qS);
+      const noOmbro = omb.clone().addScaledVector(up, .07*(so.scale.y || 1)).addScaledVector(fr, -.02), kO = sv(cl((T_ - 7.6)/.6));   // da mão para o ombro
+      pano.position.copy(mao).lerp(noOmbro, kO); pano.quaternion.copy(qS); pano.rotateY(Math.PI/2*kO); pano.rotateX(.08*Math.sin(T_*1.7)*(1 - kO) - .12*kO);
+      const dobra = kO*.9; for (let i = 0; i < pB.count; i++) { const y = p0[i*3 + 1], ab = Math.max(0, -y - .02); pB.setXYZ(i, p0[i*3], y*(1 - .45*kO), p0[i*3 + 2] + Math.sin(ab*14)*.012 + (dobra ? -dobra*Math.min(ab, .1) : 0)); } pB.needsUpdate = true; }   // o tecido ondula de leve; no ombro, cai mais curto, dobrado
     if (vS && !EP) vS.cy = T_ < tAnda ? .08*Math.sin(T_*.4) : 0;
     // 💗 encantada: no alto da escada, ela junta as duas mãos no peito, inclina a cabeça e suspira de leve; perto do fim do recado, solta as mãos devagar e desce
     if (!EP) { const kP = sv(cl((T_ - 4.4)/.8))*(1 - sv(cl((T_ - 7.6)/.9))), kE = sv(cl((T_ - 8.0)/1.1))*(1 - sv(cl((T_ - (tAnda - .9))/.9)));
@@ -22264,11 +22344,13 @@ Object.assign(CENAS, {
       const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(idx); const m = new T.Mesh(g, lavaM); add(m); return curva; };
     const rio1 = rio([[3.2, 6], [2.6, 0], [3.8, -6], [2.8, -12], [4.5, -20], [6, -30]], .9), rio2 = rio([[-20, -16], [-8, -14], [0, -17], [7, -15], [18, -19]], 1.3), rio3 = rio([[-3.5, 4], [-5, -3], [-4, -9], [-7, -15]], .5);
     const luzL = []; for (const [cv_, k] of [[rio1, 5], [rio2, 4], [rio3, 3]]) for (let i = 0; i < k; i++) { const p = cv_.getPointAt((i + .5)/k), L = new T.PointLight(0xff5a10, 2.2, 9, 1.8); L.position.set(p.x, .6, p.z); add(L); luzL.push(L); }
-    // as chamas: labaredas que tremulam nas margens da lava
-    const chamaTex = (() => { const c = document.createElement('canvas'); c.width = 64; c.height = 128; const x = c.getContext('2d'), g = x.createRadialGradient(32, 100, 2, 32, 80, 60); g.addColorStop(0, 'rgba(255,190,80,.95)'); g.addColorStop(.3, 'rgba(255,100,10,.8)'); g.addColorStop(.7, 'rgba(200,30,0,.45)'); g.addColorStop(1, 'rgba(120,10,0,0)');
-      x.fillStyle = g; x.beginPath(); x.moveTo(32, 2); x.bezierCurveTo(58, 50, 62, 90, 32, 126); x.bezierCurveTo(2, 90, 6, 50, 32, 2); x.fill(); const t_ = new T.CanvasTexture(c); t_.encoding = T.sRGBEncoding; return t_; })();
-    const chamas = []; for (const [cv_, k] of [[rio1, 14], [rio2, 16], [rio3, 8]]) for (let i = 0; i < k; i++) { const p = cv_.getPointAt(Math.random()), s = new T.Sprite(new T.SpriteMaterial({map: chamaTex, transparent: true, depthWrite: false, opacity: .85, fog: false}));
-      const h = .6 + Math.random()*1.6; s.position.set(p.x + (Math.random() - .5)*1.6, h*.45, p.z + (Math.random() - .5)*1.2); s.scale.set(h*.5, h, 1); s.userData = {h, f: Math.random()*6}; add(s); chamas.push(s); }
+    // ✨ nas margens da lava: centelhas miúdas que sobem, tremem e se apagam no ar (nada de chama grande e redonda)
+    const fontes = []; for (const [cv_, k] of [[rio1, 14], [rio2, 16], [rio3, 8]]) for (let i = 0; i < k; i++) { const p = cv_.getPointAt(Math.random()); fontes.push([p.x + (Math.random() - .5)*1.6, p.z + (Math.random() - .5)*1.2, .5 + Math.random()*1.3]); }
+    const centTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 16; const x = c.getContext('2d'), g = x.createRadialGradient(8, 8, 0, 8, 8, 8); g.addColorStop(0, 'rgba(255,255,230,1)'); g.addColorStop(.35, 'rgba(255,200,90,.9)'); g.addColorStop(1, 'rgba(255,90,0,0)'); x.fillStyle = g; x.fillRect(0, 0, 16, 16); return new T.CanvasTexture(c); })();
+    const centelhas = [[800, .07], [450, .12]].map(([n, tam]) => { const g = new T.BufferGeometry(), pos = new Float32Array(n*3), cor = new Float32Array(n*3), d = Array.from({length: n}, () => ({}));
+      const nasce = (o, ini) => { const f = fontes[Math.random()*fontes.length|0]; o.x = f[0] + (Math.random() - .5)*.5; o.z = f[1] + (Math.random() - .5)*.5; o.h = f[2]*(.5 + Math.random()*.8); o.v = ini ? Math.random() : 0; o.s = .45 + Math.random()*.9; o.f = Math.random()*6; o.w = .15 + Math.random()*.35; };
+      d.forEach(o => nasce(o, true)); g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('color', new T.BufferAttribute(cor, 3));
+      const P = new T.Points(g, new T.PointsMaterial({size: tam, map: centTex, vertexColors: true, transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: false})); add(P); return {g, pos, cor, d, nasce, n}; });
     // ao fundo: penhascos, a cidadela em ruínas com janelas acesas, arcos e uma ponte quebrada
     const escuro = new T.MeshBasicMaterial({color: lin('#0c0302'), fog: false}), janela = new T.MeshBasicMaterial({color: lin('#ff8a2a'), fog: false});
     for (let i = 0; i < 18; i++) { const r = new T.Mesh(new T.DodecahedronGeometry(3 + Math.random()*5, 0), escuro); r.position.set((Math.random() < .5 ? -1 : 1)*(12 + Math.random()*25), Math.random()*2, -22 - Math.random()*25); r.scale.set(1, .8 + Math.random()*1.6, 1); add(r); }
@@ -22303,7 +22385,9 @@ Object.assign(CENAS, {
       for (let i = 0; i < nc; i++) { cv_[i] += dt*cs[i]*.35; if (cv_[i] > 1) solta(i); const k = cv_[i], perto = i < 110, a = t*1.5 + i;
         cp[i*3] = (perto ? px : 0) + cx_[i]*(perto ? .5 + k*.7 : 1) + .15*Math.sin(a); cp[i*3 + 1] = .05 + k*(perto ? 2.8 : 6); cp[i*3 + 2] = (perto ? pz : 0) + cz_[i]*(perto ? .5 + k*.7 : 1) + .15*Math.cos(a); }
       cg.attributes.position.needsUpdate = true; brasa.position.set(px, 1.2, pz + .3); brasa.intensity = 2.2 + .8*Math.sin(t*9) + .4*Math.sin(t*23);
-      for (const s of chamas) { const f = 1 + .22*Math.sin(t*11 + s.userData.f) + .12*Math.sin(t*23 + s.userData.f*2); s.scale.set(s.userData.h*.5*(2 - f)*.9, s.userData.h*f, 1); }
+      for (const C of centelhas) { for (let i = 0; i < C.n; i++) { const o = C.d[i]; o.v += dt*o.s; if (o.v > 1) C.nasce(o, false); const v = o.v, b = Math.sin(Math.PI*Math.min(1, v*1.4))*(.55 + .45*Math.sin(t*31 + o.f*7));   // sobe ziguezagueando, pisca e some
+          C.pos[i*3] = o.x + o.w*Math.sin(t*3 + o.f)*v; C.pos[i*3 + 1] = .12 + o.h*v; C.pos[i*3 + 2] = o.z + o.w*Math.cos(t*2.3 + o.f)*v; C.cor[i*3] = b; C.cor[i*3 + 1] = b*(.75 - .45*v); C.cor[i*3 + 2] = b*.25*(1 - v); }
+        C.g.attributes.position.needsUpdate = C.g.attributes.color.needsUpdate = true; }
       for (const L of luzL) L.intensity = 2 + .6*Math.sin(t*7 + L.position.x);
       for (const s of fumos) { s.position.y += s.userData.v*dt; if (s.position.y > s.userData.y0 + 6) s.position.y = s.userData.y0; s.material.rotation += dt*.05; }
       if (Math.floor(t*12) !== Math.floor((t - dt)*12)) { for (let i = 0; i < nb; i++) { const k = bases[i]*(.6 + .4*Math.sin(t*(1.5 + bases[i]*2) + fases[i])); cBr.copy(fria).lerp(quente, k); brasas.setColorAt(i, cBr); } brasas.instanceColor.needsUpdate = true; }
@@ -24796,7 +24880,7 @@ def c2_final_casa(e):
               ("quarto", "", "", dict(sai, dur=4.2)),   # Sofia sai do quarto; Natasha se aproxima, a sós com ele
               ("quarto", N, "Você matou o braço direito do meu pai! O homem que deu o seu sangue várias vezes por ele e que nos protegia.", so),
               ("quarto", N, "Você até poderá ficar aqui, mas será nosso serviçal!", so),
-              ("quarto", N, "Terá que passar pano na casa, preparar a comida, cuidar das plantas e do jardim. E dormirá na edícula!", so),
+              ("quarto", N, "Terá que passar pano na casa, preparar a comida, cuidar das plantas e do jardim. E pode ficar na edícula do homem de quem você tirou a vida!", so),
               ("rede", "", "", dict(rd(CASA_REI=True, CASA_TRANSFORMA=True), dur=33.5, cap=c2_cap(e, 6))),   # 😨 já sentado na cadeira, ele se assusta; o bosque vira o Vale; surge o espelho; o Mestre sai dele e vira o Rei
               ("rede", M, f"Cadeira dura, não é, {c2_ele(e, 'estrangeiro', 'estrangeira')}?", coroa),
               ("rede", M, "Antes de você dormir, eu te devo uma história. A verdadeira.", coroa),
