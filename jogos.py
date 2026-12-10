@@ -46312,12 +46312,13 @@ def faixa_compartilhar():
     """📣 O único botão de compartilhar do app: a faixa no topo de todas as telas."""
     if not LINK_AFILIADOS:
         return
-    st.markdown(f"""<style>@keyframes fxBrilho{{0%,100%{{box-shadow:0 0 0 2px #ffb347,0 6px 22px rgba(255,90,60,.35)}}50%{{box-shadow:0 0 0 2px #ffd08a,0 6px 30px rgba(255,60,120,.6)}}}}
-.faixa-share{{display:block;text-align:center;background:linear-gradient(90deg,#ff6a00,#ff3d7f);color:#fff!important;font:800 15px/1.2 system-ui,sans-serif;letter-spacing:.3px;
-  padding:13px 12px;border-radius:12px;text-decoration:none!important;animation:fxBrilho 2.4s ease-in-out infinite;transition:transform .15s}}
-.faixa-share:hover{{transform:translateY(-1px)}} .faixa-nota{{text-align:center;font-size:14px;opacity:.85;margin:.45rem 0 .9rem}}</style>
-<a class="faixa-share" href="{LINK_AFILIADOS}" target="_blank">📣 COMPARTILHE E GANHE R$ 10 A CADA NOVO MEMBRO</a>
-<div class="faixa-nota">⭐ 97% de aprovação! Uma oportunidade para construir uma nova fonte de renda.</div>""", unsafe_allow_html=True)
+    st.markdown(f"""<style>@keyframes fxBrilho{{0%,100%{{box-shadow:0 0 0 2px #ffc94d,0 0 14px 2px rgba(255,170,40,.75)}}50%{{box-shadow:0 0 0 2px #ffd978,0 0 22px 4px rgba(255,150,40,.95)}}}}
+.faixa-nota{{text-align:center;color:#b5651d;font-family:inherit;font-size:16.5px;font-weight:700;line-height:1.35;margin:.15rem 0 .65rem}}
+.faixa-share{{display:block;text-align:center;background:linear-gradient(90deg,#ff6a00 0%,#ff4a3d 45%,#ff2d87 100%);color:#fff!important;font-family:inherit;font-size:17px;font-weight:700;line-height:1.2;
+  letter-spacing:.1px;padding:17px 12px;border-radius:12px;text-decoration:none!important;animation:fxBrilho 2.4s ease-in-out infinite;transition:transform .15s;margin-bottom:1rem}}
+.faixa-share:hover{{transform:translateY(-1px)}}</style>
+<div class="faixa-nota">⭐ 97% de aprovação! Uma oportunidade para construir uma nova fonte de renda.</div>
+<a class="faixa-share" href="{LINK_AFILIADOS}" target="_blank">📣 COMPARTILHE E GANHE R$ 10 A CADA NOVO MEMBRO</a>""", unsafe_allow_html=True)
 
 
 faixa_compartilhar()
