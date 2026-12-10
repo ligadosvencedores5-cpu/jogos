@@ -19898,7 +19898,7 @@ function vivos(t){ for (const v of VIVOS) { const u = v.u, k = t + v.ph;
       u.bD.o.rotation.x = v.br.do_ - a*(.16 + .32*pulso)*(1 + .4*Math.sin(k*2.3)); u.bD.c.rotation.x = v.br.dc - a*(.35 + .55*pulso);
       u.bD.o.rotation.z = v.br.dz + a*.08*Math.sin(k*1.7);
       u.bE.o.rotation.x = v.br.eo - a*(.08 + .18*Math.max(0, Math.sin(k*.7 + 2))**2); u.bE.c.rotation.x = v.br.ec - a*(.2 + .3*Math.max(0, Math.sin(k*.7 + 2))**2); u.bE.o.rotation.z = v.br.ez - a*.06*Math.sin(k*1.3 + 1); } }
-  for (const f of EXTRAS) f(t);
+  for (const f of EXTRAS) if (!f.fim) f(t); for (const f of EXTRAS) if (f.fim) f(t);   // 🪞 por último: a vista do Vale pelo espelho, já com a câmera deste quadro
   for (const M of MOD_ATIVOS) modSeguir(M, t);   // os modelos realistas seguem o boneco guia em TODA cena (antes paravam depois da primeira troca de cena)
   { const mf = FALA.quem === 'Mestre' && t < FALA.ate;   // 👄 o Mestre mexe os lábios enquanto fala
     for (const m of MESTRES) { if (m.g !== MESTRE_ABERT) m.g.position.y = m.y0 + .05*Math.sin(t*1.3 + m.ph); if (m.boca) { const ab = mf ? Math.abs(Math.sin(t*12.5 + m.ph))*(.6 + .4*Math.abs(Math.sin(t*3.1))) : 0; m.boca.scale.set(1 - .2*ab, 1 + 4.5*ab, 1); } } } }
@@ -20064,7 +20064,14 @@ function rostoMal(x, W){ const k = W/1024; x.save(); x.scale(k, k);
     x.beginPath(); x.moveTo(484 + rnd()*4, 198 + (rnd() - .5)*4); x.lineTo(540 - rnd()*4, 198 + (rnd() - .5)*4); x.stroke(); } x.restore();
   const iris = (cx, cy) => { const g = x.createRadialGradient(cx, cy, 5, cx, cy, 34); g.addColorStop(0, '#120000'); g.addColorStop(.2, '#e01018'); g.addColorStop(.55, '#a00010'); g.addColorStop(.8, 'rgba(150,10,16,.55)'); g.addColorStop(1, 'rgba(120,0,8,0)'); x.fillStyle = g; x.beginPath(); x.arc(cx, cy, 34, 0, 7); x.fill();
     x.fillStyle = '#050000'; x.beginPath(); x.arc(cx, cy, 5.5, 0, 7); x.fill(); };   // a íris toda vermelha, e o vermelho invade um pouco o branco do olho
-  iris(270, 951); x.restore();
+  iris(270, 951);
+  // 🩸 lágrimas de sangue: da pálpebra de baixo, um risco escuro descendo pela bochecha, com a gota na ponta
+  const rastros = [[[446, 300], [447, 318], [444, 338], [446, 360], [442, 382], [444, 404]], [[577, 300], [576, 320], [579, 342], [576, 364], [580, 388]]];
+  x.lineCap = x.lineJoin = 'round';
+  for (const r of rastros) { for (const [lw, cor] of [[7, 'rgba(70,0,6,.55)'], [4.2, 'rgba(120,4,14,.9)'], [1.6, 'rgba(190,30,40,.6)']]) { x.strokeStyle = cor; x.lineWidth = lw; x.beginPath(); r.forEach(([px, py], n) => n ? x.lineTo(px, py) : x.moveTo(px, py)); x.stroke(); }
+    const [fx, fy] = r[r.length - 1]; x.fillStyle = '#6a0008'; x.beginPath(); x.ellipse(fx, fy + 4, 4.5, 6.5, 0, 0, 7); x.fill(); x.fillStyle = 'rgba(255,170,170,.5)'; x.beginPath(); x.arc(fx - 1.4, fy + 2, 1.4, 0, 7); x.fill(); }
+  x.restore();
+  window.NAT_SANGUE = {x, W, rastros, fundo: rastros.map(r => { const xs = r.map(p => p[0]), ys = r.map(p => p[1]), a = (Math.min(...xs) - 14)*k, b = (Math.min(...ys) - 4)*k, w = (Math.max(...xs) - Math.min(...xs) + 28)*k, h = (Math.max(...ys) - Math.min(...ys) + 40)*k; return [a, b, x.getImageData(a, b, w, h)]; })};
   const m = document.createElement('canvas'); m.width = m.height = 1024; const mx = m.getContext('2d'); mx.fillStyle = '#000'; mx.fillRect(0, 0, 1024, 1024);   // só a íris brilha
   const gm = mx.createRadialGradient(270, 951, 5, 270, 951, 26); gm.addColorStop(0, '#200'); gm.addColorStop(.3, '#ff2020'); gm.addColorStop(1, '#000'); mx.fillStyle = gm; mx.beginPath(); mx.arc(270, 951, 26, 0, 7); mx.fill();
   NAT_OLHO_EMIS.image = m; NAT_OLHO_EMIS.needsUpdate = true; }
@@ -20115,7 +20122,7 @@ function modVestir(g, L){ const nome = modeloDe(L); if (!nome || !MOD_BASES.leng
     if (HIB && cabG) { const rc = cloneSkinned(cabG.scene), cab_ = []; rc.updateMatrixWorld(true); rc.traverse(o => { if (o.isSkinnedMesh && !/body/.test(o.material.name || '')) cab_.push(o); });
       for (const o of cab_) { const k = /head/.test(o.material.name || '') ? 'head' : 'opacity';
         o.material = k === 'opacity' ? new T.MeshStandardMaterial({map: modTex(url, 'natasha_opacity_color.png', 1), transparent: true, alphaTest: .35, side: T.DoubleSide, roughness: .8, skinning: true})
-          : new T.MeshStandardMaterial({map: modTexMexe(url, 'natasha_head_color.jpg', rostoMal), normalMap: modTex(url, 'natasha_head_normal.jpg'), roughness: .62, skinning: true, emissive: new T.Color('#ffffff'), emissiveMap: NAT_OLHO_EMIS, emissiveIntensity: 1.3});
+          : new T.MeshStandardMaterial({map: (window.NAT_ROSTO_TEX = modTexMexe(url, 'natasha_head_color.jpg', rostoMal)), normalMap: modTex(url, 'natasha_head_normal.jpg'), roughness: .62, skinning: true, emissive: new T.Color('#ffffff'), emissiveMap: NAT_OLHO_EMIS, emissiveIntensity: 1.3});
         const ossos = o.skeleton.bones.map(b => B[b.name] || b); o.bind(new T.Skeleton(ossos, o.skeleton.boneInverses), o.bindMatrix);   // a cabeça dela presa ao esqueleto do corpo da Sofia (os ossos têm o mesmo nome)
         o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; if (o.parent) o.parent.remove(o); r.add(o); } }
     if (!B.Bip01_Pelvis) return;
@@ -20833,9 +20840,10 @@ CENAS.vela = function(){ const {abre} = corredorRico(2.2);   // o mesmo corredor
 // abertura: tela preta com o título e o autor; o título some e a tela clareia devagar mostrando as duas irmãs já sentadas (os modelos carregam no escuro)
 // 🌌 o fundo enigmático das passagens de parte e da abertura: o eclipse sobre a névoa azul e dourada (embutido, ~10 KB)
 const FUNDO_CASA = 'data:image/webp;base64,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';
-const FUNDO_CSS = "@keyframes cpZoom{from{transform:scale(1)}to{transform:scale(1.1) translateY(-1.2%)}}@keyframes cpPulso{0%,100%{opacity:.45}50%{opacity:1}}" +
-  ".fundo_casa{position:absolute;inset:-5%;background:#000 url(" + FUNDO_CASA + ") center/cover no-repeat;opacity:0;animation:cpZoom 16s ease-out forwards;z-index:0;pointer-events:none}" +
-  ".fundo_casa::after{content:'';position:absolute;inset:0;background:radial-gradient(circle at 50% 46%,rgba(255,175,70,0) 19%,rgba(255,175,70,.22) 21.5%,rgba(255,175,70,0) 27%);animation:cpPulso 3.4s ease-in-out infinite}";
+try { const _fi = new Image(); _fi.src = FUNDO_CASA; if (_fi.decode) _fi.decode().catch(() => {}); window._fundoImg = _fi; } catch (e) {}   // a imagem já decodificada: o cartão não pisca ao aparecer
+const FUNDO_CSS = "@keyframes cpZoom{from{transform:translate3d(0,0,0) scale(1)}to{transform:translate3d(0,-1.2%,0) scale(1.1)}}@keyframes cpPulso{0%,100%{opacity:.45}50%{opacity:1}}" +
+  ".fundo_casa{position:absolute;inset:-5%;background:#000 url(" + FUNDO_CASA + ") center/cover no-repeat;opacity:0;animation:cpZoom 16s ease-out forwards;z-index:0;pointer-events:none;will-change:transform,opacity;backface-visibility:hidden}" +
+  ".fundo_casa::after{content:'';position:absolute;inset:0;will-change:opacity;background:radial-gradient(circle at 50% 46%,rgba(255,175,70,0) 19%,rgba(255,175,70,.22) 21.5%,rgba(255,175,70,0) 27%);animation:cpPulso 3.4s ease-in-out infinite}";
 function introCasa(){ if (window._introFeito) return; window._introFeito = 1;
   const d = document.createElement('div'); d.id = 'intro_casa'; d.innerHTML = "<div id='in_bg' class='fundo_casa' style='transition:opacity 2.6s ease'></div><div id='in_tit'>A CASA DOS AGENTES DE IA</div><div id='in_aut'>Autor: Orlando Rousseau</div><div id='in_ded'>Dedico esta obra à brevidade da vida<br>e à infinita e incomensurável grandeza da alma.</div>";
   const css = document.createElement('style');
@@ -20870,18 +20878,26 @@ function portalEspelho(x, z, ry){ const G = new T.Group(); G.position.set(x, 0, 
   const ns = 90, sg = new T.BufferGeometry(), sp = new Float32Array(ns*3), sv_ = Array.from({length: ns}, () => ({v: Math.random(), x: (Math.random() - .5)*1.4, y: Math.random()*2.6, s: .4 + Math.random()*.8}));
   sg.setAttribute('position', new T.BufferAttribute(sp, 3)); const cvF = document.createElement('canvas'); cvF.width = cvF.height = 32; { const c2 = cvF.getContext('2d'), g2 = c2.createRadialGradient(16, 16, 0, 16, 16, 16); g2.addColorStop(0, 'rgba(245,230,255,1)'); g2.addColorStop(.4, 'rgba(160,100,255,.8)'); g2.addColorStop(1, 'rgba(255,40,0,0)'); c2.fillStyle = g2; c2.fillRect(0, 0, 32, 32); }
   const fag = new T.Points(sg, new T.PointsMaterial({size: .13, map: new T.CanvasTexture(cvF), transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending})); G.add(fag);
-  let k = 0, sil = 0, t0 = null, tDes = -1;
+  let k = 0, sil = 0, t0 = null, tDes = -1, janela = null, rtV = null;
+  const opVidro = v => { if (sup.material.uniforms) sup.material.uniforms.op.value = v; else sup.material.opacity = v; };
+  // 🪞 pelo vidro se vê o Vale de fogo (com perspectiva de verdade: é outra cena, vista pela mesma câmera); por cima, os lampejos e a silhueta do Mestre
+  const pJanela = vC => { janela = vC; rtV = new T.WebGLRenderTarget(4, 4); rtV.texture.encoding = ren.outputEncoding;
+    sup.material = new T.ShaderMaterial({uniforms: {vale: {value: rtV.texture}, cam: {value: tx}, res: {value: new T.Vector2(1, 1)}, op: {value: 0}}, transparent: true, depthWrite: false,
+      vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position, 1.0); }',
+      fragmentShader: 'uniform sampler2D vale, cam; uniform vec2 res; uniform float op; varying vec2 vUv; void main(){ vec3 v = texture2D(vale, gl_FragCoord.xy/res).rgb; vec4 c = texture2D(cam, vUv); float r = length((vUv - .5)*2.0); v *= 1.0 - .45*smoothstep(.55, 1.0, r); gl_FragColor = vec4(mix(v, c.rgb, c.a), op); }'});
+    const f = () => { if (k <= 0 || !G.visible) return; const sz = ren.getDrawingBufferSize(new T.Vector2()); if (rtV.width !== sz.x || rtV.height !== sz.y) rtV.setSize(sz.x, sz.y); sup.material.uniforms.res.value.copy(sz);
+      const alvo = ren.getRenderTarget(); ren.setRenderTarget(rtV); ren.render(janela, cam); ren.setRenderTarget(alvo); }; f.fim = true; EXTRAS.push(f); };
   // 🪞 o vidro não mostra paisagem nenhuma: é um escuro fundo, quase vivo, cortado por lampejos (clarões e riscos de luz) de vez em quando; o Mestre atravessa por ele
   let fl = 0, proxFl = 1.2, fimFl = -1, riscos = [];
   const novoRisco = () => { const pts = []; let x = 40 + Math.random()*176, y = 10 + Math.random()*60; pts.push([x, y]); while (y < 400) { x += (Math.random() - .5)*46; y += 18 + Math.random()*30; pts.push([x, y]); } return pts; };
-  EXTRAS.push(t => { const dt = t0 == null ? 0 : Math.min(.1, t - t0); t0 = t; if (k <= 0) { sup.material.opacity = halo.material.opacity = luzV.intensity = fag.material.opacity = 0; return; }
+  EXTRAS.push(t => { const dt = t0 == null ? 0 : Math.min(.1, t - t0); t0 = t; if (k <= 0) { opVidro(0); halo.material.opacity = luzV.intensity = fag.material.opacity = 0; return; }
     if (t > proxFl && fimFl < t) { fimFl = t + .22 + Math.random()*.3; proxFl = fimFl + .7 + Math.random()*1.9; riscos = Array.from({length: 1 + (Math.random()*2|0)}, novoRisco); }
     fl = t < fimFl ? (.55 + .45*Math.random())*(Math.sin(t*47) > -.3 ? 1 : .25) : Math.max(0, fl - dt*6);   // o clarão tremula e apaga depressa
     const redesenha = t - tDes > 1/24; if (redesenha) { tDes = t;
-    const gb = c.createRadialGradient(128, 208, 10, 128, 208, 230); gb.addColorStop(0, '#0d0614'); gb.addColorStop(.6, '#050209'); gb.addColorStop(1, '#000'); c.fillStyle = gb; c.fillRect(0, 0, 256, 416);
+    c.clearRect(0, 0, 256, 416); if (!janela) { const gb = c.createRadialGradient(128, 208, 10, 128, 208, 230); gb.addColorStop(0, '#0d0614'); gb.addColorStop(.6, '#050209'); gb.addColorStop(1, '#000'); c.fillStyle = gb; c.fillRect(0, 0, 256, 416); }
     c.globalCompositeOperation = 'lighter';
     for (let q = 0; q < 3; q++) { const a = t*.35 + q*2.1, x = 128 + 60*Math.cos(a), y = 208 + 110*Math.sin(a*.8), g = c.createRadialGradient(x, y, 0, x, y, 110);   // uma névoa escura girando devagar lá dentro
-      g.addColorStop(0, `rgba(${60 + q*20},${20 + q*8},${90 - q*20},.16)`); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(0, 0, 256, 416); }
+      g.addColorStop(0, `rgba(${60 + q*20},${20 + q*8},${90 - q*20},${janela ? .07 : .16})`); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(0, 0, 256, 416); }
     if (fl > .02) { const g = c.createRadialGradient(128, 190, 0, 128, 190, 260); g.addColorStop(0, `rgba(240,225,255,${.85*fl})`); g.addColorStop(.35, `rgba(170,120,255,${.5*fl})`); g.addColorStop(1, `rgba(255,140,60,${.12*fl})`); c.fillStyle = g; c.fillRect(0, 0, 256, 416);
       c.lineCap = c.lineJoin = 'round'; for (const pts of riscos) for (const [lw, a] of [[9, .25], [2.4, 1]]) { c.strokeStyle = `rgba(255,248,255,${a*fl})`; c.lineWidth = lw; c.beginPath(); pts.forEach(([xx, yy], n) => n ? c.lineTo(xx, yy) : c.moveTo(xx, yy)); c.stroke(); } }
     c.globalCompositeOperation = 'source-over'; }
@@ -20890,10 +20906,10 @@ function portalEspelho(x, z, ry){ const G = new T.Group(); G.position.set(x, 0, 
       c.save(); c.translate(128, yb); c.fillStyle = '#070100';
       c.beginPath(); c.moveTo(-.2*hh, 0); c.lineTo(-.09*hh, -.62*hh); c.lineTo(.09*hh, -.62*hh); c.lineTo(.2*hh, 0); c.fill(); c.beginPath(); c.arc(0, -.68*hh, .07*hh, 0, 7); c.fill();
       c.beginPath(); c.moveTo(-.17*hh, -.74*hh); c.lineTo(.17*hh, -.74*hh); c.lineTo(.02*hh, -1.0*hh); c.fill(); c.fillRect(.24*hh, -.95*hh, .025*hh, .95*hh); c.restore(); }
-    if (redesenha) tx.needsUpdate = true; sup.material.opacity = k; halo.material.opacity = (.22 + .7*fl)*k*(.85 + .15*Math.sin(t*3)); halo.material.color.setRGB(.32 + .63*fl, .14 + .6*fl, .55 + .4*fl);
+    if (redesenha) tx.needsUpdate = true; opVidro(k); halo.material.opacity = (.22 + .7*fl)*k*(.85 + .15*Math.sin(t*3)); halo.material.color.setRGB(.32 + .63*fl, .14 + .6*fl, .55 + .4*fl);
     luzV.color.setRGB(.75 + .25*fl, .55 + .4*fl, 1); luzV.intensity = (1.4 + 7*fl + .3*Math.sin(t*7))*k; fag.material.opacity = .6*k;
     for (let i = 0; i < ns; i++) { const o = sv_[i]; o.v += dt*o.s*.5; if (o.v > 1) { o.v = 0; o.x = (Math.random() - .5)*1.4; o.y = .4 + Math.random()*2.6; } sp[i*3] = o.x*(1 + o.v); sp[i*3 + 1] = o.y + o.v*1.2; sp[i*3 + 2] = .05 + o.v*2.2; } sg.attributes.position.needsUpdate = true; });
-  return {g: G, abrir: v => { k = v; }, silhueta: v => { sil = v; }}; }
+  return {g: G, abrir: v => { k = v; }, silhueta: v => { sil = v; }, janela: pJanela}; }
 function roncoGrave(){   // um ronco grave, do fundo da terra, quando o portal se abre
   try { const A = window._acR = window._acR || new (window.AudioContext || window.webkitAudioContext)(); if (A.resume) A.resume(); const n = A.sampleRate*4, b = A.createBuffer(1, n, A.sampleRate), d = b.getChannelData(0); let u = 0;
     for (let i = 0; i < n; i++) { u = (u + .02*(Math.random()*2 - 1))/1.02; d[i] = u*3.5; } const src = A.createBufferSource(); src.buffer = b; const f = A.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 140; const g = A.createGain(), t = A.currentTime;
@@ -20958,8 +20974,17 @@ function natIronica(nat, MF, T0){   // Natasha irônica: queixo erguido, cabeça
     proxGota -= 1/60; if (proxGota <= 0) { proxGota = 1.1 + Math.random()*1.4; const g = new T.Mesh(new T.SphereGeometry(.007, 6, 5), gM); g.position.copy(corte.position).add(new T.Vector3(0, -.015, 0)); g.userData = {vy: 0, t: .45}; g.scale.set(1, 1.6, 1); add(g); gotas.push(g); }
     for (let i = gotas.length - 1; i >= 0; i--) { const g = gotas[i]; if (g.userData.t > 0) { g.userData.t -= 1/60; g.scale.y = 1.6 + (.45 - g.userData.t)*3; continue; }   // a gota cresce presa à pele e depois cai
       g.userData.vy -= 9.8/60; g.position.y += g.userData.vy/60; g.scale.y = 2.2; if (g.position.y < .01) { cena.remove(g); gotas.splice(i, 1); } } });
+  // 🩸 as gotas de sangue descem devagar pelos rastros das lágrimas, uma de cada vez, e recomeçam (o rosto é redesenhado 10 vezes por segundo, só onde há sangue)
+  { let tG = -1; const gotas = [{r: 0, v: Math.random()}, {r: 1, v: Math.random()*.6 + .2}, {r: 0, v: Math.random()*.5 + .5}];
+    EXTRAS.push(t => { const S_ = window.NAT_SANGUE, tx_ = window.NAT_ROSTO_TEX; if (!S_ || !tx_ || !nat.visible || t - tG < .1) return; const dt = tG < 0 ? 0 : t - tG; tG = t; const x = S_.x, k = S_.W/1024;
+      for (const [a, b, img] of S_.fundo) x.putImageData(img, a, b);
+      x.save(); x.scale(k, k);
+      for (const g of gotas) { g.v += dt*(.12 + .05*g.r); if (g.v > 1.15) g.v = 0; const r = S_.rastros[g.r], q = Math.min(1, g.v)*(r.length - 1), i = Math.min(r.length - 2, q|0), f = q - i;
+        const px = r[i][0] + (r[i + 1][0] - r[i][0])*f, py = r[i][1] + (r[i + 1][1] - r[i][1])*f + (g.v > 1 ? (g.v - 1)*60 : 0), al = g.v > 1 ? Math.max(0, 1 - (g.v - 1)/.15) : 1;
+        x.globalAlpha = al; x.fillStyle = '#5c0006'; x.beginPath(); x.ellipse(px, py, 3.6, 5.2, 0, 0, 7); x.fill(); x.fillStyle = 'rgba(255,190,190,.55)'; x.beginPath(); x.arc(px - 1.1, py - 1.6, 1.1, 0, 7); x.fill(); }
+      x.restore(); x.globalAlpha = 1; tx_.needsUpdate = true; }); }
   EXTRAS.push(t => { const Mh = MOD_ATIVOS.find(q => q.g === nat); if (Mh && Mh.coroa) Mh.coroa.userData.rubi.emissiveIntensity = .35 + .35*baston.userData.lo.intensity + .1*Math.sin(t*2.3); });   // os rubis acendem junto com a esfera
-  nat.userData.cajado = baston; const gripE = {o: 0, z: -1.45, c: 0};   /* o braço reto, paralelo ao chão, segurando o cajado ao lado, com a parte de dentro virada para a tela */   /* o braço esquerdo erguido segurando o cajado, com a parte de dentro do antebraço virada para a tela */   // o braço esquerdo dobrado, segurando o cajado
+  nat.userData.cajado = baston; const gripE = {o: -.12, z: -1.08, c: -.32};   /* o braço reto, paralelo ao chão, segurando o cajado ao lado, com a parte de dentro virada para a tela */   /* o braço esquerdo erguido segurando o cajado, com a parte de dentro do antebraço virada para a tela */   // o braço esquerdo dobrado, segurando o cajado
   EXTRAS.push(t => { const Mn = MOD_ATIVOS.find(m => m.g === nat);   // o canto da boca sobe de um lado só
     { const txF = FALA.txt || '', acabou = FALA.quem === 'Sedutora' && txF.includes('destino melhor!') && t > FALA.ate - .4;   /* "...um destino melhor! Há há há": ela termina explodindo de rir */
       const alvoS = mf(t) === 'vira' ? 1.35 : acabou ? 1.35 : .85; nat.userData.sorr = (nat.userData.sorr == null ? .85 : nat.userData.sorr) + (alvoS - (nat.userData.sorr == null ? .85 : nat.userData.sorr))*.08; if (Mn) Mn.ironia = nat.userData.sorr;
@@ -21182,7 +21207,7 @@ CENAS.coliseu = function(){ const MODO_C = window.CASA_COL || 'forma';
     const FB0 = !!window.CASA_BEIJO_FIM && !sobe, eu = pessoa(JOG, FB0 ? -.22 : 0, sobe ? 6 : (FB0 ? 1.0 : 1.2), FB0 ? Math.PI/2 : Math.PI, 'pe', .5, {}), lz = sobe ? pessoa(CIC2, 0, -6, 0, 'pe', .5, {}) : pessoa(CIC2, -.2, -2.6, 0, 'deitado', .5, {}); cicatriz(lz);
     if (!sobe) { const fl = new T.Group(); fl.add(malha(new T.CylinderGeometry(.012, .012, .7, 5), brilho('#b98cff', 1.2), 0, 0, 0)); fl.position.set(-.2, .55, -2.35); fl.rotation.x = -.9; add(fl); window._arcoB = FB0 ? null : arcoEm(eu); }
     let sof = null, vS = null, vE = VIVOS.find(x => x.g === eu); const FIM_B = !!window.CASA_BEIJO_FIM;
-    if (!sobe) { sof = pessoa(PRIN, FIM_B ? .38 : -5, FIM_B ? 1.0 : 5, FIM_B ? -Math.PI/2 : 2.4, 'pe', .5, {}); tiara(sof); vS = VIVOS.find(x => x.g === sof); if (!FIM_B) andar(sof, [-5, 5], [.6, 1.0], 2.6, 2.6, 1.5, -Math.PI/2); }
+    if (!sobe) { sof = pessoa(PRIN, FIM_B ? .38 : -5, FIM_B ? 1.0 : 5, FIM_B ? -Math.PI/2 : 2.4, 'pe', .5, {}); tiara(sof); vS = VIVOS.find(x => x.g === sof); if (!FIM_B) andar(sof, [-5, 5], [.6, 1.0], 2.6, 3.0, 1.5, -Math.PI/2); }
     if (!sobe && !FIM_B) { const vv = VIVOS.find(x => x.g === eu); if (vv) vv.ry0 = Math.PI; }
     const t0 = sobe ? 1.5 : 0, D = 6.5;
     EXTRAS.push(t => { const k = sobe ? sv(cl((t - t0)/D)) : (FIM_B ? 0 : 1 - sv(cl((t - .4)/3.2)));       ar.position.y = -9.5*(1 - k); q.position.y = -2.5*k; q.visible = k < .98; ar.visible = !(FIM_B && !sobe) && k > .02; ar.userData.luzes.forEach(l => l.userData.on = k > .5);
@@ -21191,18 +21216,20 @@ CENAS.coliseu = function(){ const MODO_C = window.CASA_COL || 'forma';
       for (let i = 0; i < 400; i++) { ang[i] += .002*(1 + 3*kn); nevoa.pp[i*3] = Math.cos(ang[i])*rad[i]; nevoa.pp[i*3 + 1] = .2 + (i % 7)*.18; nevoa.pp[i*3 + 2] = Math.sin(ang[i])*rad[i]; } nevoa.pg.attributes.position.needsUpdate = true;
       if (ms) { ms.position.y = .1 + .08*Math.sin(t*1.3) + .4*sv(cl((t - .8)/1.5)); ms.rotation.y = .3*Math.sin(t*.4); }
       // o beijo: ela chega correndo, os dois se aproximam, as cabeças se inclinam (nada explícito)
-      if (sof && !FIM_B) { const kb = sv(cl((t - 5.2)/1.6)); if (window._arcoB) window._arcoB.visible = t < 4.4;
-        if (kb > 0) { const vv = VIVOS.find(x => x.g === eu); const ryE = Math.PI - Math.PI/2*kb, B = {dx: .12, hE: .75, hS: -.58, yaw: .16, pe: .05, sO: -1.55, sZ: .25, sC: -1.9, eO: -.12, eZ: -.12, eC: -.85, tor: .14};   /* conferido de frente, de trás, de cima e dos lados: os braços dela no pescoço dele, as mãos dele na cintura dela, nada atravessa */   /* calibrado olhando de perfil e dos dois lados: os rostos se encontram e nenhuma mão atravessa o corpo do outro */
+      if (sof && !FIM_B) { const kb = sv(cl((t - 6.2)/2.6));   /* o beijo vem devagar */ if (window._arcoB) window._arcoB.visible = t < 4.4;
+        if (kb > 0) { const vv = VIVOS.find(x => x.g === eu); const ryE = Math.PI - Math.PI/2*kb, B = Object.assign(JOG.sexo === 'F'
+              ? {dx: .16, hE: -.5, hS: .55, yaw: .16, pe: 0, ePe: .06, sT: .28, sO: -1.1, sZ: .55, sY: 1.2, sC: -1.7, eO: -.12, eZ: -.12, eC: -.85, tor: -.05}   /* com uma jogadora (mais baixa): Sofia curva o tronco e baixa a cabeça; ela fica na ponta dos pés e ergue o rosto */
+              : {dx: .18, hE: .45, hS: -.35, yaw: .16, pe: .05, ePe: 0, sT: 0, sO: -1.5, sZ: .55, sY: 1.2, sC: -1.7, eO: -.12, eZ: -.12, eC: -.85, tor: .14}, window.BJ_DBG || {});   /* conferido de frente, de trás, de cima e dos dois lados: os braços dela envolvem o pescoço, as mãos na nuca; os corpos a 36 cm, nada atravessa */   /* 👩‍❤️‍👨 a altura das duas cabeças muda com quem joga: com uma jogadora, quase não precisa inclinar */   /* conferido de frente, de trás, de cima e dos lados: os braços dela no pescoço dele, as mãos dele na cintura dela, nada atravessa */   /* calibrado olhando de perfil e dos dois lados: os rostos se encontram e nenhuma mão atravessa o corpo do outro */
           // o beijo, de perfil: os corpos encostam, ela na ponta dos pés erguendo o rosto, ele baixando a cabeça; os braços dela envolvem o pescoço dele e os dele, a cintura dela
-          eu.position.set(-B.dx*kb, 0, 1.2 - .2*kb); eu.rotation.y = ryE; if (vv) { vv.ry0 = ryE; vv.cy = B.yaw*kb; vv.cx = B.hE*kb; }
+          eu.position.set(-B.dx*kb, (B.ePe || 0)*kb, 1.2 - .2*kb); eu.rotation.y = ryE; if (vv) { vv.ry0 = ryE; vv.cy = B.yaw*kb; vv.cx = B.hE*kb; }
           sof.position.set(.6 - (.6 - B.dx)*kb, B.pe*kb, 1.0); sof.rotation.y = -Math.PI/2; if (vS) { vS.ry0 = -Math.PI/2; vS.cy = B.yaw*kb; vS.cx = B.hS*kb; }
-          const uS = sof.userData, uE = eu.userData; if (uS.bE) { uS.bE.o.rotation.x = B.sO*kb; uS.bE.o.rotation.z = -B.sZ*kb; uS.bD.o.rotation.x = B.sO*kb; uS.bD.o.rotation.z = B.sZ*kb;   /* os braços abrem para os lados e se fecham por trás do pescoço dele (antes se cruzavam e entravam no peito) */ uS.bE.c.rotation.x = B.sC*kb; uS.bD.c.rotation.x = B.sC*kb; }
-          if (uE.bE) { uE.bE.o.rotation.x = B.eO*kb; uE.bE.o.rotation.z = -B.eZ*kb; uE.bE.c.rotation.x = B.eC*kb; uE.bD.o.rotation.x = B.eO*kb; uE.bD.o.rotation.z = B.eZ*kb; uE.bD.c.rotation.x = B.eC*kb; } if (uE.tor) uE.tor.rotation.x = B.tor*kb; } }
+          const uS = sof.userData, uE = eu.userData; if (uS.bE) { uS.bE.o.rotation.x = B.sO*kb; uS.bE.o.rotation.z = -B.sZ*kb; uS.bD.o.rotation.x = B.sO*kb; uS.bD.o.rotation.z = B.sZ*kb;   /* os braços abrem para os lados e se fecham por trás do pescoço dele (antes se cruzavam e entravam no peito) */ uS.bE.c.rotation.x = B.sC*kb; uS.bD.c.rotation.x = B.sC*kb; uS.bE.o.rotation.y = B.sY*kb; uS.bD.o.rotation.y = -B.sY*kb; }
+          if (uE.bE) { uE.bE.o.rotation.x = B.eO*kb; uE.bE.o.rotation.z = -B.eZ*kb; uE.bE.c.rotation.x = B.eC*kb; uE.bD.o.rotation.x = B.eO*kb; uE.bD.o.rotation.z = B.eZ*kb; uE.bD.c.rotation.x = B.eC*kb; } if (uE.tor) uE.tor.rotation.x = B.tor*kb; if (uS.tor) uS.tor.rotation.x = (B.sT || 0)*kb; } }   /* sT: ela curva o tronco para a frente (quando quem joga é mais baixa) */
       // câmera
       if (sobe) { const a = .6 + t*.07, r = 11 - 2.5*sv(cl(t/9)); cam.position.set(Math.sin(a)*r, 3.2 + 2*sv(cl((t - 2)/6)), Math.cos(a)*r); cam.lookAt(0, 1.6 + 1.2*sv(cl((t - 2)/6)), 0); }
       else if (FIM_B) { cam.position.set(1.3, 1.66, 2.9); cam.lookAt(.2, 1.5, 1.0); }
-      else if (t < 4.6) { const a = .9 - t*.05; cam.position.set(Math.sin(a)*6.5, 2.4 - .2*t, Math.cos(a)*6.5); cam.lookAt(0, 1, -.6); }
-      else { const kk = sv(cl((t - 4.6)/2)); cam.position.set(1.6 - 1.5*kk, 1.65, 2.2 + .9*kk); cam.lookAt(.1*(1 - kk), 1.55, 1.0); } });
+      else { const a = .9 - Math.min(t, 4.2)*.05, kk = sv(cl((t - 3.6)/5.6)), A = [Math.sin(a)*6.5, 2.4 - .2*Math.min(t, 4.2), Math.cos(a)*6.5], Bp = [.1, 1.65, 3.1], L0 = [0, 1, -.6], L1 = [0, 1.55, 1.0];   /* 🎥 sem corte: a volta lenta em torno da arena e, devagar, a aproximação até o perfil dos dois */
+        cam.position.set(A[0] + (Bp[0] - A[0])*kk, A[1] + (Bp[1] - A[1])*kk, A[2] + (Bp[2] - A[2])*kk); cam.lookAt(L0[0] + (L1[0] - L0[0])*kk, L0[1] + (L1[1] - L0[1])*kk, L0[2] + (L1[2] - L0[2])*kk); } });
     return; }
   const ar = arenaColiseu(); ar.userData.portoes.forEach((p, i) => p.rotation.y = (i ? -1 : 1)*1.4);
   const ms = mestre(-13.4, 0, Math.PI/2); ms.position.y = 4.25; { const mE = MESTRES.find(m => m.g === ms); if (mE) mE.y0 = 4.25; } { const bal = cx(1.8, .25, 1.6, '#4a3e32', -13.4, 4.12, 0); bal.castShadow = true; }   // o Mestre assiste do camarote
@@ -22232,7 +22259,7 @@ Object.assign(CENAS, {
           const k = Math.max(0, Math.min(1, t/.8))*(1 - Math.max(0, Math.min(1, (t - 3.6)/1.0))), sv = k*k*(3 - 2*k);
           b.o.rotation.x = b0.o + (-1.25 - b0.o)*sv; b.o.rotation.z = b0.z + (-.35 - b0.z)*sv; b.c.rotation.x = b0.c + (-.35 - b0.c)*sv; }); }
       let falaIni = '', falaT = 0, susto = 0;
-      EXTRAS.push(t => { const k = Math.max(0, Math.min(1, (t - .7)/3.0)); piv.rotation.y = -1.25*k*k*(3 - 2*k);   /* a folha só começa a abrir quando a mão dela encosta */
+      EXTRAS.push(t => { const k = Math.max(0, Math.min(1, (t - .7)/3.4)); piv.rotation.y = 1.25*k*k*(3 - 2*k);   /* 🚪 a folha abre para dentro do quarto, devagar, empurrada pela mão dela */
         const f = FALA.txt || ''; if (f !== falaIni) { falaIni = f; falaT = t; } const el = t - falaT;
         // a câmera conta a cena: a porta abrindo (atrás dos dois) -> o rosto da Sofia ouvindo -> por cima do ombro dela, a irmã no espelho -> o rosto dela de novo
         const plano = t < 4.2 ? 'porta' : (f.startsWith('profecia?') && el < 5.2) ? 'ombro' : 'rosto';
@@ -22263,20 +22290,32 @@ Object.assign(CENAS, {
     if (M === 'porta') { cx(.15, 2.6, .3, '#3a1a10', -1.9, 1.3, -.6); cx(.15, 2.6, .3, '#3a1a10', -.7, 1.3, -.6); cx(1.35, .15, .3, '#3a1a10', -1.3, 2.62, -.6);
       const s = pessoa(SED, -.55, -.9, .55, 'cintura'); charme(s); pessoa(JOG, .7, .35, Math.PI - .5, 'pe'); cam.position.set(1.4, 1.62, 2.3); cam.lookAt(-.3, 1.45, -.8); }
     if (M === 'farsa_sai') { const s = pessoa(SED, 3.0, -2.2, -2.2, 'cintura'); charme(s); chega(s, [3.0, -2.2], .95, -.35, .05, .55, 1.6, .7);
-      const p = pessoa(PRIN, 1.3, -.6, Math.PI, 'pe'); tiara(p); andar(p, [1.3, -.6], [-.7, 3.2], .3, 2.8, .9); EXTRAS.push(t => { const k = Math.max(0, Math.min(1, (t - 2.4)/.8)); sumirPessoa(p, 1 - k); });
-      const eu = pessoa(JOG, .05, .55, mira(.05, .55, 1.3, -.6), 'pe'); const ve = VIVOS.find(x => x.g === eu); EXTRAS.push(t => { if (ve && t > 1.2) { const a = mira(.05, .55, .95, -.35); ve.ry0 += (a - ve.ry0)*.04; eu.rotation.y = ve.ry0; } });
+      const p = pessoa(PRIN, 1.95, -1.15, Math.PI, 'pe'); tiara(p); andar(p, [1.95, -1.15], [-.7, 3.2], .3, 3.2, .9); EXTRAS.push(t => { const k = Math.max(0, Math.min(1, (t - 2.4)/.8)); sumirPessoa(p, 1 - k); });
+      const eu = pessoa(JOG, .05, .55, mira(.05, .55, 1.95, -1.15), 'pe'); const ve = VIVOS.find(x => x.g === eu); EXTRAS.push(t => { if (ve && t > 1.2) { const a = mira(.05, .55, .95, -.35); ve.ry0 += (a - ve.ry0)*.04; eu.rotation.y = ve.ry0; } });
       cam.position.set(-1.2, 1.8, 2.6); cam.lookAt(1.0, 1.3, -.6); }
     if (M === 'farsa') { const s = pessoa(SED, .95, -.35, mira(.95, -.35, .05, .55), 'cintura'); charme(s); pessoa(JOG, .05, .55, mira(.05, .55, .95, -.35), 'pe');
       const sp = new T.SpotLight(0xffc0d0, 1.2, 8, .5, .5); sp.position.set(1.6, 3.4, 1.4); sp.target = s; add(sp); cam.position.set(-.3, 1.72, 1.65); cam.lookAt(.95, 1.48, -.35); }   /* por cima do ombro dele, sem a cabeça cobrir a Natasha */
-    if (M === 'espelho') { const s = pessoa(SED, 3.0, -2.2, Math.PI/2, 'cintura'); charme(s);
-      const p = pessoa(PRIN, .7, .2, 2.35, 'pe'); tiara(p); chega(p, [2.3, 2.2], 1.3, -.6, 3.0, -2.2, .1, .8); const eu = pessoa(JOG, .05, .55, 2.3, 'pe'); chega(eu, [2.4, 3.0], .05, .55, 3.0, -2.2, .5);   /* ela entra pela porta onde estava espiando */
+    if (M === 'espelho') {   // 😱 Sofia entra; Natasha, que se gabava diante do espelho, se vira assustada; as duas ficam frente a frente
+      const NP = [3.0, -2.2], SP = [1.95, -1.15], EP = [.05, .55], s = pessoa(SED, NP[0], NP[1], Math.PI/2, 'cintura'); charme(s);
+      const p = pessoa(PRIN, 2.3, 2.2, mira(2.3, 2.2, NP[0], NP[1]), 'pe'); tiara(p); chega(p, [2.3, 2.2], SP[0], SP[1], NP[0], NP[1], .1, .7);   /* ela entra pela porta onde estava espiando e vai até a irmã */
+      const eu = pessoa(JOG, .05, .55, 2.3, 'pe'); chega(eu, [2.4, 3.0], EP[0], EP[1], NP[0], NP[1], .6);
+      const vN = VIVOS.find(x => x.g === s), ryN0 = Math.PI/2, ryNS = mira(NP[0], NP[1], SP[0], SP[1]), ryNE = mira(NP[0], NP[1], EP[0], EP[1]);
       // quando Sofia fala com o viajante ("você não veio cumprir a profecia...", "algum lugar para morar?", "pode ficar aqui"), ela se vira para ele, de frente, e ele para ela
-      const paraEle = f => /cavaleir|cumprir a profecia|lugar para morar|pode ficar aqui|^Não\.?$/i.test(f), ryN = mira(1.3, -.6, 3.0, -2.2), ryE = mira(1.3, -.6, .05, .55), ryEuN = mira(.05, .55, 3.0, -2.2), ryEuS = mira(.05, .55, 1.3, -.6); let kv = 0;
-      EXTRAS.push(t => { if (t < 3) return; const alvo = paraEle(FALA.txt || '') ? 1 : 0; kv += (alvo - kv)*.05;
-        const vp = VIVOS.find(x => x.g === p), ve = VIVOS.find(x => x.g === eu), a = ryN + Math.atan2(Math.sin(ryE - ryN), Math.cos(ryE - ryN))*kv, b = ryEuN + Math.atan2(Math.sin(ryEuS - ryEuN), Math.cos(ryEuS - ryEuN))*kv;
+      const paraEle = f => /cavaleir|cumprir a profecia|lugar para morar|pode ficar aqui|^Não\.?$/i.test(f), ryP = mira(SP[0], SP[1], NP[0], NP[1]), ryPE = mira(SP[0], SP[1], EP[0], EP[1]), ryEuN = mira(EP[0], EP[1], NP[0], NP[1]), ryEuS = mira(EP[0], EP[1], SP[0], SP[1]); let kv = 0, ryNat = ryN0;
+      const ang = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a))*k;
+      EXTRAS.push(t => { const cl = x => Math.max(0, Math.min(1, x)), sv = x => x*x*(3 - 2*x);
+        // 1) ao ouvir a irmã entrar, Natasha se vira de repente, assustada, e dá meio passo para trás
+        const kS = sv(cl((t - 1.0)/.35)), rec = sv(cl((t - 1.0)/.3))*(1 - .4*sv(cl((t - 2.4)/1.2)));
+        const alvoN = paraEle(FALA.txt || '') && t > 3 ? ang(ryNS, ryNE, .35) : ryNS; ryNat = t < 1.0 ? ryN0 : ang(ryNat, ang(ryN0, alvoN, kS), t < 1.4 ? 1 : .06);
+        s.rotation.y = ryNat; if (vN) vN.ry0 = ryNat; const dx = NP[0] - SP[0], dz = NP[1] - SP[1], dn = Math.hypot(dx, dz); s.position.x = NP[0] + dx/dn*.16*rec; s.position.z = NP[1] + dz/dn*.16*rec;
+        const Mn = MOD_ATIVOS.find(m => m.g === s); if (Mn) { const su = kS*(1 - .55*sv(cl((t - 3.2)/2.5))); Mn.arregala = su; Mn.boquiaberto = .65*su; }
+        if (t < 3) { cam.position.set(4.1, 1.7, .25); cam.lookAt(2.3, 1.45, -1.25); return; }   /* a entrada dela e o susto da irmã, de lado (o viajante entra por trás, sem tapar a câmera) */
+        // 2) as duas, frente a frente; quando Sofia fala com o viajante, ela se vira para ele (e a câmera também)
+        const alvo = paraEle(FALA.txt || '') ? 1 : 0; kv += (alvo - kv)*.05;
+        const vp = VIVOS.find(x => x.g === p), ve = VIVOS.find(x => x.g === eu), a = ang(ryP, ryPE, kv), b = ang(ryEuN, ryEuS, .4 + .6*kv);
         p.rotation.y = a; if (vp) vp.ry0 = a; eu.rotation.y = b; if (ve) ve.ry0 = b;
-        cam.position.set(-.9 + .45*kv, 1.85 - .15*kv, 2.8 - .9*kv); cam.lookAt(2.4 - 1.1*kv, 1.3 + .2*kv, -1.6 + 1.0*kv); });
-      cam.position.set(-.9, 1.85, 2.8); cam.lookAt(2.4, 1.3, -1.6); }
+        const C0 = [3.85, 1.68, -.25], L0 = [2.4, 1.45, -1.7], C1 = [-.75, 1.75, 1.95], L1 = [1.6, 1.45, -.7];   /* de perfil, as duas irmãs -> por cima do ombro dele, a Sofia virada para ele */
+        cam.position.set(C0[0] + (C1[0] - C0[0])*kv, C0[1] + (C1[1] - C0[1])*kv, C0[2] + (C1[2] - C0[2])*kv); cam.lookAt(L0[0] + (L1[0] - L0[0])*kv, L0[1] + (L1[1] - L0[1])*kv, L0[2] + (L1[2] - L0[2])*kv); }); }
     if (M.startsWith('golpe_')) { const L = M === 'golpe_sofia' ? PRIN : SED; const g = pessoa(L, -.35, -1.6, .15, 'pe'); if (L === PRIN) tiara(g); else charme(g); chega(g, [-1.6, -2.6], -.1, -1.1, .55, -.1, .2, .6);
       const eu = pessoa(JOG, .55, -.1, Math.PI + .25, 'pe'); chega(eu, [1.4, 1.2], .55, -.1, -.1, -1.1, .1); cam.position.set(.35, 1.85, 2.4); cam.lookAt(-.2, 1.45, -1.6); }
     if (M === 'escolha') { const s = pessoa(SED, -.8, -1.5, .3, 'cintura'); charme(s); chega(s, [-1.6, -2.6], -.8, -1.5, .15, .45, .1); const p = pessoa(PRIN, .8, -1.5, -.3, 'pe'); tiara(p); chega(p, [1.7, -2.4], .8, -1.5, .15, .45, .3); pessoa(JOG, .15, .45, Math.PI, 'pe');
@@ -22423,40 +22462,7 @@ Object.assign(CENAS, {
       pc(.5, .05, .48, 0, .45, .02); for (const [x, z] of [[-.22, -.2], [.22, -.2], [-.22, .22], [.22, .22]]) pc(.045, .45, .045, x, .225, z);
       pc(.045, .55, .045, -.22, .72, -.2); pc(.045, .55, .045, .22, .72, -.2); pc(.5, .09, .035, 0, .95, -.2); pc(.5, .07, .035, 0, .72, -.2); }
     const BR = {oE: -.45, oD: -.45, cE: -.55, cD: -.55, ozE: -.2, ozD: -.2};   // as mãos descansam nas coxas
-    if (JARD) {   // o herói, ainda de príncipe, rega o jardim... depois caminha até a cadeira ao lado da edícula
-      const rg = JARD === 'rega', jp = pessoa(JOG, rg ? 2.0 : 3.1, rg ? 1.6 : 1.2, rg ? 2.2 : -2.2, 'pe', .5, {}); const reg = new T.Group(); reg.userData.manter = true; jp.userData.bD.c.add(reg); reg.position.set(0, -.36, .05);
-      reg.add(malha(new T.CylinderGeometry(.09, .1, .2, 12), '#4a7a8a', 0, 0, 0, {metalness: .5, roughness: .4})); const bico = malha(new T.CylinderGeometry(.012, .02, .28, 6), '#4a7a8a', 0, .02, .17, {metalness: .5, roughness: .4}); bico.rotation.x = 1.0; reg.add(bico);
-      const ag = []; for (let k = 0; k < 24; k++) { const g_ = es(.012, '#9fd4ff', 0, -9, 0); g_.material = brilho('#bfe4ff', .6); ag.push({g: g_, v: Math.random()}); }
-      const uj = jp.userData;
-      if (rg) andar(jp, [2.0, 1.6], [3.4, .8], 3.2, 2.2, .5, 2.6);
-      else {   // 😨 o susto: um ronco no fundo do lote, o portal-espelho se acende com o Vale lá dentro; ele se vira, deixa o regador cair, recua e cai sentado na cadeira
-        const PV = [7.35, -4.0], portal = portalEspelho(PV[0], PV[1], Math.atan2(SENT.x - PV[0], SENT.z - PV[1])), A0 = [3.4, .8], B0 = [SENT.x + .42, SENT.z + .16], ryP = mira(A0[0], A0[1], PV[0], PV[1]);
-        cena.background = new T.Color('#070a18'); if (cena.fog) cena.fog.color.set('#0a0d1a'); jp.position.set(A0[0], 0, A0[1]); jp.rotation.y = 2.6; const vJp = VIVOS.find(x => x.g === jp);
-        const sentado = pessoa(SERV, SENT.x, SENT.z + .02, SENT.ry, 'sentado', .48, BR); sumirPessoa(sentado, 0); const vS_ = VIVOS.find(x => x.g === sentado); if (vS_) vS_.cx -= .25;
-        const lata = new T.Group(); lata.add(malha(new T.CylinderGeometry(.09, .1, .2, 12), '#4a7a8a', 0, 0, 0, {metalness: .5, roughness: .4})); lata.visible = false; add(lata); let ronco = false, caiu = null;
-        EXTRAS.push(t => { const cl = x => Math.max(0, Math.min(1, x)), sv = x => x*x*(3 - 2*x);
-          if (t > .8 && !ronco) { ronco = true; roncoGrave(); } portal.abrir(sv(cl((t - 1.0)/1.6)));
-          let ry = 2.6 + (ryP - 2.6)*sv(cl((t - 1.5)/.7)); jp.rotation.y = ry; if (vJp) vJp.ry0 = ry;
-          for (const M of MOD_ATIVOS) if (M.g === jp && t > 2.0) { M.arregala = 1; M.boquiaberto = .7; }
-          if (t > 2.7 && !caiu) { caiu = new T.Vector3(); bico.getWorldPosition(caiu); reg.visible = false; lata.visible = true; }   // o regador cai da mão
-          if (caiu) { const q = cl((t - 2.7)/.45); lata.position.set(caiu.x, Math.max(.1, caiu.y - 4.9*(t - 2.7)**2), caiu.z); lata.rotation.z = 1.5*q; }
-          const kb = sv(cl((t - 3.1)/2.5)), andando = t > 3.1 && t < 5.6, f = (t - 3.1)*5.2, sn = Math.sin(f);   // recua de frente para o portal, sem tirar os olhos dele
-          jp.position.x = A0[0] + (B0[0] - A0[0])*kb; jp.position.z = A0[1] + (B0[1] - A0[1])*kb;
-          if (uj.pE && uj.pD) { const a = andando ? 1 : 0; uj.pE.q.rotation.x = .3*sn*a; uj.pD.q.rotation.x = -.3*sn*a; uj.pE.j.rotation.x = .4*Math.max(0, sn)*a; uj.pD.j.rotation.x = .4*Math.max(0, -sn)*a; }
-          if (uj.bE && uj.bD && t > 2.7) { const r = sv(cl((t - 2.7)/.5)); uj.bE.o.rotation.x = -.5*r; uj.bD.o.rotation.x = -.5*r; uj.bE.c.rotation.x = -.9*r; uj.bD.c.rotation.x = -.9*r; }   // as mãos sobem, num reflexo de defesa
-          const senta = t > 5.75; sumirPessoa(jp, senta ? 0 : 1); sumirPessoa(sentado, senta ? 1 : 0); if (senta) sentado.position.y = .16*Math.max(0, 1 - (t - 5.75)/.28)**2;   // e cai sentado na cadeira
-          for (const M of MOD_ATIVOS) if (M.g === sentado) { M.arregala = 1; M.boquiaberto = .6; }
-          cam.position.set(.1 + .3*sv(cl(t/8)), 1.85, 5.3 - .4*sv(cl(t/8))); cam.lookAt(3.9, 1.3, -1.7); }); }
-      EXTRAS.push(t => { if (!rg) return; const rega = rg && !(t > 3.2 && t < 5.4); uj.bD.o.rotation.x = rega ? -.75 : -.15; uj.bD.c.rotation.x = rega ? -.35 : -.2; reg.rotation.x = rega ? .55 + .08*Math.sin(t*2) : 0; reg.visible = true;
-        const bp = new T.Vector3(); bico.getWorldPosition(bp); ag.forEach((a, k) => { a.v += .03; if (a.v > 1) a.v = 0; a.g.visible = rega; a.g.position.set(bp.x + .06*a.v + .01*Math.sin(k), bp.y - .55*a.v*a.v - .02, bp.z + .12*a.v + .01*Math.cos(k)); }); });
-      if (rg) { cam.position.set(4.8, 1.65, 3.6); cam.lookAt(2.6, 1.0, 1.0); } }
-    const j = JARD ? new T.Group() : pessoa(SERV, SENT.x, SENT.z + .02, SENT.ry, 'sentado', .48, BR);
-    { const v = VIVOS.find(x => x.g === j); if (v) { if (acordado) v.cx += .1; else { v.cx += .55; v.dorme = true; } } }   // dormindo: a cabeça caída no peito
-    j.userData.z0 = j.position.z; EXTRAS.push(t => { const b = .06*Math.sin(t*.8); rede_.position.z = -1.6 + b; }); if (JARD) return;
-    ci(.06, .07, .16, '#8a6a3a', 1.35, .18, -1.1); es(.06, '#ffd27a', 1.35, .3, -1.1).material = brilho('#ffd27a', 2.2); const lp = luz(0xffb050, 1.6, 5, 1.35, .45, -1.1); EXTRAS.push(t => lp.intensity = 1.4 + .35*Math.sin(t*7) + .2*Math.sin(t*17));
-    if (window.CASA_REI) {   // o Rei de verdade, e atrás dele o Vale das Sombras
-      const n0v = cena.children.length;
-      cena.background = new T.Color('#2a0804'); cena.fog = new T.FogExp2('#5a1806', .06); lua.visible = false;
+    const valeFogo = () => { const n0 = cena.children.length;
       // 🔥 o Vale de fogo onde Lázaro caminha: chão de rocha rachada em brasa, lagos e rios de lava com pedras negras, ruínas com janelas acesas ao fundo e centelhas subindo
       const rochaV = telaTex(512, 512, (c, w, h) => { c.fillStyle = '#160704'; c.fillRect(0, 0, w, h); for (let i = 0; i < 2600; i++) { const v = 8 + Math.random()*26; c.fillStyle = `rgba(${v + 10},${v*.4},${v*.25},.6)`; c.fillRect(Math.random()*w, Math.random()*h, 2 + Math.random()*6, 2 + Math.random()*6); }
           c.lineCap = 'round'; for (let k = 0; k < 80; k++) { let x = Math.random()*w, y = Math.random()*h; c.strokeStyle = `rgba(255,${70 + Math.random()*90},15,${.5 + Math.random()*.45})`; c.lineWidth = 1 + Math.random()*2.5; c.shadowColor = '#ff4a00'; c.shadowBlur = 6; c.beginPath(); c.moveTo(x, y);
@@ -22492,13 +22498,55 @@ Object.assign(CENAS, {
           for (let i = 0; i < n; i++) { const o = d[i]; o.v += dt*o.s; if (o.v > 1) nasce(o, false); const v = o.v, b = Math.sin(Math.PI*Math.min(1, v*1.3))*(.55 + .45*Math.sin(t*29 + o.f*7));
             pos[i*3] = o.x + o.w*Math.sin(t*2.6 + o.f)*v; pos[i*3 + 1] = .1 + o.h*v; pos[i*3 + 2] = o.z + o.w*Math.cos(t*2 + o.f)*v; cor[i*3] = b; cor[i*3 + 1] = b*(.75 - .45*v); cor[i*3 + 2] = b*.25*(1 - v); }
           pg.attributes.position.needsUpdate = pg.attributes.color.needsUpdate = true; }); }
-      const valeObjs = cena.children.slice(n0v);   // 🌫️ o bosque vira o Vale das Sombras (na transformação, devagar); depois o Rei fala com o Vale de verdade atrás
+      const vC = new T.Scene(); for (const o of cena.children.slice(n0)) vC.add(o);
+      vC.background = new T.Color('#2a0804'); vC.fog = new T.FogExp2('#5a1806', .045); vC.add(new T.HemisphereLight(0xffa070, 0x1a0402, .65)); return vC; };
+    if (JARD) {   // o herói, ainda de príncipe, rega o jardim... depois caminha até a cadeira ao lado da edícula
+      const rg = JARD === 'rega', jp = pessoa(JOG, rg ? 2.0 : 3.1, rg ? 1.6 : 1.2, rg ? 2.2 : -2.2, 'pe', .5, {}); const reg = new T.Group(); reg.userData.manter = true; jp.userData.bD.c.add(reg); reg.position.set(0, -.36, .05);
+      reg.add(malha(new T.CylinderGeometry(.09, .1, .2, 12), '#4a7a8a', 0, 0, 0, {metalness: .5, roughness: .4})); const bico = malha(new T.CylinderGeometry(.012, .02, .28, 6), '#4a7a8a', 0, .02, .17, {metalness: .5, roughness: .4}); bico.rotation.x = 1.0; reg.add(bico);
+      const ag = []; for (let k = 0; k < 24; k++) { const g_ = es(.012, '#9fd4ff', 0, -9, 0); g_.material = brilho('#bfe4ff', .6); ag.push({g: g_, v: Math.random()}); }
+      const uj = jp.userData;
+      if (rg) andar(jp, [2.0, 1.6], [3.4, .8], 3.2, 2.2, .5, 2.6);
+      else {   // 😨 o susto: um ronco no fundo do lote, o portal-espelho se acende com o Vale lá dentro; ele se vira, deixa o regador cair, recua e cai sentado na cadeira
+        const PV = [7.35, -4.0], portal = portalEspelho(PV[0], PV[1], Math.atan2(SENT.x - PV[0], SENT.z - PV[1])), A0 = [3.4, .8], B0 = [SENT.x + .42, SENT.z + .16], ryP = mira(A0[0], A0[1], PV[0], PV[1]);
+        portal.janela(valeFogo());   // o portal-espelho se acende e, pelo vidro, se vê o Vale de fogo
+        cena.background = new T.Color('#070a18'); if (cena.fog) cena.fog.color.set('#0a0d1a'); jp.position.set(A0[0], 0, A0[1]); jp.rotation.y = 2.6; const vJp = VIVOS.find(x => x.g === jp);
+        const sentado = pessoa(SERV, SENT.x, SENT.z + .02, SENT.ry, 'sentado', .48, BR); sumirPessoa(sentado, 0); const vS_ = VIVOS.find(x => x.g === sentado); if (vS_) vS_.cx -= .25;
+        const lata = new T.Group(); lata.add(malha(new T.CylinderGeometry(.09, .1, .2, 12), '#4a7a8a', 0, 0, 0, {metalness: .5, roughness: .4})); lata.visible = false; add(lata); let ronco = false, caiu = null;
+        EXTRAS.push(t => { const cl = x => Math.max(0, Math.min(1, x)), sv = x => x*x*(3 - 2*x);
+          if (t > .8 && !ronco) { ronco = true; roncoGrave(); } portal.abrir(sv(cl((t - 1.0)/1.6)));
+          let ry = 2.6 + (ryP - 2.6)*sv(cl((t - 1.5)/.7)); jp.rotation.y = ry; if (vJp) vJp.ry0 = ry;
+          for (const M of MOD_ATIVOS) if (M.g === jp && t > 2.0) { M.arregala = 1; M.boquiaberto = .7; }
+          if (t > 2.7 && !caiu) { caiu = new T.Vector3(); bico.getWorldPosition(caiu); reg.visible = false; lata.visible = true; }   // o regador cai da mão
+          if (caiu) { const q = cl((t - 2.7)/.45); lata.position.set(caiu.x, Math.max(.1, caiu.y - 4.9*(t - 2.7)**2), caiu.z); lata.rotation.z = 1.5*q; }
+          const kb = sv(cl((t - 3.1)/2.5)), andando = t > 3.1 && t < 5.6, f = (t - 3.1)*5.2, sn = Math.sin(f);   // recua de frente para o portal, sem tirar os olhos dele
+          jp.position.x = A0[0] + (B0[0] - A0[0])*kb; jp.position.z = A0[1] + (B0[1] - A0[1])*kb;
+          if (uj.pE && uj.pD) { const a = andando ? 1 : 0; uj.pE.q.rotation.x = .3*sn*a; uj.pD.q.rotation.x = -.3*sn*a; uj.pE.j.rotation.x = .4*Math.max(0, sn)*a; uj.pD.j.rotation.x = .4*Math.max(0, -sn)*a; }
+          if (uj.bE && uj.bD && t > 2.7) { const r = sv(cl((t - 2.7)/.5)); uj.bE.o.rotation.x = -.5*r; uj.bD.o.rotation.x = -.5*r; uj.bE.c.rotation.x = -.9*r; uj.bD.c.rotation.x = -.9*r; }   // as mãos sobem, num reflexo de defesa
+          const senta = t > 5.75; sumirPessoa(jp, senta ? 0 : 1); sumirPessoa(sentado, senta ? 1 : 0); if (senta) sentado.position.y = .16*Math.max(0, 1 - (t - 5.75)/.28)**2;   // e cai sentado na cadeira
+          for (const M of MOD_ATIVOS) if (M.g === sentado) { M.arregala = 1; M.boquiaberto = .6; }
+          cam.position.set(.1 + .3*sv(cl(t/8)), 1.85, 5.3 - .4*sv(cl(t/8))); cam.lookAt(3.9, 1.3, -1.7); }); }
+      EXTRAS.push(t => { if (!rg) return; const rega = rg && !(t > 3.2 && t < 5.4); uj.bD.o.rotation.x = rega ? -.75 : -.15; uj.bD.c.rotation.x = rega ? -.35 : -.2; reg.rotation.x = rega ? .55 + .08*Math.sin(t*2) : 0; reg.visible = true;
+        const bp = new T.Vector3(); bico.getWorldPosition(bp); ag.forEach((a, k) => { a.v += .03; if (a.v > 1) a.v = 0; a.g.visible = rega; a.g.position.set(bp.x + .06*a.v + .01*Math.sin(k), bp.y - .55*a.v*a.v - .02, bp.z + .12*a.v + .01*Math.cos(k)); }); });
+      if (rg) { cam.position.set(4.8, 1.65, 3.6); cam.lookAt(2.6, 1.0, 1.0); } }
+    const j = JARD ? new T.Group() : pessoa(SERV, SENT.x, SENT.z + .02, SENT.ry, 'sentado', .48, BR);
+    { const v = VIVOS.find(x => x.g === j); if (v) { if (acordado) v.cx += .1; else { v.cx += .55; v.dorme = true; } } }   // dormindo: a cabeça caída no peito
+    j.userData.z0 = j.position.z; EXTRAS.push(t => { const b = .06*Math.sin(t*.8); rede_.position.z = -1.6 + b; }); if (JARD) return;
+    ci(.06, .07, .16, '#8a6a3a', 1.35, .18, -1.1); es(.06, '#ffd27a', 1.35, .3, -1.1).material = brilho('#ffd27a', 2.2); const lp = luz(0xffb050, 1.6, 5, 1.35, .45, -1.1); EXTRAS.push(t => lp.intensity = 1.4 + .35*Math.sin(t*7) + .2*Math.sin(t*17));
+    if (window.CASA_REI) {   // o Rei de verdade, e atrás dele o Vale das Sombras
+      const VC = valeFogo();   // 🔥 o Vale de fogo fica do outro lado do espelho: só se vê pelo vidro
+      cena.background = new T.Color('#070a18'); cena.fog = new T.FogExp2('#0a0d1a', .045); lua.visible = true;   // 🌲 aqui deste lado, o bosque continua normal, à noite
       const BG_VALE = new T.Color('#2a0804'), FOG_VALE = new T.Color('#5a1806');   // o céu e a névoa do Vale de fogo
-      if (window.CASA_TRANSFORMA) { for (const o of valeObjs) o.visible = false; cena.background = new T.Color('#070a18'); cena.fog = new T.FogExp2('#0a0d1a', .045); lua.visible = true; }
-      const PV = [7.35, -4.0], portal = portalEspelho(PV[0], PV[1], Math.atan2(SENT.x - PV[0], SENT.z - PV[1])); window._portal = portal;
-      if (!window.CASA_TRANSFORMA) portal.abrir(window.CASA_REI_FOI ? 0 : 1);   // o espelho continua aceso no meio do Vale
+      const PV = [7.35, -4.0], portal = portalEspelho(PV[0], PV[1], Math.atan2(SENT.x - PV[0], SENT.z - PV[1])); window._portal = portal; portal.janela(VC);
+      if (!window.CASA_TRANSFORMA) portal.abrir(window.CASA_REI_FOI ? 0 : 1);   // o espelho continua aceso no meio do bosque, com o Vale lá dentro
+      { // 🌲 o bosque à noite em volta (o mesmo em todas as partes do final): pinheiros escuros, com o caminho do Mestre livre
+        const dP = [SENT.x - PV[0], SENT.z - PV[1]], nP = Math.hypot(dP[0], dP[1]); dP[0] /= nP; dP[1] /= nP; const LZI = [7.6, -4.9], LZF = [12.6, -12.8], C = [PV[0] + dP[0]*1.4, PV[1] + dP[1]*1.4], INI = [PV[0] - dP[0]*.15, PV[1] - dP[1]*.15];
+        let sdB = 11; const rB = () => (sdB = (sdB*16807) % 2147483647)/2147483647;
+        const bosque = new T.Group(); add(bosque); const pin = new T.MeshStandardMaterial({color: lin('#14281c'), roughness: 1}), tronco = new T.MeshStandardMaterial({color: lin('#2a1c12'), roughness: 1});
+        for (let k = 0; k < 80; k++) { const x = -5 + rB()*25, z = -3.6 - rB()*13; if (x < 5.5 && z > -4.2) continue; if (Math.hypot(x - PV[0], z - PV[1]) < 2.4) continue; { const dx = LZF[0] - LZI[0], dz = LZF[1] - LZI[1], tt = Math.max(0, Math.min(1, ((x - LZI[0])*dx + (z - LZI[1])*dz)/(dx*dx + dz*dz))); if (Math.hypot(x - LZI[0] - dx*tt, z - LZI[1] - dz*tt) < 1.5) continue; }
+          if (Math.hypot(x - (INI[0] + C[0])/2, z - (INI[1] + C[1])/2) < 2.2 || Math.abs((z - C[1]) - (x - C[0])*(INI[1] - C[1])/(INI[0] - C[0])) < 1.1 && x > C[0] - .5) continue;
+          const h = 3 + rB()*3, tr_ = new T.Mesh(new T.CylinderGeometry(.08, .12, h*.35, 6), tronco); tr_.position.set(x, h*.17, z); bosque.add(tr_); for (let c = 0; c < 3; c++) { const co = new T.Mesh(new T.ConeGeometry(1.0 - c*.25, h*.45, 9), pin); co.position.set(x, h*(.38 + c*.2), z); bosque.add(co); } } }
       // o guardião do Vale: um cão de três cabeças rosnando sobre uma pedra gravada, a cauda é uma serpente, atrás um monólito de ouro gravado e o céu em brasa (criação original)
-      const cerb = (() => { const G = new T.Group(); G.position.set(12.4, 0, -6.4); G.rotation.y = 2.35;   /* o guardião, mais ao fundo, de vigia junto ao portal */ G.scale.setScalar(.95); add(G); const VIRA = window.CB_VIRA ?? .8;   // de três quartos, como na pintura: a cauda-serpente aparece à direita
+      const cerb = (() => { const G = new T.Group(); G.position.set(13.6, 0, -11.2); G.rotation.y = 2.35;   /* o guardião, lá dentro do Vale, de vigia (visto pelo espelho) */ G.scale.setScalar(.95); add(G); const VIRA = window.CB_VIRA ?? .8;   // de três quartos, como na pintura: a cauda-serpente aparece à direita
         const ruido = (c1, c2, n = 900) => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); x.fillStyle = c1; x.fillRect(0, 0, 128, 128); for (let i = 0; i < n; i++) { x.fillStyle = Math.random() < .5 ? c2 : c1; x.globalAlpha = .25 + Math.random()*.4; x.fillRect(Math.random()*128, Math.random()*128, 1 + Math.random()*2, 2 + Math.random()*5); } const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.encoding = T.sRGBEncoding; return t; };
         const pelo = new T.MeshStandardMaterial({map: ruido('#3b2314', '#1e110a'), roughness: .7}), pele2 = new T.MeshStandardMaterial({map: ruido('#5a3620', '#2e1a0e'), roughness: .6}), preto = new T.MeshStandardMaterial({color: '#0a0605', roughness: .35}), dente = new T.MeshStandardMaterial({color: '#efe3c4', roughness: .35}), boca = new T.MeshStandardMaterial({color: lin('#6a1010'), roughness: .5}), baba = new T.MeshStandardMaterial({color: '#d8e0e8', transparent: true, opacity: .55, roughness: .1});
         const olhoM = new T.MeshStandardMaterial({color: '#ffd21f', emissive: '#ffc400', emissiveIntensity: 2.6});
@@ -22554,17 +22602,18 @@ Object.assign(CENAS, {
         const cvs = document.createElement('canvas'); cvs.width = 128; cvs.height = 512; const gx = cvs.getContext('2d'); const gr = gx.createLinearGradient(0, 0, 128, 0); gr.addColorStop(0, '#5a3a0c'); gr.addColorStop(.5, '#e0aa48'); gr.addColorStop(1, '#5a3a0c'); gx.fillStyle = gr; gx.fillRect(0, 0, 128, 512);
         gx.strokeStyle = '#3e2606'; gx.lineWidth = 2.5; for (let y = 14; y < 512; y += 40) { gx.strokeRect(14, y, 100, 32); for (let k = 0; k < 4; k++) { const xx = 22 + k*24; gx.beginPath(); if (k % 2) { gx.arc(xx + 6, y + 16, 7, 0, 7); } else { gx.moveTo(xx, y + 26); gx.lineTo(xx + 6, y + 6); gx.lineTo(xx + 12, y + 26); } gx.stroke(); } }
         const ouro = new T.MeshStandardMaterial({map: new T.CanvasTexture(cvs), metalness: .55, roughness: .38, emissive: '#3a2200', emissiveIntensity: .7}); ouro.map.encoding = T.sRGBEncoding;
-        const mono = new T.Mesh(new T.BoxGeometry(.9, 6.2, 2.6), ouro); mono.position.set(-3.4, 3.1, 1.0); G.add(mono); const topo = new T.Mesh(new T.CylinderGeometry(.0, 1.6, 1.2, 4), ouro); topo.position.set(-3.4, 6.8, 1.0); topo.rotation.y = Math.PI/4; topo.scale.z = 1.3; G.add(topo);
+        const mono = new T.Mesh(new T.BoxGeometry(.9, 6.2, 2.6), ouro); mono.position.set(-3.4, 3.1, 1.0); G.add(mono); mono.visible = false;   /* o monólito saiu: pelo espelho, só o Vale */ const topo = new T.Mesh(new T.CylinderGeometry(.0, 1.6, 1.2, 4), ouro); topo.position.set(-3.4, 6.8, 1.0); topo.rotation.y = Math.PI/4; topo.visible = false; topo.scale.z = 1.3; G.add(topo);
         const pedraM = new T.MeshStandardMaterial({color: lin('#6a5036'), roughness: 1, flatShading: true}); for (const [z, h, x] of [[2.6, 3.2, -1], [3.4, 2.2, -.5], [4.1, 2.8, -1.4], [-3.2, 2.4, -1.2]]) { const c = new T.Mesh(new T.ConeGeometry(.55, h, 6), pedraM); c.position.set(x, h/2, z); c.rotation.z = (Math.random() - .5)*.15; G.add(c); }
         const ceu = document.createElement('canvas'); ceu.width = ceu.height = 256; const cx_ = ceu.getContext('2d'), rg = cx_.createRadialGradient(128, 150, 10, 128, 128, 128); rg.addColorStop(0, 'rgba(255,180,85,1)'); rg.addColorStop(.5, 'rgba(210,90,30,.85)'); rg.addColorStop(1, 'rgba(80,18,8,0)'); cx_.fillStyle = rg; cx_.fillRect(0, 0, 256, 256);
         for (let k = 0; k < 40; k++) { cx_.fillStyle = `rgba(60,20,10,${.15 + Math.random()*.2})`; cx_.beginPath(); cx_.ellipse(Math.random()*256, 40 + Math.random()*140, 30 + Math.random()*50, 6 + Math.random()*10, 0, 0, 7); cx_.fill(); }   // nuvens escuras
-        const brasa = new T.Mesh(new T.PlaneGeometry(34, 20), new T.MeshBasicMaterial({map: new T.CanvasTexture(ceu), transparent: true, depthWrite: false, fog: false})); brasa.position.set(-7, 5.5, 0); brasa.rotation.y = Math.PI/2; G.add(brasa);
-        const lq = new T.PointLight(0xff8a3a, 3.4, 10, 1.5); lq.position.set(2.4, 3.4, .8); G.add(lq); const fr_ = new T.PointLight(0xffb070, 2.6, 12, 1.4); fr_.position.set(9.5, 3.2, -1.2); add(fr_); /* luz quente de frente, do lado de quem olha */ const lt2 = new T.PointLight(0xffa040, 2.6, 8, 1.6); lt2.position.set(-1.0, 3.0, 0); G.add(lt2);
+        const brasa = new T.Mesh(new T.PlaneGeometry(34, 20), new T.MeshBasicMaterial({map: new T.CanvasTexture(ceu), transparent: true, depthWrite: false, fog: false})); brasa.position.set(-7, 5.5, 0); brasa.rotation.y = Math.PI/2; G.add(brasa); brasa.visible = false;   /* o céu em brasa agora é o do próprio Vale */
+        const lq = new T.PointLight(0xff8a3a, 3.4, 10, 1.5); lq.position.set(2.4, 3.4, .8); G.add(lq); const fr_ = new T.PointLight(0xffb070, 2.6, 12, 1.4); fr_.position.set(10.6, 3.2, -7.4); VC.add(fr_); /* luz quente de frente, do lado de quem olha (lá no Vale) */ const lt2 = new T.PointLight(0xffa040, 2.6, 8, 1.6); lt2.position.set(-1.0, 3.0, 0); G.add(lt2);
         EXTRAS.push(t => { B.scale.y = 1.9*(1 + .012*Math.sin(t*1.6)); for (const c of cabecas) { c.H.rotation.y = -c.i*.15 + VIRA + .1*Math.sin(t*.5 + c.ph); c.H.rotation.z = -.15 + .05*Math.sin(t*.8 + c.ph); c.qx.rotation.z = -.32 - .18*Math.max(0, Math.sin(t*1.1 + c.ph)); }
           olhoM.emissiveIntensity = 2.4 + .6*Math.sin(t*6); cob.rotation.y = .35 + .35*Math.sin(t*1.3); mc.rotation.z = -.25 - .2*Math.max(0, Math.sin(t*2)); ling.scale.x = .6 + .4*Math.abs(Math.sin(t*9)); lq.intensity = 3.2 + .4*Math.sin(t*3.1);
           for (const s_ of serpentes) { s_.cab.rotation.y = .25*Math.sin(t*.9 + s_.ph); s_.cab.rotation.z = -.15 + .1*Math.sin(t*1.3 + s_.ph); s_.qs.rotation.z = -.35 - .25*Math.max(0, Math.sin(t*1.7 + s_.ph)); s_.lg.scale.x = .5 + .5*Math.abs(Math.sin(t*10 + s_.ph)); s_.S.rotation.y = .06*Math.sin(t*.6 + s_.ph); } });
         G.traverse(o => { if (o.material && o !== brasa) o.material.fog = false; });   // o guardião aparece nítido no meio da névoa, como numa pintura
         return G; })();
+      VC.add(cerb);   // o guardião fica no Vale, do outro lado do espelho
       const REI = Object.assign({}, JOG, {nome: 'Rei', sexo: 'M', altura: 1.04}); const perto = window.CASA_REI_PERTO, RF = [2.75, -1.3], ryRei = mira(RF[0], RF[1], SENT.x, SENT.z) + .35;
       const rei = window.CASA_TRANSFORMA ? pessoa(REI, 6.1, -3.8, -.9, 'pe', .5, {}) : window.CASA_REI_FOI ? new T.Group() : window.CASA_REI_SAI ? pessoa(REI, RF[0], RF[1], ryRei, 'pe', .5, {}) : pessoa(REI, RF[0], RF[1], ryRei, 'pe', .5, {});
       if (perto) { const lr = new T.PointLight(0xffe2c0, 1.6, 5, 2); lr.position.set(1.7, 2.3, -.8); add(lr); }
@@ -22578,12 +22627,7 @@ Object.assign(CENAS, {
         const cl = x => Math.max(0, Math.min(1, x)), sv = x => x*x*(3 - 2*x), fade = (o, k) => o.traverse(m => { if (m.material) for (const mt of [].concat(m.material)) { mt.transparent = true; mt.opacity = k; mt.depthWrite = k > .98; } });
         const dP = [SENT.x - PV[0], SENT.z - PV[1]], nP = Math.hypot(dP[0], dP[1]); dP[0] /= nP; dP[1] /= nP;
         const LZI = [7.6, -4.9], LZF = [12.6, -12.8], C = [PV[0] + dP[0]*1.4, PV[1] + dP[1]*1.4], INI = [PV[0] - dP[0]*.15, PV[1] - dP[1]*.15], ms = mestre(INI[0], INI[1], -.75), bg0 = new T.Color('#050814'), bg1 = cena.background.clone(), fg1 = cena.fog.color.clone();
-        cena.background.copy(bg0); cena.fog.color.copy(bg0); cena.fog.density = .07; lua.visible = true; sol.visible = false;
-        // o bosque à noite (pinheiros escuros), que some quando o Vale aparece
-        const bosque = new T.Group(); add(bosque); const pin = new T.MeshStandardMaterial({color: lin('#14281c'), roughness: 1}), tronco = new T.MeshStandardMaterial({color: lin('#2a1c12'), roughness: 1});
-        for (let k = 0; k < 80; k++) { const x = -5 + Math.random()*25, z = -3.6 - Math.random()*13; if (x < 5.5 && z > -4.2) continue; if (Math.hypot(x - PV[0], z - PV[1]) < 2.4) continue; { const dx = LZF[0] - LZI[0], dz = LZF[1] - LZI[1], tt = Math.max(0, Math.min(1, ((x - LZI[0])*dx + (z - LZI[1])*dz)/(dx*dx + dz*dz))); if (Math.hypot(x - LZI[0] - dx*tt, z - LZI[1] - dz*tt) < 1.5) continue; }   /* a trilha por onde Lázaro se afasta */
-          if (Math.hypot(x - (INI[0] + C[0])/2, z - (INI[1] + C[1])/2) < 2.2 || Math.abs((z - C[1]) - (x - C[0])*(INI[1] - C[1])/(INI[0] - C[0])) < 1.1 && x > C[0] - .5) continue;
-          const h = 3 + Math.random()*3, tr_ = new T.Mesh(new T.CylinderGeometry(.08, .12, h*.35, 6), tronco); tr_.position.set(x, h*.17, z); bosque.add(tr_); for (let c = 0; c < 3; c++) { const co = new T.Mesh(new T.ConeGeometry(1.0 - c*.25, h*.45, 9), pin); co.position.set(x, h*(.38 + c*.2), z); bosque.add(co); } }
+        cena.background.copy(bg0); cena.fog.color.copy(bg0); cena.fog.density = .07; lua.visible = true;
         // redemoinho de névoa que cobre o Mestre
         const n = 520, pg = new T.BufferGeometry(), pp = new Float32Array(n*3), ang = new Float32Array(n), rad = new Float32Array(n), alt = new Float32Array(n), vel = new Float32Array(n);
         for (let i = 0; i < n; i++) { ang[i] = Math.random()*6.28; rad[i] = .3 + Math.random()*1.2; alt[i] = Math.random()*3.2; vel[i] = .6 + Math.random()*.9; }
@@ -22600,9 +22644,7 @@ Object.assign(CENAS, {
           if (m.material) for (const mt of [].concat(m.material)) { if (!opac0.has(mt)) opac0.set(mt, mt.opacity); mt.transparent = true; mt.opacity = opac0.get(mt)*k; mt.depthWrite = k > .98; } });
         let reEsp = false;
         EXTRAS.push(t => { const u = t - W0, kv = sv(cl((t - T_VALE[0])/(T_VALE[1] - T_VALE[0]))), ke = sv(cl((t - T_ESP[0])/(T_ESP[1] - T_ESP[0])));
-          for (const o of valeObjs) { o.visible = kv > .01; fadeV(o, kv); } fadeV(bosque, 1 - kv); bosque.visible = kv < .99; bosque.position.y = -.6*kv;
-          cena.background.copy(bg0).lerp(BG_VALE, kv); cena.fog.color.copy(bg0).lerp(FOG_VALE, kv); cena.fog.density = .065 - .01*kv; lua.visible = kv < .5; sol.visible = kv > .5;
-          cerb.visible = kv > .3; if (cerb.visible) fadeV(cerb, sv(cl((kv - .3)/.5)));
+          cena.fog.density = .065;   // o bosque fica como está: o Vale só aparece pelo espelho
           portal.g.scale.setScalar(.001 + .999*ke); portal.g.position.y = -1.2*(1 - ke); portal.abrir(ke); if (ke > .05 && !reEsp) { reEsp = true; roncoGrave(); }   // o espelho surge do chão, já aceso
           portal.silhueta(u < .15 ? cl((t - T_ESP[1])/(W0 - T_ESP[1])) : 0); ms.visible = u > 0 && ms.visible; });
         // 🔥 a alma de Lázaro, que morreu odiando: enquanto o Mestre se aproxima, ele caminha na direção oposta, para o fundo do bosque, cercado de centelhas de fogo, e some na paisagem
@@ -22650,7 +22692,7 @@ Object.assign(CENAS, {
             cam.position.set(pA[0] + (pB[0] - pA[0])*kb, pA[1] + (pB[1] - pA[1])*kb, pA[2] + (pB[2] - pA[2])*kb); cam.lookAt(lA[0] + (lB[0] - lA[0])*kb, lA[1] + (lB[1] - lA[1])*kb, lA[2] + (lB[2] - lA[2])*kb); }   /* no começo a câmera olha entre o Mestre que chega e Lázaro que se afasta */
           else camDois(t); }); }
       if (window.CASA_REI_SAI) { andar(rei, [RF[0], RF[1]], [PV[0] + .1*(PV[0] - SENT.x)/7, PV[1] + .1*(PV[1] - SENT.z)/7], 1.0, 6.5, .7); EXTRAS.push(t => portal.abrir(1 - Math.max(0, Math.min(1, (t - 8.2)/2.2)))); EXTRAS.push(t => sumirPessoa(rei, 1 - Math.max(0, Math.min(1, (t - 6.2)/1.4)))); }   // o Rei volta pelo portal e some do outro lado; o portal se apaga
-      if (!window.CASA_TRANSFORMA) { cena.background = BG_VALE.clone(); cena.fog = new T.FogExp2(FOG_VALE, .06); lua.visible = false; }
+      if (!window.CASA_TRANSFORMA) { cena.background = new T.Color('#050814'); cena.fog = new T.FogExp2('#050814', .065); lua.visible = true; }   // o bosque à noite; o Vale, só pelo espelho
     } else if (!window.CASA_SEM_MESTRE) MESTRE_G = mestre(1.6, -1.7, -.7, !!window.CASA_COROA);
     if (window.CASA_REI && (window.CASA_REI_PERTO || window.CASA_REI_SAI || window.CASA_REI_FOI)) { camDois(0); EXTRAS.push(camDois); }   // toda a fala do Rei no mesmo plano: ele de pé e o viajante sentado, o Vale atrás
     else if (window.CASA_REI && !window.CASA_TRANSFORMA) { cam.position.set(1.4, 1.8, 3.4); cam.lookAt(1.6, 1.1, -1.5); } else { cam.position.set(-.5, 1.75, 1.7); cam.lookAt(-.2, .95, -1.6); } }
@@ -22895,7 +22937,7 @@ function anima(){ const agora = performance.now(), real = (agora - ultimo)/1000,
     if (fase === 'sala' || fase === 'lazaro' || fase === 'fim') { cam.position.set(cam0.x + .04*Math.sin(t*.3), cam0.y, cam0.z - Math.min(.35, (t - faseT0)*.02)); cam.lookAt(.15, .8, -.5); }
   } else if (CENA_UNICA === 'mestre' && MESTRE_G) { cam.lookAt(0, 1.62, 0); }
   if (!pausado) vivos(t);
-  ren.render(cena, cam); requestAnimationFrame(anima); }
+  if (!window._capCobre) ren.render(cena, cam); requestAnimationFrame(anima); }
 let CENA_UNICA = window.CASA_CENA || 'porta';
 btPausa.onclick = () => { pausado = !pausado; btPausa.textContent = pausado ? '▶ Continuar' : '⏸ Pausar'; if (audioAtual) { pausado ? audioAtual.pause() : audioAtual.play().catch(() => {}); } };
 const lerPai = () => { try { const els = window.parent.document.querySelectorAll('.c2-fala-pai'), el = els[els.length - 1]; return el ? {q: el.getAttribute('data-q') || '', t: el.getAttribute('data-t') || '', v: el.getAttribute('data-v') || '{}', cap: el.getAttribute('data-cap') || ''} : null; } catch (e) { return null; } };
@@ -22907,7 +22949,7 @@ const lerPai = () => { try { const els = window.parent.document.querySelectorAll
   esconde(); const mo = new MutationObserver(esconde); mo.observe(P.body, {childList: true, subtree: true}); setTimeout(() => mo.disconnect(), 20000); } catch (e) {} })();   // 🧹 só os quadros da Casa (marcados), nunca outro
 function soltaPonte(ms){ try { const b = window.parent.document.getElementById('casa_ponte'); if (!b) return; b.style.animation = 'none'; b.style.transition = 'opacity ' + (ms || 0) + 'ms ease'; b.style.opacity = 0; setTimeout(() => b.remove(), (ms || 0) + 60); } catch (e) {} }
 window.soltaPonte = soltaPonte;
-function capitulo(d, inicial, aoEscurecer, aoFim){ const velho = document.getElementById('cap_casa'); if (velho) velho.remove();
+function capitulo(d, inicial, aoEscurecer, aoFim){ const velho = document.getElementById('cap_casa'); if (velho) velho.remove(); window._capCobre = false;
   const chave = JSON.stringify(d); let ja = 0;   // quanto do cartão já passou do outro lado da troca de quadro
   try { const b = window.parent.document.getElementById('casa_ponte'); if (b && b.dataset.cap === chave) ja = Math.min(5200, Math.max(0, Date.now() - +b.dataset.t0)); } catch (e) {}
   const o = document.createElement('div'); o.id = 'cap_casa'; o.innerHTML = `<div id='cp_bg' class='fundo_casa'></div><div id='cp_n'>${d[0]}</div><div id='cp_t'>${d[1]}</div><div id='cp_f'>${d[2]}</div>`;
@@ -22922,10 +22964,12 @@ function capitulo(d, inicial, aoEscurecer, aoFim){ const velho = document.getEle
   else { o.style.opacity = inicial ? 1 : 0; o.style.transition = 'opacity .8s ease'; if (!inicial) partes.forEach(p => { p.style.transition = 'none'; p.style.opacity = 1; }); }
   document.body.appendChild(o); const fala = document.getElementById('fala'); if (fala) fala.style.visibility = 'hidden'; const t0 = performance.now();
   requestAnimationFrame(() => requestAnimationFrame(() => { o.style.opacity = 1; partes.forEach(p => p.style.opacity = 1); if (ja) soltaPonte(0); }));   // o fundo e a descrição entram juntos, por cima da cena que acabou
-  setTimeout(() => { if (aoEscurecer) aoEscurecer(); if (!inicial) pausado = true; }, ja ? 0 : ENTRA + 50);   // só com o cartão inteiro na tela a cena nova é montada por baixo
+  if (inicial || ja) window._capCobre = true;
+  setTimeout(() => { window._capCobre = true; if (aoEscurecer) aoEscurecer(); if (!inicial) pausado = true; }, ja ? 0 : ENTRA + 50);   // só com o cartão inteiro na tela a cena nova é montada por baixo
   setTimeout(() => pausado = false, Math.max(0, fimLer - 800));   // a cena nova começa a andar um instante antes do cartão sair
   const acabar = () => { const dt = performance.now() - t0; if (dt < fimLer || ((window.MOD_PEND || 0) > 0 && dt < fimLer + 2500)) return setTimeout(acabar, 150);
-    o.dataset.vivo = ''; o.style.transition = 'opacity 1s ease'; o.style.opacity = 0; setTimeout(() => { o.remove(); if (fala) fala.style.visibility = ''; if (aoFim) aoFim(); }, 1050); };
+    o.dataset.vivo = ''; window._capCobre = false; setTimeout(() => { o.style.transition = 'opacity 1s ease'; o.style.opacity = 0; }, 120);   // a cena volta a ser desenhada um instante antes do cartão sair
+    setTimeout(() => { o.remove(); if (fala) fala.style.visibility = ''; if (aoFim) aoFim(); }, 1170); };
   setTimeout(acabar, fimLer); }
 // quando a página troca o quadro 3D (abertura, duelo), o último instante fica por cima até o quadro novo ficar pronto: nunca aparece o branco da página
 addEventListener('pagehide', () => { try {
@@ -22968,7 +23012,7 @@ if (MODO === 'abertura') { btPausa.style.display = 'none'; entrar('porta');   /*
       if (p.v !== window._paiV) { window._paiV = p.v;
         // a cena nova aparece por cima: fotografa a imagem atual, monta a nova por baixo e a foto vai sumindo devagar (nada de piscar)
         let snap = document.getElementById('snap'); if (!snap) { snap = document.createElement('img'); snap.id = 'snap'; snap.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none;opacity:0'; document.body.appendChild(snap); }
-        try { ren.render(cena, cam); snap.style.transition = 'none'; snap.src = ren.domElement.toDataURL('image/jpeg', .88); snap.style.opacity = 1; } catch (e) {} window.CENA_ESPERA = true;
+        if (!window._capCobre) { try { ren.render(cena, cam); snap.style.transition = 'none'; snap.src = ren.domElement.toDataURL('image/jpeg', .88); snap.style.opacity = 1; } catch (e) {} } window.CENA_ESPERA = true;
         trocaVars(p.v); Object.assign(JOG, window.CASA_JOG || {}); Object.assign(SERV, JOG, SERV_ROUPA); if (CENAS[window.CASA_CENA]) CENA_UNICA = window.CASA_CENA; tl = 0; window.CENA_VISIVEL = performance.now(); _ultFala = ''; VIVOS.length = 0; EXTRAS.length = 0; MESTRES.length = 0; MESTRE_G = null; cam.fov = 45; cam.updateProjectionMatrix(); montar(CENA_UNICA); ult = null;
         { const tq = performance.now(), revela = () => { if ((window.MOD_PEND || 0) > 0 && performance.now() - tq < 6000) return setTimeout(revela, 120);   // espera os personagens chegarem: ninguém surge "como fantasma"
             tl = 0; window.CENA_ESPERA = false; snap.style.transition = 'opacity 1.1s ease'; snap.style.opacity = 0; }; setTimeout(revela, 150); }   // a cena nova aparece por baixo da antiga, sem tela preta
@@ -24885,7 +24929,7 @@ def c2_final_casa(e):
     coroa = rd(CASA_REI=True, CASA_REI_PERTO=True)
     fin = lambda modo, **k: {"extra": dict({"CASA_FINAL": modo}, **k)}
     andar_ = c2_ele(e, "andarilho corajoso", "andarilha corajosa")
-    passos = [("coliseu", "", "", dict(bj, dur=9.5)),   # a arena se desfaz no quintal; Sofia corre até ele e o beija
+    passos = [("coliseu", "", "", dict(bj, dur=13.0)),   # a arena se desfaz no quintal; Sofia corre até ele e o beija
               ("coliseu", S_, "Antes de irmos, preciso me despedir da minha irmã.", {"extra": {"CASA_COL": "beijo", "CASA_BEIJO_FIM": True}}),
               ("caminho", "", "", {"extra": {"CASA_CAMINHO": "irma"}, "dur": 13.7, "cap": c2_cap(e, 5)}),
               ("quarto", "", "", dict(ep, dur=4.5)),
@@ -24915,6 +24959,7 @@ def c2_final_casa(e):
               ("vale", M, "Mas eu vi outra coisa também. Sete anos depois, o Lázaro estava morrendo arrependido. E quem morre arrependido encontra salvação.", rd()),   # 🔥 a imagem vai para o Vale das Sombras: Lázaro de costas, entre centelhas e brasas
               ("vale", M, "O homem que me matou ia descansar em paz. Eu não podia permitir.", rd()),
               ("vale", M, "Por isso te pedi para consolá-lo. Não foi bondade. Foi preparo.", rd()),
+              ("vale", M, f"Obrigado, {c2_ele(e, 'parceiro', 'parceira')}.", dict(rd(), dur=3.2)),   # 🤝 o agradecimento cínico de quem usou o viajante
               ("rede", M, f"E por isso te mandei dizer que era {c2_ele(e, 'meu amigo', 'minha amiga')} e {c2_ele(e, 'o prometido', 'a prometida')} da minha filha. Eu sabia que nenhuma palavra no mundo despertaria tanto ódio nele.", coroa),
               ("rede", M, f"A traição gera o ódio, {c2_ele(e, 'estrangeiro', 'estrangeira')}. E o ódio é o que mais pesa no Vale das Sombras.", coroa),
               ("rede", M, "A última flecha foi minha. Fui eu que guiei a sua mão.", coroa),
@@ -25107,6 +25152,7 @@ def c2_golpe_concluir(e, antes=None):
                ("cicatriz", M, "Sete anos depois, o Lázaro estava morrendo arrependido. E quem morre arrependido encontra salvação.", {"velas": 0, "pose": "cabisbaixo"}),
                ("cicatriz", M, "O homem que me matou ia descansar em paz. Eu não podia permitir.", {"velas": 0, "pose": "cabisbaixo"}),
                ("cicatriz", M, "Por isso eu te pedi para consolá-lo. Não foi bondade. Foi preparo.", {"velas": 4, "pose": "pe"}),
+               ("cicatriz", M, f"Obrigado, {c2_ele(e, 'parceiro', 'parceira')}.", {"velas": 4, "pose": "pe", "dur": 3.2}),
                ("cicatriz", M, "O seu papel era dar ânimo a ele... e depois apunhalá-lo pelas costas. Só se trai quem confia. E ele confiou em você.", {"velas": 4, "pose": "pe"}),
                ("revelacao", M, "Eu nunca aprovei o Lázaro com a minha filha. Mas sempre soube que ele era apaixonado por ela.", fb),
                ("revelacao", M, "E eu sabia que, se alguém a levasse embora, isso despertaria toda a ira dele. Foi por isso que te pedi para levar a princesa.", fb),
