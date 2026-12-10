@@ -19891,7 +19891,7 @@ function alvosConversa(t){ const M = new Map(); if (!FALA.quem || t > FALA.ate +
   if (fal) { const ant = FALA.ant && VIVOS.find(v => v.nome === FALA.ant && v !== fal), eu = VIVOS.find(v => ehViajante(v) && v !== fal);
     const chamou = VIVOS.find(v => v !== fal && !ehViajante(v) && CHAMA[v.nome] && CHAMA[v.nome].test(FALA.txt || '') && pertoDe(fal, v));   // chamou alguém pelo nome: fala com ele
     const ouv = ehViajante(fal) ? (ant && pertoDe(fal, ant) ? ant : VIVOS.filter(v => v !== fal && pertoDe(fal, v, 5)).sort((x, y) => x.g.position.distanceTo(fal.g.position) - y.g.position.distanceTo(fal.g.position))[0])
-      : chamou || (eu && pertoDe(fal, eu) ? eu : ant && pertoDe(fal, ant) ? ant : null);   /* os personagens falam com o viajante; o viajante responde a quem falou com ele */
+      : chamou || (eu && pertoDe(fal, eu) ? eu : ant && pertoDe(fal, ant) ? ant : window.CASA_QV === 'prologo' ? VIVOS.find(v => v !== fal && pertoDe(fal, v, 3)) : null);   /* os personagens falam com o viajante; o viajante responde a quem falou com ele */
     M.set(fal, ouv ? cabDe(ouv) : cam.position.clone());   /* sem ninguém na cena: ele fala com o viajante, que é a câmera */
     for (const v of VIVOS) if (v !== fal && pertoDe(v, fal)) M.set(v, cabDe(fal)); }
   else if (FALA.quem === JOG.nome) for (const v of VIVOS) M.set(v, cam.position.clone());   /* o viajante fala pela câmera: quem está ali olha para ele */
@@ -19904,15 +19904,15 @@ function piscaDe(o, t, forca){ if (o.pt == null) o.pt = t + .5 + Math.random()*2
 function vivos(t){ const ALV = alvosConversa(t); for (const v of VIVOS) { const u = v.u, k = t + v.ph, dt = Math.min(.1, Math.max(0, t - (v.tU ?? t))); v.tU = t;
     if (u.tor) u.tor.scale.y = 1 + .014*Math.sin(k*1.7);
     // o olhar: ângulo até a cabeça de quem conversa com ele, relativo ao corpo (nunca vira mais que um ombro: alvo nas costas, não procura)
-    let alvo = !v.dorme && !SEM_OLHAR.includes(v.pose) && !v.g.userData.semOlhar ? ALV.get(v) : null, gy = v.cy, gx = v.cx;
+    let alvo = !v.dorme && !SEM_OLHAR.includes(v.pose) && !v.g.userData.semOlhar ? ALV.get(v) : null, gy = v.cy, gx = 0;
     if (alvo) { const h = cabDe(v), dx = alvo.x - h.x, dz = alvo.z - h.z, dy = alvo.y - h.y; v.g.getWorldQuaternion(_gQ); _gE.setFromQuaternion(_gQ, 'YXZ');
       let yaw = Math.atan2(dx, dz) - _gE.y - (u.tor ? u.tor.rotation.y : 0); while (yaw > Math.PI) yaw -= 2*Math.PI; while (yaw < -Math.PI) yaw += 2*Math.PI;
-      if (Math.abs(yaw) > 1.75) alvo = null; else { gy = Math.max(-1.05, Math.min(1.05, yaw)); gx = Math.max(-.38, Math.min(.42, -Math.atan2(dy, Math.hypot(dx, dz))*.8)); } }
+      if (Math.abs(yaw) > 1.75) alvo = null; else { gy = Math.max(-1.05, Math.min(1.05, yaw)); gx = Math.max(-.3, Math.min(.35, -Math.atan2(dy, Math.hypot(dx, dz))*.7)); } }   /* só o quanto sobe ou desce até os olhos do outro */
     v.gw = (v.gw || 0) + ((alvo ? 1 : 0) - (v.gw || 0))*Math.min(1, dt*2.2);
     if (alvo) { const mud = v.gyA != null && Math.abs(gy - v.gyA) > .35; v.gyA = gy; v.gxA = gx; if (mud) v.olhou = t; }   // virou o olhar para outra pessoa: pisca junto
-    v.gy = v.gy ?? v.cy; v.gx = v.gx ?? v.cx; const kk = Math.min(1, dt*4.2); v.gy += ((v.gyA ?? v.cy) - v.gy)*kk; v.gx += ((v.gxA ?? v.cx) - v.gx)*kk;
+    v.gy = v.gy ?? v.cy; v.gx = v.gx ?? 0; const kk = Math.min(1, dt*4.2); v.gy += ((v.gyA ?? v.cy) - v.gy)*kk; v.gx += ((v.gxA ?? 0) - v.gx)*kk;
     const w = v.gw, bal = 1 - .6*w;   // olhando para alguém, a cabeça balança menos
-    u.cab.rotation.x = v.cx + (v.gx - v.cx)*w + (.03*Math.sin(k*.53) + .015*Math.sin(k*1.9))*bal;
+    u.cab.rotation.x = v.cx + v.gx*w + (.03*Math.sin(k*.53) + .015*Math.sin(k*1.9))*bal;
     u.cab.rotation.y = v.cy + (v.gy - v.cy)*w + (.09*Math.sin(k*.31) + .04*Math.sin(k*.83))*bal;
     u.olhaW = w; u.olharYaw = (v.gy - v.cy)*w; u.olhoRes = alvo ? Math.max(-.3, Math.min(.3, (v.gyA - v.gy)*w)) : 0;   // os olhos chegam antes da cabeça
     v.g.rotation.y = v.ry0 + .025*Math.sin(k*.23);
@@ -22319,8 +22319,8 @@ Object.assign(CENAS, {
     if (M === 'quarto') { const s = pessoa(SED, -.35, -1.8, .15, 'cintura'); charme(s); pessoa(JOG, .55, -.2, Math.PI + .25, 'pe');
       const sp = new T.SpotLight(0xffd0e0, 1.1, 9, .45, .5); sp.position.set(1.5, 3.4, 1); sp.target = s; add(sp); cam.position.set(.35, 1.85, 2.4); cam.lookAt(-.2, 1.45, -1.8); }
     if (M === 'prologo') {   // antes de tudo: as duas irmãs já sentadas no sofá do quarto de Sofia, à noite, sob o retrato do Rei
-      const sofa = cx(1.9, .45, .8, '#6a1420', 0, .225, -2.72); cx(1.96, .05, .84, '#c9a24a', 0, .46, -2.72); cx(1.96, .75, .2, '#5a1018', 0, .8, -3.1);
-      for (const sx of [-1, 1]) cx(.2, .66, .84, '#5a1018', sx*1.04, .33, -2.72);
+      const sofa = cx(1.9, .45, .6, '#6a1420', 0, .225, -2.82); cx(1.96, .05, .64, '#c9a24a', 0, .46, -2.82); cx(1.96, .75, .2, '#5a1018', 0, .8, -3.1);   // o assento termina antes das canelas (viradas uma para a outra, a perna de dentro ficava enterrada na frente do sofá)
+      for (const sx of [-1, 1]) cx(.2, .66, .64, '#5a1018', sx*1.04, .33, -2.82);
       { const mad = '#4a2c18', loucas = '#f4efe6'; cx(.9, .04, .5, mad, 0, .42, -1.95); for (const [x, z] of [[-.4, -1.75], [.4, -1.75], [-.4, -2.15], [.4, -2.15]]) cx(.04, .42, .04, mad, x, .21, z);   // a mesinha do café
         for (const x of [-.22, .22]) { ci(.04, .035, .07, loucas, x, .475, -1.92); ci(.07, .07, .008, loucas, x, .445, -1.92); }   // duas xícaras nos pires
         ci(.06, .075, .2, '#c9a24a', 0, .54, -2.02, {metalness: .8, roughness: .3}); ci(.012, .02, .06, '#c9a24a', .08, .58, -2.02, {metalness: .8, roughness: .3}); }   // o bule
@@ -23572,12 +23572,12 @@ def casa2_cena_lazaro(e):
         txt = msg.strip()[:600]
         e["chat"].append(("eu", txt))
         trocas += 1
-        antes = bool(e.get("lz_nome") and e.get("lz_criado"))
+        antes = bool(e.get("lz_nome") and e.get("lz_criado")); nome_antes = bool(e.get("lz_nome"))
         if not e.get("lz_nome") and (re.search(r"\b" + re.escape(e["nome"].split()[0].lower()) + r"\b", txt.lower()) or LZ_NOME_RE.search(txt)):
             e["lz_nome"] = True
         if not e.get("lz_criado") and LZ_CRIADO_RE.search(txt):
             e["lz_criado"] = True
-        if not (e.get("lz_nome") and e.get("lz_criado")) and trocas >= 3:   # não trava: depois de 3 falas, a conversa segue para a próxima etapa
+        if not (e.get("lz_nome") and e.get("lz_criado")) and trocas >= 5:   # não trava: depois de 5 falas, a conversa segue para a próxima etapa
             e["lz_nome"] = e["lz_criado"] = True
         agora_id = bool(e.get("lz_nome") and e.get("lz_criado"))
         instr = None
@@ -23591,13 +23591,14 @@ def casa2_cena_lazaro(e):
         with st.spinner("..."):
             nota = casa2_avaliar_compaixao(e, txt)
             e["animo"] = min(100, e.get("animo", 0) + CASA2_GANHO[nota])
-            resp = casa2_lazaro_responde(e, instr)
+            resp = lz_resposta_fixa(e, txt, agora_id, antes, nome_antes) or casa2_lazaro_responde(e, instr)
+            if not agora_id and LZ_LAMENTO.search(resp):   # antes de saber quem é o visitante, ele não lamenta (nem se a IA escapar)
+                resp = "Não foi isso que eu perguntei. Quem é você... e o que veio fazer aqui?"
         if not e.get("lz_criado") and LZ_RESP_CRIADO.search(resp):   # o próprio Lázaro entendeu que é o criado: a dica avança (uma etapa por vez)
             e["lz_criado"] = True
         if instr == LZ_INSTR_SALVACAO and "salva" not in resp.lower():
             resp = ("" if resp.startswith("Desculpa...") else resp + " ") + LAZARO_PERGUNTA
-        if instr == LZ_INSTR_ACEITA:   # "Então você veio servi-la... Está bem. Você não tem nada com isso... mas eu preciso desabafar com alguém."
-            resp = ("Então você veio servir a princesa... Está bem." if resp.startswith("Desculpa...") else resp.rstrip()) + " " + LZ_DESABAFO
+        if instr == LZ_INSTR_ACEITA:   # a fala fixa já traz: "...Está bem. Você não tem nada com isso... mas eu preciso desabafar com alguém."
             e["lz_intro"] = True
         elif instr == LZ_INSTR_LAMENTA:
             e["lz_lamentou"] = True
@@ -23627,6 +23628,31 @@ LZ_NOME_RE = re.compile(r"(?i:\b(me chamo|meu nome|pode me chamar|chamam de)\b)|
 LZ_CRIADO_RE = re.compile(r"(criad[oa]|servi[rç]|serv[oa]\b|empregad[oa]|trabalh|cuidar d[ao] princesa|ajudar a princesa|atender a princesa|à disposição|a seu dispor|princesa)", re.I)
 LZ_RESP_CRIADO = re.compile(r"(veio servi|servi-la|nov[oa] criad|criad[oa] dela|veio para servir)", re.I)   # pela resposta do Lázaro: ele entendeu que é o criado
 LZ_DESABAFO = "Você não tem nada com isso... mas eu preciso desabafar com alguém."
+LZ_LAMENTO = re.compile(r"(culpa|peso|carrego|arrepend|morr|morte|for[çc]as|fiz coisas|minha dor|sofr|perd[ãa]o|alma|n[ãa]o aguento|cansad)", re.I)
+
+
+def lz_resposta_fixa(e, txt, agora_id, antes, nome_antes):
+    """Até saber quem é o visitante, o Lázaro só quer o nome dele e o que veio fazer (falas fixas, sem lamento);
+    quando os dois chegam, aceita e avisa que precisa desabafar. O desabafo (pela IA) só começa na fala seguinte."""
+    pn = (e.get("nome") or "").split()[0] if e.get("nome") else ""
+    if agora_id and not antes:
+        if not nome_antes and e.get("lz_criado") and LZ_CRIADO_RE.search(txt):
+            ab = f"Então você é {pn}... e veio servir a princesa. Está bem."
+        elif not nome_antes:
+            ab = f"{pn}... Está bem, {pn}."
+        else:
+            ab = "Então você veio servir a princesa... Está bem."
+        return ab + " " + LZ_DESABAFO
+    if agora_id:
+        return None
+    if not (e.get("lz_criado") or e.get("lz_nome")):
+        return None   # nem um nem outro: a IA responde, desconfiada, perguntando quem é (sem lamento)
+    ch = "lz_pede_nome" if e.get("lz_criado") else "lz_pede_oque"   # cada pergunta conta as próprias insistências
+    n = e[ch] = e.get(ch, 0) + 1
+    if e.get("lz_criado"):   # já disse que veio servir, falta o nome
+        return ["Então você veio servir a princesa... Está bem. E como você se chama?", "Você ainda não me disse o seu nome.", "Não vou falar com quem não tem nome. Como você se chama?"][min(2, n - 1)] if n < 4 else "Seu nome... pelo menos isso."
+    if e.get("lz_nome"):   # já disse o nome, falta o que veio fazer
+        return [f"{pn}... E o que você veio fazer aqui na minha edícula?", f"Você não respondeu, {pn}. O que veio fazer aqui?", "Ninguém aparece aqui à toa. O que você quer?"][min(2, n - 1)]
 LZ_INSTR_ACEITA = ("AGORA: o visitante acabou de se apresentar e disse que veio servir a princesa. Aceite isso em UMA frase bem curta, do seu jeito, ainda sem lamentar "
                    "(por exemplo: \"Então você veio servi-la... Está bem.\"). Só essa frase.")
 LZ_INSTR_LAMENTA = ("AGORA: você acabou de dizer que precisava desabafar com alguém. Reaja em poucas palavras ao que o visitante disse e comece a desabafar: "
