@@ -23396,6 +23396,9 @@ def casa2_lazaro_responde(e, extra=None):
                      "Você ainda NÃO sabe o nome dela: nunca a chame por nome nenhum; se fizer sentido, pergunte como ela se chama. Fale com ela sempre no feminino.")
     quem_info = (c2_ele(e.get("look") or {"sexo": e["sexo"]}, "Ele já se apresentou como o novo criado que veio servir a princesa.", "Ela já se apresentou como a nova criada que veio servir a princesa.")
                  if e.get("lz_criado") else "Se ainda não disse, pergunte quem é e o que veio fazer aqui.")
+    if not (e.get("lz_nome") and e.get("lz_criado")):   # 🤨 antes de conhecer o visitante, ele não desaba: só quer saber quem é
+        quem_info += (" IMPORTANTE, POR ENQUANTO: você ainda não sabe quem é esse visitante. NÃO lamente, não fale da sua dor, da culpa, da morte nem do passado. "
+                      "Fique desconfiado e seco e só queira saber quem é, como se chama e o que veio fazer na sua edícula. Se ele ficar calado, insista nisso, com desconfiança.")
     msgs = [{"role": "system", "content": LAZARO_SISTEMA.format(genero=genero, animo=animo, fase_animo=fase, nome_info=nome_info, quem_info=quem_info) + REGRA_HUMANA}]
     for papel, txt in e["chat"][-20:]:
         msgs.append({"role": "assistant" if papel == "lazaro" else "user", "content": txt})
@@ -23431,8 +23434,9 @@ def casa2_curta(txt, limite=210):
 C2_SILENCIO_INSTR = ("AGORA: o visitante ficou um tempo em silêncio, sem responder. Reaja a isso como numa conversa de verdade: comente o silêncio do seu jeito, "
                      "faça um gesto, conte algo seu ou puxe o mesmo assunto por outro ângulo. Não repita a sua última pergunta. Uma ou duas frases curtas.")
 C2_SILENCIO_RESERVA = {
-    "LÁZARO": ["(Ele olha para a vela por um tempo.) Tudo bem... o silêncio também é companhia. Faz tempo que eu não tinha nenhuma.",
+    "LÁZARO": ["Tudo bem... o silêncio também é companhia. Faz tempo que eu não tinha nenhuma.",
                "Você ainda está aí? Desculpa... eu me acostumei a falar sozinho nesta sala."],
+    "LÁZARO_ANTES": ["Não vai dizer quem é você?", "Você entrou na minha edícula... e nem me disse o seu nome."],
     "SALVATORE": ["Rapaz, ficou pensativo agora? Acertei em algum ponto?", "Esse silêncio está me dizendo alguma coisa...",
                   "Mas chega de falar de mim. Quero saber um pouco de você.", "Acho que esta conversa merece mais uma dose. Vou encher os copos."],
     "NATASHA": ["Nossa... ficou tímido de repente?", "Estou começando a achar que você está pensando em alguma coisa interessante.",
@@ -23477,7 +23481,8 @@ def c2_silencio():
     if si["k"] >= 2 or agora - si["t0"] < (45 if si["k"] == 0 else 80):
         return
     ja = {t for _, t in lista}
-    reserva = next((r for r in random.sample(C2_SILENCIO_RESERVA.get(quem, ["..."]), len(C2_SILENCIO_RESERVA.get(quem, ["..."]))) if r not in ja), "...")
+    chave = "LÁZARO_ANTES" if quem == "LÁZARO" and not (e.get("lz_nome") and e.get("lz_criado")) else quem   # antes de saber quem é: só pergunta, sem lamento
+    reserva = next((r for r in random.sample(C2_SILENCIO_RESERVA.get(chave, ["..."]), len(C2_SILENCIO_RESERVA.get(chave, ["..."]))) if r not in ja), "...")
     try:
         txt = gera(C2_SILENCIO_INSTR + C2_SILENCIO_JEITO.get(quem, "")) if S.get("groq_key") else reserva
     except Exception:
@@ -23527,7 +23532,9 @@ def casa2_cena_lazaro(e):
             e["lz_nome"] = e["lz_criado"] = True
         agora_id = bool(e.get("lz_nome") and e.get("lz_criado"))
         instr = None
-        if agora_id and not antes:   # acabou de se apresentar: ele aceita e começa a lamentar o passado
+        if agora_id and not e.get("lz_intro"):   # acabou de se apresentar: ele aceita e avisa que precisa desabafar (ainda sem lamentar)
+            instr = LZ_INSTR_ACEITA
+        elif agora_id and not e.get("lz_lamentou"):   # agora sim: ele começa a desabafar
             instr = LZ_INSTR_LAMENTA
         elif agora_id:
             if e.get("lz_etapa", 0) == 0:   # depois do "não se culpe": ele pergunta se a alma dele tem salvação
@@ -23540,7 +23547,12 @@ def casa2_cena_lazaro(e):
             e["lz_criado"] = True
         if instr == LZ_INSTR_SALVACAO and "salva" not in resp.lower():
             resp = ("" if resp.startswith("Desculpa...") else resp + " ") + LAZARO_PERGUNTA
-        if agora_id and antes:
+        if instr == LZ_INSTR_ACEITA:   # "Então você veio servi-la... Está bem. Você não tem nada com isso... mas eu preciso desabafar com alguém."
+            resp = ("Então você veio servir a princesa... Está bem." if resp.startswith("Desculpa...") else resp.rstrip()) + " " + LZ_DESABAFO
+            e["lz_intro"] = True
+        elif instr == LZ_INSTR_LAMENTA:
+            e["lz_lamentou"] = True
+        elif agora_id and antes:
             e["lz_etapa"] = e.get("lz_etapa", 0) + 1
         e["chat"].append(("lazaro", resp))
         if nota == 0:
@@ -23565,7 +23577,10 @@ LAZARO_PERGUNTA = "Será que a minha alma tem salvação?"
 LZ_NOME_RE = re.compile(r"(?i:\b(me chamo|meu nome|pode me chamar|chamam de)\b)|\b(?i:sou|eu sou)(?: [oa])? [A-ZÁÉÍÓÚÂÊÔÃÕ][a-záéíóúâêôãõç]+")   # "Sou o Pedro", "me chamo..." (nome com letra maiúscula)
 LZ_CRIADO_RE = re.compile(r"(criad[oa]|servi[rç]|serv[oa]\b|empregad[oa]|trabalh|cuidar d[ao] princesa|ajudar a princesa|atender a princesa|à disposição|a seu dispor|princesa)", re.I)
 LZ_RESP_CRIADO = re.compile(r"(veio servi|servi-la|nov[oa] criad|criad[oa] dela|veio para servir)", re.I)   # pela resposta do Lázaro: ele entendeu que é o criado
-LZ_INSTR_LAMENTA = ("AGORA: o visitante acabou de se apresentar e disse que veio servir a princesa. Aceite isso com poucas palavras e comece a lamentar o seu passado: "
+LZ_DESABAFO = "Você não tem nada com isso... mas eu preciso desabafar com alguém."
+LZ_INSTR_ACEITA = ("AGORA: o visitante acabou de se apresentar e disse que veio servir a princesa. Aceite isso em UMA frase bem curta, do seu jeito, ainda sem lamentar "
+                   "(por exemplo: \"Então você veio servi-la... Está bem.\"). Só essa frase.")
+LZ_INSTR_LAMENTA = ("AGORA: você acabou de dizer que precisava desabafar com alguém. Reaja em poucas palavras ao que o visitante disse e comece a desabafar: "
                     "diga, do seu jeito, que a culpa pelo que fez te corrói e que você não tem mais forças para viver. No máximo duas frases curtas.")
 LZ_INSTR_SALVACAO = ("AGORA: reaja em uma frase curta ao que o visitante disse e termine perguntando, com exatamente estas palavras: \"" + LAZARO_PERGUNTA + "\"")
 
@@ -23580,6 +23595,8 @@ def c2_dica_lazaro(e):
         if e.get("lz_nome"):
             return f"Diga que você é {criado} e que veio servir a princesa. Não fale da sua missão."
         return f"Diga a ele o seu nome, que você é {criado} e que veio servir a princesa. Não fale da sua missão."
+    if not e.get("lz_lamentou"):
+        return "Deixe ele desabafar: diga que ele pode falar, que você está ouvindo."
     dicas = ["Diga a ele que não se culpe.", "Diga a ele que sim: a alma dele tem salvação.", f"Diga que você quer ser {c2_ele(L, 'amigo', 'amiga')} dele.",
              "Diga que ele pode contar com você.", "Continue sendo amigável com ele."]
     return dicas[min(len(dicas) - 1, e.get("lz_etapa", 0))]
