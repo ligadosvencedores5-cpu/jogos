@@ -20714,7 +20714,7 @@ function salaRica(tipo, op = {}){   // 'real' (Sofia) ou 'natasha'; op.semCama, 
     if (!op.semCama) { const cm = camaReal(-2.7, -2.3, '#4a0a1e'); cm.rotation.y = Math.PI/2; } 
     cortina(-3.8, -1.2, 2.5, .8, '#2a0614', Math.PI/2); cortina(-3.8, -3.4, 2.5, .8, '#2a0614', Math.PI/2);
     // penteadeira com o espelho dourado, perfumes e o batom aberto
-    const pt = comoda(3.6, -2.2, -Math.PI/2, '#2a1018'); moldura(4.38, 1.75, -2.2, .8, 1.1, null, -Math.PI/2).children.slice(-1)[0].material = new T.MeshStandardMaterial({color: lin('#b8c4d6'), metalness: .25, roughness: .12, emissive: lin('#3a4458'), emissiveIntensity: .55});
+    const pt = comoda(3.6, -2.2, -Math.PI/2, '#2a1018'); { const vd = moldura(4.38, 1.75, -2.2, .8, 1.1, null, -Math.PI/2).children.slice(-1)[0]; vd.material = new T.MeshStandardMaterial({color: lin('#b8c4d6'), metalness: .25, roughness: .12, emissive: lin('#3a4458'), emissiveIntensity: .55}); window.VIDRO_NAT = vd; }   // o vidro do espelho (no final da Natasha, por um instante, ele mostra o Vale)
     for (let k = 0; k < 4; k++) { const fr = new T.Mesh(new T.CylinderGeometry(.03, .04, .12 + k*.02, 8), new T.MeshStandardMaterial({color: lin(['#c2185b', '#7b1fa2', '#ffb300', '#d81b60'][k]), transparent: true, opacity: .8, roughness: .05})); fr.position.set(3.55, .96, -2.5 + k*.12); add(fr); }
     // divã de veludo, mesinha com vinho e duas taças, vaso de rosas
     const dv = new T.Mesh(new T.BoxGeometry(1.6, .4, .7), new T.MeshStandardMaterial({color: lin('#5a0a20'), roughness: .5})); dv.position.set(1.6, .25, -1.1); dv.rotation.y = -.4; dv.castShadow = true; add(dv);
@@ -22348,6 +22348,15 @@ Object.assign(CENAS, {
       const p = pessoa(PRIN, 2.3, 2.2, mira(2.3, 2.2, NP[0], NP[1]), 'pe'); tiara(p); chega(p, [2.3, 2.2], SP[0], SP[1], NP[0], NP[1], .1, .7);   /* ela entra pela porta onde estava espiando e vai até a irmã */
       const eu = pessoa(JOG, .05, .55, 2.3, 'pe'); chega(eu, [2.4, 3.0], EP[0], EP[1], NP[0], NP[1], .6);
       const vN = VIVOS.find(x => x.g === s), ryN0 = Math.PI/2, ryNS = mira(NP[0], NP[1], SP[0], SP[1]), ryNE = mira(NP[0], NP[1], EP[0], EP[1]);
+      { // 🪞 quando a Natasha se vira assustada para a irmã, o espelho atrás dela pisca duas vezes: o Lázaro, de frente, com o Vale das Sombras atrás
+        //   (1ª piscada: cabeça baixa; 2ª: ele levanta a cabeça e olha). É o modelo de verdade, filmado à parte, longe do quarto. Ela não vê; só o viajante.
+        const LZ = [40, 40], lz = pessoa(CIC, LZ[0], LZ[1], 0, 'pe', .5, {}); cicatriz(lz); lz.userData.semOlhar = true; const vL = VIVOS.find(x => x.g === lz); if (vL) vL.gest = false;
+        const fundo = new T.Mesh(new T.PlaneGeometry(10, 5.6), new T.MeshBasicMaterial({map: valeImg(), fog: false})); fundo.position.set(LZ[0], 2.0, LZ[1] - 4); add(fundo);
+        luz(0xff6a20, 3.2, 7, LZ[0] - .4, 2.3, LZ[1] - 1.4); luz(0xffc090, 1.1, 6, LZ[0] + .6, 1.9, LZ[1] + 2.2);   // a lava acende as costas e os ombros; uma luz fraca no rosto
+        const camL = new T.PerspectiveCamera(32, .8/1.1, .1, 40); camL.position.set(LZ[0], 1.62, LZ[1] + 2.35); camL.lookAt(LZ[0], 1.5, LZ[1]);
+        const rt = new T.WebGLRenderTarget(320, 440); const vd = window.VIDRO_NAT, m0 = vd && vd.material, mL = new T.MeshBasicMaterial({map: rt.texture});
+        EXTRAS.push(t => { if (!vd) return; const on = (t > 1.12 && t < 1.55) || (t > 1.85 && t < 2.4); if (vL) vL.cx = t < 1.7 ? .85 : -.04;
+          if (on) { ren.setRenderTarget(rt); ren.render(cena, camL); ren.setRenderTarget(null); vd.material = mL; } else if (vd.material !== m0) vd.material = m0; }); }
       // quando Sofia fala com o viajante ("você não veio cumprir a profecia...", "algum lugar para morar?", "pode ficar aqui"), ela se vira para ele, de frente, e ele para ela
       const paraEle = f => /cavaleir|cumprir a profecia|lugar para morar|pode ficar aqui|^Não\.?$/i.test(f), ryP = mira(SP[0], SP[1], NP[0], NP[1]), ryPE = mira(SP[0], SP[1], EP[0], EP[1]), ryEuN = mira(EP[0], EP[1], NP[0], NP[1]), ryEuS = mira(EP[0], EP[1], SP[0], SP[1]); let kv = 0, ryNat = ryN0;
       const ang = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a))*k;
@@ -22357,7 +22366,7 @@ Object.assign(CENAS, {
         const alvoN = paraEle(FALA.txt || '') && t > 3 ? ang(ryNS, ryNE, .35) : ryNS; ryNat = t < 1.0 ? ryN0 : ang(ryNat, ang(ryN0, alvoN, kS), t < 1.4 ? 1 : .06);
         s.rotation.y = ryNat; if (vN) vN.ry0 = ryNat; const dx = NP[0] - SP[0], dz = NP[1] - SP[1], dn = Math.hypot(dx, dz); s.position.x = NP[0] + dx/dn*.16*rec; s.position.z = NP[1] + dz/dn*.16*rec;
         const Mn = MOD_ATIVOS.find(m => m.g === s); if (Mn) { const su = kS*(1 - .55*sv(cl((t - 3.2)/2.5))); Mn.arregala = su; Mn.boquiaberto = .65*su; }
-        if (t < 3) { cam.position.set(4.1, 1.7, .25); cam.lookAt(2.3, 1.45, -1.25); return; }   /* a entrada dela e o susto da irmã, de lado (o viajante entra por trás, sem tapar a câmera) */
+        if (t < 3) { cam.position.set(window.CS_X ?? 1.25, 1.72, window.CS_Z ?? -2.75); cam.lookAt(3.85, 1.55, -2.05); return; }   /* a entrada dela e o susto da irmã: a Natasha de frente, com o espelho atrás (onde o Lázaro aparece) */   /* a entrada dela e o susto da irmã, de lado (o viajante entra por trás, sem tapar a câmera) */
         // 2) as duas, frente a frente; quando Sofia fala com o viajante, ela se vira para ele (e a câmera também)
         const alvo = paraEle(FALA.txt || '') ? 1 : 0; kv += (alvo - kv)*.05;
         const vp = VIVOS.find(x => x.g === p), ve = VIVOS.find(x => x.g === eu), a = ang(ryP, ryPE, kv), b = ang(ryEuN, ryEuS, .4 + .6*kv);
@@ -22411,7 +22420,8 @@ Object.assign(CENAS, {
       g.addColorStop(0, '#1a0402'); g.addColorStop(.45, '#6e1a06'); g.addColorStop(.75, '#e2561a'); g.addColorStop(1, '#ff9a3c'); x.fillStyle = g; x.fillRect(0, 0, 1024, 512);
       for (let i = 0; i < 160; i++) { const px = Math.random()*1024, py = Math.random()*330, r = 30 + Math.random()*90, gg = x.createRadialGradient(px, py, 0, px, py, r); gg.addColorStop(0, `rgba(${20 + Math.random()*40},${4 + Math.random()*8},2,${.25 + Math.random()*.3})`); gg.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = gg; x.fillRect(px - r, py - r, r*2, r*2); }
       for (let i = 0; i < 40; i++) { const px = Math.random()*1024, py = 300 + Math.random()*180, r = 40 + Math.random()*80, gg = x.createRadialGradient(px, py, 0, px, py, r); gg.addColorStop(0, 'rgba(255,170,60,.35)'); gg.addColorStop(1, 'rgba(255,120,30,0)'); x.fillStyle = gg; x.fillRect(px - r, py - r, r*2, r*2); }
-      const t_ = new T.CanvasTexture(c); t_.encoding = T.sRGBEncoding; cena.background = t_; }
+      const t_ = new T.CanvasTexture(c); t_.encoding = T.sRGBEncoding; cena.background = t_; const cn = cena; valeImg(() => { if (cena === cn) cena.background = VALE_IMG; }); }   // o fundo é a imagem do Vale (até ela chegar, o céu desenhado)
+    cena.fog.color.set('#9a3208'); cena.fog.density = .032;   // a névoa do chão se funde com a lava da imagem, lá no fundo
     const rochaTex = telaTex(512, 512, (c, w, h) => { c.fillStyle = '#1a0a06'; c.fillRect(0, 0, w, h); for (let i = 0; i < 3000; i++) { const v = 10 + Math.random()*30; c.fillStyle = `rgba(${v + 10},${v*.4},${v*.25},.6)`; c.fillRect(Math.random()*w, Math.random()*h, 2 + Math.random()*5, 2 + Math.random()*5); }
         c.lineCap = 'round'; for (let k = 0; k < 90; k++) { let x = Math.random()*w, y = Math.random()*h; c.strokeStyle = `rgba(255,${70 + Math.random()*90},15,${.55 + Math.random()*.45})`; c.lineWidth = 1 + Math.random()*3; c.shadowColor = '#ff4a00'; c.shadowBlur = 10; c.beginPath(); c.moveTo(x, y);
           for (let s = 0; s < 7; s++) { x += (Math.random() - .5)*55; y += (Math.random() - .5)*55; c.lineTo(x, y); } c.stroke(); } }, [8, 8]);
@@ -22440,8 +22450,11 @@ Object.assign(CENAS, {
     for (let i = 0; i < 18; i++) { const r = new T.Mesh(new T.DodecahedronGeometry(3 + Math.random()*5, 0), escuro); r.position.set((Math.random() < .5 ? -1 : 1)*(12 + Math.random()*25), Math.random()*2, -22 - Math.random()*25); r.scale.set(1, .8 + Math.random()*1.6, 1); add(r); }
     const torre = (x, z, h, l) => { const b = new T.Mesh(new T.BoxGeometry(l, h, l), escuro); b.position.set(x, h/2, z); add(b); const c = new T.Mesh(new T.ConeGeometry(l*.75, h*.35, 4), escuro); c.position.set(x, h + h*.17, z); c.rotation.y = Math.PI/4; add(c);
       for (let k = 0; k < 4; k++) if (Math.random() < .7) { const j = new T.Mesh(new T.PlaneGeometry(l*.22, l*.4), janela); j.position.set(x + (Math.random() - .5)*l*.4, h*(.35 + k*.15), z + l/2 + .02); add(j); } };
+    const nRuina = cena.children.length;   // a cidadela, os arcos e as pedras grandes do fundo saem: a imagem do Vale já tem os penhascos e as cachoeiras de lava
     torre(-9, -46, 20, 2.6); torre(-5, -50, 28, 3); torre(4, -48, 22, 2.4); torre(10, -52, 32, 3.4); torre(17, -47, 16, 2.2); torre(-17, -52, 24, 2.8);
     for (let k = 0; k < 5; k++) { const ar = new T.Mesh(new T.TorusGeometry(2.2, .45, 6, 16, Math.PI), escuro); ar.position.set(-14 + k*4.6, 9, -40); add(ar); const pl = new T.Mesh(new T.BoxGeometry(.9, 9, .9), escuro); pl.position.set(-16.2 + k*4.6, 4.5, -40); add(pl); }   // a ponte em arcos
+    for (const o of cena.children.slice(nRuina)) o.visible = false;
+    for (const o of cena.children) if (o.isMesh && o.material === escuro && o.geometry.type === 'DodecahedronGeometry' && o.position.z < -20) o.visible = false;
     // correntes pendendo do alto
     const elo = new T.MeshStandardMaterial({color: lin('#2a1a14'), metalness: .7, roughness: .5}); for (const [x, z, n] of [[-3.5, -6, 14], [4.5, -9, 18], [-7, -12, 16], [8, -4, 12]]) for (let k = 0; k < n; k++) { const e = new T.Mesh(new T.TorusGeometry(.11, .03, 5, 10), elo); e.position.set(x + Math.sin(k*.3)*.1, 9 - k*.2, z); e.rotation.y = k % 2 ? Math.PI/2 : 0; add(e); }
     // a caveira gigante e os ossos à esquerda, meio enterrados
@@ -22546,8 +22559,13 @@ Object.assign(CENAS, {
           for (let i = 0; i < n; i++) { const o = d[i]; o.v += dt*o.s; if (o.v > 1) nasce(o, false); const v = o.v, b = Math.sin(Math.PI*Math.min(1, v*1.3))*(.55 + .45*Math.sin(t*29 + o.f*7));
             pos[i*3] = o.x + o.w*Math.sin(t*2.6 + o.f)*v; pos[i*3 + 1] = .1 + o.h*v; pos[i*3 + 2] = o.z + o.w*Math.cos(t*2 + o.f)*v; cor[i*3] = b; cor[i*3 + 1] = b*(.75 - .45*v); cor[i*3 + 2] = b*.25*(1 - v); }
           pg.attributes.position.needsUpdate = pg.attributes.color.needsUpdate = true; }); }
+      { const almas = []; for (let k = 0; k < 6; k++) { const s_ = .9 + Math.random()*.3, a = placaVulto(vultoTex(), .5, .72*s_, 1.8*s_, true); add(a);
+          const PVa = [7.35, -4.0], dx = PVa[0] - SENT.x, dz = PVa[1] - SENT.z, nn = Math.hypot(dx, dz), fx = dx/nn, fz = dz/nn, d_ = 3 + k*1.6 + Math.random(), l_ = (k % 2 ? 1 : -1)*(.4 + Math.random()*1.3);   // na linha de visão: atrás do espelho, olhando da cadeira
+          almas.push({a, x: PVa[0] + fx*d_ - fz*l_, z: PVa[1] + fz*d_ + fx*l_, ph: k*3.3 + Math.random()*2, v: .12 + Math.random()*.12, dir: Math.random()*6.28}); }   // 👻 as almas do Vale: aqui elas aparecem de verdade, vagando entre a lava
+        EXTRAS.push(t => { for (const m of almas) { const c_ = (t*.11 + m.ph) % 1, ds = m.v*c_*9; m.a.material.opacity = .62*Math.sin(Math.PI*c_)**1.5; m.a.position.set(m.x + Math.cos(m.dir)*ds, .05 + .05*Math.sin(t + m.ph), m.z + Math.sin(m.dir)*ds);   /* cada uma surge, anda um pouco e se desfaz */ } }); }
       const vC = new T.Scene(); for (const o of cena.children.slice(n0)) vC.add(o);
-      vC.background = new T.Color('#2a0804'); vC.fog = new T.FogExp2('#5a1806', .045); vC.add(new T.HemisphereLight(0xffa070, 0x1a0402, .65)); return vC; };
+      vC.background = new T.Color('#2a0804'); vC.fog = new T.FogExp2('#9a3208', .045); valeImg(() => { vC.background = VALE_IMG; });   // pelo espelho, a imagem do Vale ao fundo
+      vC.traverse(o => { if (o.isMesh && o.material === muro || o.material === jan) o.visible = false; });   /* as ruínas desenhadas saem (a imagem já tem o fundo) */ vC.add(new T.HemisphereLight(0xffa070, 0x1a0402, .65)); return vC; };
     if (JARD) {   // o herói, ainda de príncipe, rega o jardim... depois caminha até a cadeira ao lado da edícula
       const rg = JARD === 'rega', jp = pessoa(JOG, rg ? 2.0 : 3.1, rg ? 1.6 : 1.2, rg ? 2.2 : -2.2, 'pe', .5, {}); const reg = new T.Group(); reg.userData.manter = true; jp.userData.bD.c.add(reg); reg.position.set(0, -.36, .05);
       reg.add(malha(new T.CylinderGeometry(.09, .1, .2, 12), '#4a7a8a', 0, 0, 0, {metalness: .5, roughness: .4})); const bico = malha(new T.CylinderGeometry(.012, .02, .28, 6), '#4a7a8a', 0, .02, .17, {metalness: .5, roughness: .4}); bico.rotation.x = 1.0; reg.add(bico);
@@ -22937,7 +22955,110 @@ const fade = document.getElementById('fade'), box = document.getElementById('fal
 const btPausa = document.getElementById('pausa'), btSom = document.getElementById('som');
 let pausado = false, tl = 0, ultimo = performance.now(), tochas = [], cam0, MESTRE_ABERT = null, luzPorta = null, fase = '', faseT0 = 0, audioAtual = null;
 function limparCena(){ for (let i = cena.children.length - 1; i >= 0; i--) cena.remove(cena.children[i]); cena.fog = null; }
-function montar(nome){ limparCena(); MOD_ATIVOS.length = 0; CENAS[nome](); { const pre = new T.AmbientLight(0x6a5a78, nome === 'boxe' ? 0 : nome === 'rede' ? .1 : .26); pre.name = 'preench'; cena.add(pre); }   /* preenchimento: nenhum canto fica preto */ tochas = []; cena.traverse(o => { if (o.isPointLight && o.color.getHex() === 0xff9a3c) tochas.push([o, o.intensity]); }); cam0 = cam.position.clone(); preCompila(); }
+// 👻 VULTOS: as almas do Vale das Sombras ("quem morre odiando nunca descansa"). Uma forma escura, sem rosto, de bordas esfumadas,
+// surge num canto da cena, fica um instante e some. Nunca durante uma fala, nunca no meio da tela, sem som e sem susto: só nas pausas.
+let VULTO_TEX = null;
+function vultoTex(){ if (VULTO_TEX) return VULTO_TEX; const W = 160, H = 400, a = document.createElement('canvas'); a.width = W; a.height = H; const c = a.getContext('2d');
+  const forma = (x) => { x.beginPath(); x.ellipse(W/2, 62, 21, 26, 0, 0, 7); x.fill(); x.beginPath(); x.moveTo(W/2 - 12, 84); x.quadraticCurveTo(W/2 - 52, 96, W/2 - 50, 150); x.lineTo(W/2 - 40, 380); x.lineTo(W/2 + 40, 380); x.lineTo(W/2 + 50, 150); x.quadraticCurveTo(W/2 + 52, 96, W/2 + 12, 84); x.closePath(); x.fill(); };
+  c.filter = 'blur(9px)'; c.fillStyle = 'rgba(150,160,185,.5)'; forma(c);   // um halo pálido em volta: no escuro ainda se percebe a forma
+  c.filter = 'blur(4px)'; c.fillStyle = 'rgba(6,6,10,.92)'; forma(c); c.filter = 'none';
+  c.globalCompositeOperation = 'destination-in'; const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(.55, 'rgba(0,0,0,.9)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(0, 0, W, H);   // sem pés: a forma se desfaz para baixo
+  VULTO_TEX = new T.CanvasTexture(a); return VULTO_TEX; }
+let VULTO_BRUXA = null;
+function vultoBruxa(){ if (VULTO_BRUXA) return VULTO_BRUXA; const W = 220, H = 440, a = document.createElement('canvas'); a.width = W; a.height = H; const c = a.getContext('2d'), cx_ = 100;
+  const coroa = (x) => { x.beginPath(); for (const [dx, h] of [[-20, 30], [-10, 42], [0, 56], [10, 42], [20, 30]]) { x.moveTo(cx_ + dx - 4.5, 62); x.lineTo(cx_ + dx, 62 - h); x.lineTo(cx_ + dx + 4.5, 62); } x.rect(cx_ - 25, 56, 50, 9); x.fill(); };   // a coroa de lâminas, alta e pontuda
+  const forma = (x) => { x.beginPath(); x.ellipse(cx_, 78, 19, 24, 0, 0, 7); x.fill(); coroa(x);   // a cabeça e a coroa
+    x.beginPath(); x.moveTo(cx_ - 10, 100); x.quadraticCurveTo(cx_ - 46, 108, cx_ - 44, 160); x.lineTo(cx_ - 30, 250); x.lineTo(cx_ - 58, 420); x.lineTo(cx_ + 58, 420); x.lineTo(cx_ + 32, 250); x.lineTo(cx_ + 46, 160); x.quadraticCurveTo(cx_ + 46, 108, cx_ + 10, 100); x.closePath(); x.fill();   // o vestido
+    x.beginPath(); x.moveTo(cx_ + 44, 150); x.lineTo(cx_ + 74, 210); x.lineTo(cx_ + 80, 204); x.lineTo(cx_ + 52, 146); x.fill();   // o braço que segura o cajado
+    x.fillRect(cx_ + 74, 110, 7, 320); x.beginPath(); x.arc(cx_ + 77.5, 98, 15, 0, 7); x.fill(); };   // o cajado e a esfera
+  c.filter = 'blur(8px)'; c.fillStyle = 'rgba(150,150,175,.45)'; forma(c); c.filter = 'blur(3px)'; c.fillStyle = 'rgba(5,4,8,.93)'; forma(c); c.filter = 'blur(1px)'; coroa(c);   // a coroa sai nítida: é ela que o jogador vai reconhecer no final
+  c.filter = 'blur(6px)'; c.fillStyle = 'rgba(150,10,20,.55)'; c.beginPath(); c.arc(cx_ + 77.5, 98, 11, 0, 7); c.fill(); c.filter = 'none';   // a esfera vermelho-escura, quase apagada
+  c.globalCompositeOperation = 'destination-in'; const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#000'); g.addColorStop(.7, 'rgba(0,0,0,.85)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+  VULTO_BRUXA = new T.CanvasTexture(a); return VULTO_BRUXA; }
+let VULTO_REI = null;
+function vultoRei(){ if (VULTO_REI) return VULTO_REI; const W = 200, H = 420, a = document.createElement('canvas'); a.width = W; a.height = H; const c = a.getContext('2d'), cx_ = 100;   // 👑 o Rei: coroa de pontas com bolinhas, ombros largos e o manto até o chão
+  const coroa = (x) => { x.beginPath(); x.moveTo(cx_ - 24, 64); for (const [dx, h] of [[-24, 26], [-12, 20], [0, 32], [12, 20], [24, 26]]) { x.lineTo(cx_ + dx, 64 - h); x.lineTo(cx_ + dx + (dx < 24 ? 6 : 0), 52); } x.lineTo(cx_ + 24, 64); x.closePath(); x.fill();
+    for (const [dx, h] of [[-24, 26], [0, 32], [24, 26]]) { x.beginPath(); x.arc(cx_ + dx, 64 - h - 3, 4.5, 0, 7); x.fill(); } x.fillRect(cx_ - 26, 60, 52, 8); };
+  const forma = (x) => { x.beginPath(); x.ellipse(cx_, 84, 19, 23, 0, 0, 7); x.fill(); coroa(x);
+    x.beginPath(); x.moveTo(cx_ - 12, 104); x.quadraticCurveTo(cx_ - 58, 110, cx_ - 60, 160); x.lineTo(cx_ - 78, 415); x.lineTo(cx_ + 78, 415); x.lineTo(cx_ + 60, 160); x.quadraticCurveTo(cx_ + 58, 110, cx_ + 12, 104); x.closePath(); x.fill(); };   // o manto largo, até o chão
+  c.filter = 'blur(8px)'; c.fillStyle = 'rgba(160,160,185,.5)'; forma(c); c.filter = 'blur(3px)'; c.fillStyle = 'rgba(6,5,9,.92)'; forma(c); c.filter = 'blur(1px)'; coroa(c);
+  c.filter = 'blur(5px)'; c.fillStyle = 'rgba(200,160,60,.35)'; c.beginPath(); c.ellipse(cx_, 50, 26, 12, 0, 0, 7); c.fill(); c.filter = 'none';   // um brilho dourado fraquinho na coroa
+  c.globalCompositeOperation = 'destination-in'; const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#000'); g.addColorStop(.62, 'rgba(0,0,0,.85)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+  VULTO_REI = new T.CanvasTexture(a); return VULTO_REI; }
+// a forma é uma placa que sempre se vira para a câmera, em pé (funciona em todas as cenas; o pé fica no chão)
+function placaVulto(tex, cx_, w, h, fog){ const g = new T.PlaneGeometry(1, 1); g.translate(.5 - cx_, .5, 0);
+  const m = new T.Mesh(g, new T.MeshBasicMaterial({map: tex, transparent: true, opacity: 0, depthWrite: false, fog: !!fog, side: T.DoubleSide})); m.scale.set(w, h, 1); m.renderOrder = 2; m.userData.vulto = true;
+  m.onBeforeRender = (r, sc, c) => { m.rotation.set(0, Math.atan2(c.position.x - m.position.x, c.position.z - m.position.z), 0); m.updateMatrixWorld(true); }; return m; }
+window._vultoMem = window._vultoMem || {};   // a memória vale para a cena toda (a cena se remonta a cada fala, e o vulto não pode voltar a cada vez)
+function vulto(chave, op){ const mem = window._vultoMem[chave] = window._vultoMem[chave] || {n: 0, prox: performance.now()/1000 + op.primeira[0] + Math.random()*(op.primeira[1] - op.primeira[0])};
+  const sp = placaVulto(op.bruxa ? vultoBruxa() : op.rei ? vultoRei() : vultoTex(), op.bruxa ? 100/220 : .5, (op.bruxa ? 1.0 : op.rei ? .9 : .72)*(op.k || 1), (op.bruxa ? 2.0 : op.rei ? 1.95 : 1.8)*(op.k || 1), false); sp.visible = false; add(sp);
+  const ray = new T.Raycaster(), vivo = new Set(); let ini = null, de = null, para = null, fecha = null;
+  const lugar = () => { vivo.clear(); for (const v of VIVOS) vivo.add(v.g); for (const M of MOD_ATIVOS) if (M.r) vivo.add(M.r);
+    let nd = op.ndc; if (op.atras) { const v = VIVOS.find(x => x.nome === op.atras); if (v) { const q = cabDe(v).project(cam); nd = [q.x + (op.ndc[0] || 0), q.y - .25 + (op.ndc[1] || 0)]; } }   // a sombra de alguém, na parede atrás dele
+    ray.setFromCamera(new T.Vector2(nd[0], nd[1]), cam); const dir = ray.ray.direction.clone(); let d = op.longe || 6;
+    for (const h of ray.intersectObjects(cena.children, true)) { if (h.distance < (op.perto || 1.6) || h.object.isSprite || h.object.userData.vulto || h.object.isPoints || h.object.isLight) continue; let o = h.object, eh = false; while (o) { if (vivo.has(o)) { eh = true; break; } o = o.parent; } if (eh) continue; d = Math.min(h.distance - (op.recuo || .35), op.longe || 14); break; }
+    const p = cam.position.clone().addScaledVector(dir, Math.max(2, d)); p.y = 0;
+    for (const hy of [1.45, .95]) {   // ele tem que ser visto: se um móvel ou uma parede tapa o vulto, ele vem para a frente do obstáculo
+      const alvo = new T.Vector3(p.x, hy, p.z), dv = alvo.clone().sub(cam.position), dist = dv.length(); ray.set(cam.position, dv.normalize());
+      for (const h of ray.intersectObjects(cena.children, true)) { if (h.distance >= dist - .1) break; if (h.distance < (op.perto || 1.6) || h.object.isSprite || h.object.userData.vulto || h.object.isPoints || h.object.isLight) continue; let o = h.object, eh = false; while (o) { if (vivo.has(o)) { eh = true; break; } o = o.parent; } if (eh) continue;
+        const q = cam.position.clone().addScaledVector(dv, Math.max(1.8, h.distance - .3)); p.set(q.x, 0, q.z); break; } }
+    return {p, lado: new T.Vector3(-dir.z, 0, dir.x).normalize()}; };
+  EXTRAS.push(t => { const ag = performance.now()/1000, fala = FALA.quem && t < FALA.ate + .4 && (!op.ignoraFala || FALA.quem === op.atras);   // a sombra da bruxa aparece enquanto a Sofia fala (só a Natasha falando a desfaz)
+    if (ini == null) { if (mem.n >= op.max || ag < mem.prox || fala || window._capCobre || window.CENA_ESPERA || (window.MOD_PEND || 0) > 0 || t < 2) return;
+      const L = lugar(); ini = ag; fecha = null; mem.n++; mem.prox = ag + op.depois[0] + Math.random()*(op.depois[1] - op.depois[0]);
+      if (op.passa) { de = L.p.clone().addScaledVector(L.lado, -op.passa); para = L.p.clone().addScaledVector(L.lado, op.passa); } else { de = L.p; para = L.p.clone().addScaledVector(L.lado, .15); }
+      sp.visible = true; }
+    const u = ag - ini, D = op.dur || 2.7, fr = (u/(D/3)) % 1; let o = u < D && fr < .62 ? Math.sin(Math.PI*fr/.62)**.7 : 0;   // 3 piscadas e pronto: surge, some, surge, some, surge, some
+    if (fala && fecha == null) fecha = ag;   // alguém começou a falar: o vulto se desfaz depressa, não rouba a cena
+    if (fecha != null) o = Math.min(o, 1 - (ag - fecha)/.5);
+    const k = Math.min(1, u/D), e = k*k*(3 - 2*k); sp.position.lerpVectors(de, para, e); sp.position.y = .04 + .03*Math.sin(u*1.7);
+    sp.material.opacity = Math.max(0, o)*(op.forca || .6)*(.88 + .12*Math.sin(u*9.3)*Math.sin(u*2.1));   // treme de leve, como chama de vela
+    if (u > D) { sp.visible = false; sp.material.opacity = 0; ini = null; } }); }
+const VULTOS = {   // onde cada um aparece: o lado da tela (ndc), quando aparece pela primeira vez, depois de quanto tempo pode voltar e quantas vezes
+  cicatriz: () => !window.CASA_ODIO && {rei: true, ndc: [-.82, .05], primeira: [9, 15], depois: [70, 100], max: 1, forca: .7},   // 👑 na edícula, o vulto do Rei: quem o Lázaro matou continua ali, no canto escuro (a culpa dele tem forma)
+  revelacao: () => ({ndc: [-.5, .1], passa: .35, primeira: [5, 9], depois: [90, 120], max: 1, forca: .65}),   // sai de uma porta do corredor, longe do Lázaro, e volta para dentro   // lá no fundo do corredor, passando de uma porta para a outra
+  calabouco: () => ({ndc: [-.5, .05], perto: 3.6, primeira: [8, 14], depois: [60, 90], max: 1, forca: .6}),   // no canto escuro da cela, do outro lado das grades
+  quarto: () => (window.CASA_QV === 'escolha' || (window.CASA_QV || '').startsWith('golpe_')) && {ndc: [-.84, .12], primeira: [10, 16], depois: [80, 110], max: 1, forca: .45}};   // no quarto da Natasha, num canto
+VULTOS.princesa = () => window.CASA_NAT_SALA && {bruxa: true, atras: 'Sedutora', ndc: [.24, .05], recuo: 1.4, ignoraFala: true, primeira: [4.2, 5], depois: [999, 999], max: 1, forca: .62};   // 👑 a pista: na apresentação, atrás da Natasha, a sombra da bruxa do final (coroa de lâminas e cajado)
+// 🪞 o espelho da Natasha mostra, por um instante, o Vale das Sombras com o vulto do Lázaro passando (pista do que vem no final)
+function espelhoVale(vd, t0, t1){ if (!vd) return; const W = 256, H = 352, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d'), tex = new T.CanvasTexture(cv);
+  const mat0 = vd.material, mat = new T.MeshBasicMaterial({map: tex}); const ruinas = []; for (let k = 0; k < 9; k++) ruinas.push([k*30 + Math.random()*14, 40 + Math.random()*70, 12 + Math.random()*14]);
+  const cent = []; for (let k = 0; k < 40; k++) cent.push([Math.random()*W, Math.random(), .3 + Math.random()*.7]);
+  const lazaro = (x, y, s_, a, t) => { c.save(); c.globalAlpha = a; c.translate(x, y); c.scale(s_, s_);   // 🚶 Lázaro vindo na nossa direção, cabeça baixa: chapéu de aba larga, ombros fortes, jaqueta aberta, botas
+    const f = t*5.2, pe = Math.sin(f), br = Math.sin(f + Math.PI);   // o passo: uma perna e o braço do outro lado
+    const corpo = (cor) => { c.fillStyle = cor;
+      for (const [lado, fase] of [[-1, pe], [1, -pe]]) { const lev = Math.max(0, fase)*7, hx = lado*10, fx = lado*(11 + 2*fase);   // pernas e botas
+        c.beginPath(); c.moveTo(hx - 8, -90); c.lineTo(hx + 8, -90); c.lineTo(fx + 6.5, -10 - lev); c.lineTo(fx - 6.5, -10 - lev); c.closePath(); c.fill();
+        c.beginPath(); c.ellipse(fx, -6 - lev, 9, 6 - lev*.3, 0, 0, 7); c.fill(); }
+      c.beginPath(); c.moveTo(-31, -146); c.quadraticCurveTo(-35, -120, -25, -86); c.lineTo(25, -86); c.quadraticCurveTo(35, -120, 31, -146); c.quadraticCurveTo(0, -156, -31, -146); c.fill();   // o tronco largo na jaqueta
+      for (const [lado, fase] of [[-1, br], [1, -br]]) { c.save(); c.translate(lado*31, -143); c.rotate(lado*.1 + fase*.09); c.beginPath(); c.moveTo(-6.5, 0); c.lineTo(6.5, 0); c.lineTo(5, 58); c.lineTo(-5, 58); c.closePath(); c.fill(); c.beginPath(); c.ellipse(0, 62, 5, 6.5, 0, 0, 7); c.fill(); c.restore(); }   // os braços caídos, balançando
+      c.fillRect(-7, -160, 14, 14);   // o pescoço curto: a cabeça pende para a frente
+      c.beginPath(); c.ellipse(0, -164, 11, 12, 0, 0, 7); c.fill();
+      c.beginPath(); c.ellipse(0, -171, 26, 7.5, 0, 0, 7); c.fill(); c.beginPath(); c.moveTo(-12, -172); c.quadraticCurveTo(-12, -190, 0, -191); c.quadraticCurveTo(12, -190, 12, -172); c.fill(); };   // o chapéu, com a aba inclinada cobrindo o rosto
+    c.shadowColor = 'rgba(255,120,30,.95)'; c.shadowBlur = 9*s_; corpo('#120806'); c.shadowBlur = 0;   // o contorno aceso pela lava atrás dele
+    c.globalAlpha = a*.55; c.fillStyle = '#5a564e'; c.beginPath(); c.moveTo(-6, -146); c.lineTo(6, -146); c.lineTo(5, -92); c.lineTo(-5, -92); c.closePath(); c.fill();   // a camisa cinza na abertura da jaqueta
+    c.fillStyle = '#2a1c12'; c.fillRect(-26, -92, 52, 5);   // o cinto
+    c.restore(); };
+  valeImg(); const desenha = (t, a) => { if (VALE_IMG.ok) { const im = VALE_IMG.image, ar = im.width/im.height, w = H*ar, dx = (W - w)/2 - 40*Math.sin(t*.2); c.globalAlpha = 1; c.drawImage(im, dx, 0, w, H);   // a imagem do Vale no vidro
+      const k = Math.max(0, Math.min(1, (t - t0 - .5)/(t1 - t0 - 1.2))); c.fillStyle = 'rgba(10,0,4,.3)'; c.fillRect(0, 0, W, H); lazaro(W*.5 + 10*Math.sin(t*1.3), H*(.62 + .4*k), .32 + .95*k, .97, t);
+      c.globalAlpha = 1 - a; c.fillStyle = '#b8c4d6'; c.fillRect(0, 0, W, H); c.globalAlpha = 1; tex.needsUpdate = true; return; }
+    const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#1a0302'); g.addColorStop(.45, '#6a1404'); g.addColorStop(.62, '#d2520c'); g.addColorStop(.66, '#3a0a03'); g.addColorStop(1, '#140402'); c.globalAlpha = 1; c.fillStyle = g; c.fillRect(0, 0, W, H);
+    c.fillStyle = '#120302'; c.beginPath(); c.arc(W*.72, H*.2, 22, 0, 7); c.fill(); c.strokeStyle = 'rgba(255,120,40,.55)'; c.lineWidth = 5; c.beginPath(); c.arc(W*.72, H*.2, 26, 0, 7); c.stroke();   // o sol apagado pelo eclipse
+    c.fillStyle = '#1c0804'; for (const [x, h, w] of ruinas) c.fillRect(x, H*.64 - h, w, h);   // as ruínas no horizonte
+    for (let k = 0; k < 7; k++) { c.fillStyle = `rgba(255,${120 + k*15},20,.5)`; c.fillRect(0, H*.7 + k*14 + 4*Math.sin(t*2 + k), W, 2); }   // os rios de lava
+    for (const p of cent) { const y = H*(.95 - ((p[1] + t*.12*p[2]) % 1)*.6); c.fillStyle = `rgba(255,200,90,${.7*p[2]})`; c.fillRect(p[0] + 6*Math.sin(t*2 + p[0]), y, 2, 2); }   // centelhas subindo
+    c.fillStyle = 'rgba(10,0,4,.38)'; c.fillRect(0, 0, W, H);   // uma visão escura, não um quadro aceso
+    const k = Math.max(0, Math.min(1, (t - t0 - .5)/(t1 - t0 - 1.2))); lazaro(W*.5 + 10*Math.sin(t*1.3), H*(.62 + .4*k), .32 + .95*k, .97, t);   // ele atravessa o Vale, sem olhar para cá
+    c.globalAlpha = 1 - a; c.fillStyle = '#b8c4d6'; c.fillRect(0, 0, W, H); c.globalAlpha = 1; tex.needsUpdate = true; };   // o vidro de verdade volta por cima, aos poucos
+  EXTRAS.push(t => { const a = Math.min(1, Math.max(0, (t - t0)/.5), Math.max(0, (t1 - t)/.6));
+    if (a > 0) { if (vd.material !== mat) vd.material = mat; desenha(t, a); } else if (vd.material !== mat0) vd.material = mat0; }); }
+// 🔥 a imagem do Vale das Sombras (vale_sombras.jpg, no repositório junto dos modelos): penhascos, cachoeiras e um mar de lava sob o céu de fogo
+let VALE_IMG = null;
+function valeImg(aoChegar){ if (!VALE_IMG) { VALE_IMG = new T.Texture(); VALE_IMG.encoding = T.sRGBEncoding; VALE_IMG.cbs = [];
+    const tenta = i => { if (i >= MOD_BASES.length) return; const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => { VALE_IMG.image = im; VALE_IMG.needsUpdate = true; VALE_IMG.ok = true; VALE_IMG.cbs.forEach(f => f()); }; im.onerror = () => tenta(i + 1); im.src = MOD_BASES[i] + 'vale_sombras.jpg'; }; tenta(0); }
+  if (aoChegar) { if (VALE_IMG.ok) aoChegar(); else VALE_IMG.cbs.push(aoChegar); } return VALE_IMG; }
+function vultosDaCena(nome){ if (window.CASA_MODO === 'abertura' || window.CASA_REI || window.CASA_FINAL || window.CASA_EPILOGO || window.CASA_WHO) return; const f = VULTOS[nome], op = f && f(); if (op) vulto(nome + '|' + (window.CASA_QV || ''), op); }
+function montar(nome){ limparCena(); MOD_ATIVOS.length = 0; CENAS[nome](); try { vultosDaCena(nome); } catch (e) {} { const pre = new T.AmbientLight(0x6a5a78, nome === 'boxe' ? 0 : nome === 'rede' ? .1 : .26); pre.name = 'preench'; cena.add(pre); }   /* preenchimento: nenhum canto fica preto */ tochas = []; cena.traverse(o => { if (o.isPointLight && o.color.getHex() === 0xff9a3c) tochas.push([o, o.intensity]); }); cam0 = cam.position.clone(); preCompila(); }
 const NOMES_3D = {'O REI': 'Rei', 'MESTRE DO DESTINO': 'Mestre', 'LÁZARO': 'Lazaro', 'SALVATORE': 'Gangster', 'NATASHA': 'Sedutora', 'PRINCESA': 'Princesa', 'DONA NEUSA': 'Neusa', 'SEU VALDIR': 'Valdir', 'SEU TONICO': 'Tonico', 'JURA': 'Jura', 'KÁTIA': 'Katia', 'ROSE': 'Rose', 'SEU MANOEL': 'Manoel', 'SEU JOÃO': 'Joao', 'DONA CIDA': 'Cida', 'BETINHO': 'Betinho', 'PROFESSORA MARLENE': 'Marlene', 'GUARDA AMARAL': 'Amaral', 'SEU ZÉ': 'Ze', 'MARCÃO': 'Marcao', 'SANDRA': 'Sandra', 'SEU OSVALDO': 'Osvaldo', 'DONA ZILDA': 'Zilda', 'TIO BETO': 'Beto', 'PAULINHA': 'Paula', 'SEU GERALDO': 'Geraldo', 'SEU ARLINDO': 'Arlindo', 'DIDI': 'Didi', 'TIÃO': 'Tiao', 'DONA FÁTIMA': 'Fatima', 'GUGA': 'Guga', 'TICÃO': 'Ticao', 'DUDA': 'Duda', 'TATI': 'Tati', get VIAJANTE(){ return JOG.nome; }}; let FALA = {quem: '', ate: 0}, _ultFala = '';
 let _digTxt = '', _digT0 = 0, _digI = 0;   /* as falas aparecem sendo digitadas, letra por letra */
 function legenda(quem, texto, prog){ if (!texto) { box.style.display = 'none'; _digTxt = ''; _ultFala = ''; FALA = {quem: '', ate: 0, ant: FALA.quem || FALA.ant}; clearInterval(_digI); return; } box.style.display = 'block';
@@ -23281,7 +23402,7 @@ Fale de coisas terríveis que fez sem NUNCA dizer quais ("Fiz coisas que nenhuma
 Uma única vez na conversa, deixe escapar: "Eu guardo esta casa desde... desde o tempo do Rei..." e mude de assunto. Se perguntarem do Rei, feche o rosto: "Não. Disso eu não falo."
 Você não sabe quem é o visitante até ele se apresentar. {quem_info} Você não sabe nada de missão nenhuma. Uma única vez, no meio da tristeza, deixe escapar: "Dizem que no Vale das Sombras quem morre odiando nunca descansa. Eu não quero morrer odiando... já carrego coisa demais." Um visitante raro apareceu: no começo você está fechado e descrente, mas, se ele mostrar empatia e compaixão de verdade, você vai se abrindo, ganhando um pouco de ânimo e esperança a cada resposta.
 Da princesa (Sofia), a única coisa que você aceita ouvir é que o visitante é o novo criado (ou a nova criada) dela: aceite com poucas palavras ("Então você veio servi-la... Está bem.") e volte para a sua dor. Se ele falar qualquer outra coisa da princesa (que a ama, casamento, noivado, que é prometido dela, que é amigo do pai dela), mude de assunto, ferido, sem explicar: "A princesa... Não. Dela eu não falo." e volte a lamentar. Se ele falar de MISSÃO, PROFECIA, ECLIPSE ou VIDA ETERNA com a princesa, diga que não acredita nisso, que a princesa só amou uma pessoa na vida, que não quer falar dela, e volte a se lamentar.
-Se o visitante disser que é seu amigo, que também carrega memórias ruins, que você pode contar com ele, que você é uma boa pessoa ou que a sua alma ainda tem salvação, isso te toca fundo: emocione-se de verdade e abra-se mais ("Faz tempo que ninguém me chama de amigo...", "Boa pessoa? Eu? Ninguém me diz isso há anos...", e, se falarem de salvação, a reação mais forte de todas: "Salvação... pra mim? Depois de tudo o que eu fiz?"). Use cada uma dessas reações no máximo uma vez.
+Se o visitante disser que é seu amigo, que também carrega memórias ruins, que você pode contar com ele, que você é uma boa pessoa ou que a sua alma ainda tem salvação, isso te toca fundo: emocione-se de verdade e abra-se mais ("Faz tempo que ninguém me chama de amigo...", "Boa pessoa? Eu? Ninguém me diz isso há anos...", e, se falarem de salvação, a reação mais forte de todas: "Salvação... pra mim? Depois de tudo o que eu fiz?"). Use cada uma dessas reações no máximo uma vez, e SÓ a que corresponde ao que ele acabou de dizer: se ele disse que é seu amigo, reaja só a "amigo" (nunca a "boa pessoa" nem a "salvação" que ele não disse). Nunca junte duas dessas reações na mesma fala.
 O que você quer: só ser ouvido e consolado. NUNCA peça nada material (comida, água, pão, bebida, cobertor, fogo, remédio, dinheiro, roupa, abrigo, ajuda física): o visitante não tem nada disso para dar. O que te faz bem é a companhia e as palavras dele.
 Você está profundamente arrependido do que fez. Se perguntarem se você se arrepende, responda que sim, com toda a dor ("Me arrependo todos os dias..."); o que você não encontrou ainda é o perdão, nem o seu próprio. Nunca responda "não" a essa pergunta.
 Regras de conversa: fale POUCO, como num filme: no máximo 2 frases curtas, até umas 25 palavras no total. Nada de discursos ou metáforas longas. No máximo uma pergunta, e nem toda resposta termina em pergunta. Nada de "Claro!", listas ou interrogatório. Entenda a intenção do que foi dito, responda a sério o que é sério e nunca ignore o visitante. Se ele puxar outro assunto, acompanhe sem sair do personagem.
@@ -23592,6 +23713,7 @@ def casa2_cena_lazaro(e):
             nota = casa2_avaliar_compaixao(e, txt)
             e["animo"] = min(100, e.get("animo", 0) + CASA2_GANHO[nota])
             resp = lz_resposta_fixa(e, txt, agora_id, antes, nome_antes) or casa2_lazaro_responde(e, instr)
+            resp = lz_reacao_certa(resp, txt)
             if not agora_id and LZ_LAMENTO.search(resp):   # antes de saber quem é o visitante, ele não lamenta (nem se a IA escapar)
                 resp = "Não foi isso que eu perguntei. Quem é você... e o que veio fazer aqui?"
         if not e.get("lz_criado") and LZ_RESP_CRIADO.search(resp):   # o próprio Lázaro entendeu que é o criado: a dica avança (uma etapa por vez)
@@ -23628,6 +23750,22 @@ LZ_NOME_RE = re.compile(r"(?i:\b(me chamo|meu nome|pode me chamar|chamam de)\b)|
 LZ_CRIADO_RE = re.compile(r"(criad[oa]|servi[rç]|serv[oa]\b|empregad[oa]|trabalh|cuidar d[ao] princesa|ajudar a princesa|atender a princesa|à disposição|a seu dispor|princesa)", re.I)
 LZ_RESP_CRIADO = re.compile(r"(veio servi|servi-la|nov[oa] criad|criad[oa] dela|veio para servir)", re.I)   # pela resposta do Lázaro: ele entendeu que é o criado
 LZ_DESABAFO = "Você não tem nada com isso... mas eu preciso desabafar com alguém."
+LZ_REACOES = [   # (a reação do Lázaro, o que o visitante precisa ter dito para ela caber): a IA às vezes junta duas e responde ao que não foi dito
+    (re.compile(r"[^.!?]*ningu[ée]m me chama de amig[oa][^.!?]*[.!?]*(\.\.\.)?", re.I), re.compile(r"amig", re.I)),
+    (re.compile(r"[^.!?]*boa pessoa\?[^.!?]*[.!?]*(\s*Ningu[ée]m me diz isso[^.!?]*[.!?]*(\.\.\.)?)?", re.I), re.compile(r"(boa pessoa|pessoa boa|bom homem|homem bom|boa gente|bom cara|cara bom|gente boa|bondoso|bom cora)", re.I)),
+    (re.compile(r"[^.!?]*salva[çc][ãa]o\.\.\. pra mim\?[^?]*\?", re.I), re.compile(r"salva", re.I))]
+
+
+def lz_reacao_certa(resp, txt):
+    """Tira da fala do Lázaro a reação a algo que o visitante não disse (ele disse "amigo", não "boa pessoa")."""
+    novo = resp
+    for fala, dito in LZ_REACOES:
+        if not dito.search(txt or ""):
+            novo = fala.sub("", novo)
+    novo = re.sub(r"\s{2,}", " ", novo).strip()
+    return novo if len(novo) > 8 else resp
+
+
 LZ_LAMENTO = re.compile(r"(culpa|peso|carrego|arrepend|morr|morte|for[çc]as|fiz coisas|minha dor|sofr|perd[ãa]o|alma|n[ãa]o aguento|cansad)", re.I)
 
 
