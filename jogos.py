@@ -20819,7 +20819,9 @@ function figurinoMalha(geo, cor, o = {}){ const m = new T.Mesh(geo, new T.MeshSt
 function figurinoMontar(M, L){ if (L.nome === 'Princesa' && window.CASA_QV === 'sofia_pronta') { M.capa = figurinoMalha(new T.CylinderGeometry(.2, .5, 1.3, 20, 1, true, Math.PI*.55, Math.PI*.9), '#26344f', {roughness: .7}); M.gola = figurinoMalha(new T.TorusGeometry(.14, .025, 8, 20), '#c9a24a', {metalness: .8, roughness: .3}); M.gola.visible = false; }
   const princ = (L === JOG || L === SERV || (L.nome || '').startsWith('Voce')) && (JOG.principe || window.CASA_PRINCIPE), avental = (L === JOG || L === SERV || (L.nome || '').startsWith('Voce')) && JOG.avental && !window.CASA_SEM_AVENTAL, rei = L.nome === 'Rei';
   if ((princ && window.CASA_CENA !== 'combate') || rei) { M.capa = figurinoMalha(new T.CylinderGeometry(.2, .46, 1.25, 20, 1, true, Math.PI*.55, Math.PI*.9), rei ? '#6a0a14' : '#8a1020', {roughness: .6});
-    M.gola = figurinoMalha(new T.TorusGeometry(.15, .028, 8, 20), rei ? '#f2efe8' : '#c99a3a', rei ? {roughness: .95} : {metalness: .8, roughness: .3}); if (!rei) { M.gola.visible = false; M.gola.userData.sempreOculto = true; } }
+    M.gola = figurinoMalha(new T.TorusGeometry(rei ? .1 : .15, rei ? .018 : .028, 8, 24), rei ? '#d4a63a' : '#c99a3a', {metalness: .85, roughness: .28});   // 👑 o Rei: um colar de ouro (antes um anel branco, que aparecia como uma faixa no peito)
+    if (rei) { const med = new T.Group(), ouroM = new T.MeshStandardMaterial({color: lin('#d4a63a'), metalness: .9, roughness: .25}); const d = new T.Mesh(new T.CylinderGeometry(.034, .034, .008, 20), ouroM); d.rotation.x = Math.PI/2; med.add(d);
+      const r_ = new T.Mesh(new T.SphereGeometry(.014, 12, 10), new T.MeshStandardMaterial({color: lin('#9a0010'), emissive: lin('#3a0004'), metalness: .3, roughness: .15})); r_.position.z = .008; med.add(r_); med.position.set(0, -.1, .02); M.gola.add(med); } if (!rei) { M.gola.visible = false; M.gola.userData.sempreOculto = true; } }
   if (princ) { M.casaco = figurinoMalha(new T.CylinderGeometry(.205, .245, .9, 20, 1, true), '#1d3a7a', {roughness: .5}); M.cinto = figurinoMalha(new T.TorusGeometry(.2, .02, 6, 20), '#c99a3a', {metalness: .85, roughness: .3});
     M.dragonas = [0, 1].map(() => { const d = figurinoMalha(new T.SphereGeometry(.04, 10, 6), '#c99a3a', {metalness: .85, roughness: .3}); d.geometry.scale(1.3, .45, 1.1); return d; }); M.botasP = [0, 1].map(() => figurinoMalha(new T.CylinderGeometry(.085, .075, 1, 14), '#141414', {roughness: .35}));
     M.botasPe = [0, 1].map(() => { const b = figurinoMalha(new T.SphereGeometry(.5, 16, 10), '#141414', {roughness: .35}); b.geometry.scale(.13, .1, .3); b.geometry.translate(0, 0, .06); return b; });   /* o pé da bota: nada de tênis aparecendo por baixo */
@@ -22301,15 +22303,15 @@ Object.assign(CENAS, {
       { const mac = new T.Mesh(new T.SphereGeometry(.035, 10, 8), new T.MeshStandardMaterial({color: lin('#c9a24a'), metalness: .8, roughness: .3})); mac.position.set(.98, 1.05, -.05); piv.add(mac); }
       const so = pessoa(Object.assign({}, PRIN, {cab: 'longo_ondulado'}), .9, -1.4, 0, 'pe'); tiara(so); so.userData.semOlhar = true;
       const PD = [2.8, 1.72];   // ao lado da porta, do lado da maçaneta
-      andarCaminho(so, [{de: [.9, -1.4], para: [SX, EZ], t0: OFF + .3, dur: 3.0, ry: Math.PI/2}, {de: [SX, EZ], para: [SX - .75, EZ], t0: OFF + 5.95, dur: .75},
-        {de: [SX - .75, EZ], para: PD, t0: OFF + 8.0, dur: 1.35, ry: -.55}, {de: PD, para: [3.1, 1.15], t0: OFF + 10.7, dur: .8, ry: -1.95}]);
+      andarCaminho(so, [{de: [.9, -1.4], para: [SX, EZ], t0: OFF + .3, dur: 3.0, ry: Math.PI/2},
+        {de: [SX, EZ], para: PD, t0: OFF + 9.8, dur: 1.35, ry: -.55}, {de: PD, para: [3.1, 1.15], t0: OFF + 12.5, dur: .8, ry: -1.95}]);
       // quem chega: os dois esperam no corredor e entram pelo meio do vão (longe da folha aberta)
       const n = pessoa(SED, 1.98, ZP + 1.0, Math.PI, 'cintura'); charme(n);
-      andarCaminho(n, [{de: [1.98, ZP + 1.0], para: [1.98, ZP + 1.0], t0: 0, dur: .1, ry: Math.PI}, {de: [1.98, ZP + 1.0], para: [1.98, 1.25], t0: OFF + 10.45, dur: 1.6}, {de: [1.98, 1.25], para: [.75, .2], t0: OFF + 12.05, dur: 1.5, ry: mira(.75, .2, 3.1, 1.15)}]);   // longe da folha aberta
+      andarCaminho(n, [{de: [1.98, ZP + 1.0], para: [1.98, ZP + 1.0], t0: 0, dur: .1, ry: Math.PI}, {de: [1.98, ZP + 1.0], para: [1.98, 1.25], t0: OFF + 12.25, dur: 1.6}, {de: [1.98, 1.25], para: [.75, .2], t0: OFF + 13.85, dur: 1.5, ry: mira(.75, .2, 3.1, 1.15)}]);   // longe da folha aberta
       const eu = pessoa(JOG, 2.02, ZP + 1.9, Math.PI, 'pe');
-      andarCaminho(eu, [{de: [2.02, ZP + 1.9], para: [2.02, ZP + 1.9], t0: 0, dur: .1, ry: Math.PI}, {de: [2.02, ZP + 1.9], para: [2.05, .75], t0: OFF + 11.0, dur: 2.3, ry: mira(2.05, .75, 3.1, 1.15)}]);
+      andarCaminho(eu, [{de: [2.02, ZP + 1.9], para: [2.02, ZP + 1.9], t0: 0, dur: .1, ry: Math.PI}, {de: [2.02, ZP + 1.9], para: [2.05, .75], t0: OFF + 12.8, dur: 2.3, ry: mira(2.05, .75, 3.1, 1.15)}]);
       // a bruxa: no mesmo lugar e na mesma pose da Sofia, mas só existe dentro do espelho (camada 1: a câmera não a vê; o reflexo vê, por 2 segundos)
-      let doFeiticoExtra = null; const n0 = cena.children.length, nb = pessoa(Object.assign({}, SED, {bruxa: true}), SX, EZ, Math.PI/2, 'pe'); nb.userData.semOlhar = true; natIronica(nb, 'parada', undefined, window.GRIP_B || {o: -.42, z: .42, c: -.55, lado: 'D'});   // na mão direita, o braço baixo, o cajado em pé ao lado do corpo (cabe no espelho)
+      let doFeiticoExtra = null; const n0 = cena.children.length, nb = pessoa(Object.assign({}, SED, {bruxa: true}), window.BX ?? 2.3, window.BZ ?? -.2, mira(window.BX ?? 2.3, window.BZ ?? -.2, SX, EZ), 'pe');   // atrás dela, um pouco de lado nb.userData.semOlhar = true; natIronica(nb, 'parada', undefined, window.GRIP_B || {o: -.42, z: .42, c: -.55, lado: 'D'});   // na mão direita, o braço baixo, o cajado em pé ao lado do corpo (cabe no espelho)
       { // 🩸 o sangue que escorre do pulso pela mão e pinga no chão (só existe no espelho)
         const sm = new T.MeshStandardMaterial({color: lin('#6a0008'), roughness: .25, metalness: .1}), fio = new T.Mesh(new T.CylinderGeometry(.006, .009, .16, 6), sm); add(fio); const gts = [];
         for (let k = 0; k < 5; k++) { const g = new T.Mesh(new T.SphereGeometry(.013, 8, 6), sm); g.scale.set(1, 1.5, 1); g.userData.f = k/5; add(g); gts.push(g); }
@@ -22324,20 +22326,29 @@ Object.assign(CENAS, {
       const camada = (objs, k) => { for (const o of objs) o.traverse(m => m.layers.set(k)); };
       const daBruxa = () => partes(nb).concat(doFeitico, cena.children.filter(o => o.isMesh && o.geometry && o.geometry.type === 'SphereGeometry' && o.geometry.parameters.radius === .007));
       let bruxaNoVidro = false;
-      if (refl) { const ob = refl.onBeforeRender; refl.onBeforeRender = function(r, sc, c){ if (bruxaNoVidro) { camada(partes(so), 1); camada(daBruxa(), 0); } ob.call(this, r, sc, c); if (bruxaNoVidro) { camada(partes(so), 0); camada(daBruxa(), 1); } }; }
+      if (refl) { const ob = refl.onBeforeRender; refl.onBeforeRender = function(r, sc, c){ if (bruxaNoVidro) camada(daBruxa(), 0); ob.call(this, r, sc, c); if (bruxaNoVidro) camada(daBruxa(), 1); }; }   // no vidro: a Sofia E, atrás dela, a bruxa
       const vS = VIVOS.find(x => x.g === so); let hy = 0;
       EXTRAS.push(t_ => { const t = t_ - OFF, cl = x => Math.max(0, Math.min(1, x)), sv = x => x*x*(3 - 2*x);
-        camada(daBruxa(), 1); bruxaNoVidro = window.TESTE_BRUXA || (t > 3.9 && t < 5.9);   // 2 segundos no vidro
-        if (t > 5.95 && t < 7.9) { so.rotation.y = Math.PI/2; if (vS) vS.ry0 = Math.PI/2; }   // recua de costas, sem tirar os olhos do espelho
-        const Mn = MOD_ATIVOS.find(m => m.g === so); if (Mn) { const su = t < 5.9 ? 0 : sv(cl((t - 5.9)/.25))*(1 - .7*sv(cl((t - 7.2)/2.5))); Mn.arregala = su; Mn.boquiaberto = .5*su*(1 - sv(cl((t - 7.6)/1.5))); }
-        const u = so.userData; if (u.tor && t > 5.9 && t < 7.0) u.tor.rotation.x = -.09*Math.sin(Math.PI*cl((t - 5.9)/1.1));   // o tranco do susto
-        const alvoH = t > 6.85 && t < 8.0 ? -1.05 : 0; hy += (alvoH - hy)*.09; if (vS) vS.cy = hy;   // olha para trás, por cima do ombro, como se alguém chegasse
+        // 👻 a bruxa no espelho, atrás dela: aparece, a Sofia congela, vira rápido (e ela some), procura, volta devagar e só vê a si mesma
+        camada(daBruxa(), 1); bruxaNoVidro = window.TESTE_BRUXA || (t > 4.0 && t < 5.85);
+        const u = so.userData, Mn = MOD_ATIVOS.find(m => m.g === so);
+        if (t > 5.5 && t < 8.45) { const vira = sv(cl((t - 5.5)/.45)) - sv(cl((t - 7.6)/.85)), ry = Math.PI/2 + Math.PI*vira; so.rotation.y = ry; if (vS) vS.ry0 = ry; }   // vira para trás de uma vez; depois volta devagar para o espelho
+        const alvoH = t > 6.1 && t < 7.5 ? .55*Math.sin((t - 6.1)*2.4) : 0; hy += (alvoH - hy)*.1; if (vS) vS.cy = hy;   // procura no quarto vazio
+        if (Mn) { const su = t < 5.1 ? 0 : sv(cl((t - 5.1)/.25))*(1 - .7*sv(cl((t - 8.4)/2.5))); Mn.arregala = su; Mn.boquiaberto = .45*su*(1 - sv(cl((t - 8.6)/1.5))); }
+        // as mãos: ajeita a tiara (direita), congela, e depois a mão no peito (esquerda), recuperando o fôlego
+        const ti = sv(cl((t - 3.4)/.5))*(1 - sv(cl((t - 5.1)/.25)));
+        if (u.bD && ti > 0) { u.bD.o.rotation.x = -1.7*ti; u.bD.o.rotation.z = .3*ti; u.bD.c.rotation.x = -2.0*ti + .12*Math.sin(t*6)*ti;   /* a mão na altura do cabelo */ }
+        const pt = sv(cl((t - 8.45)/.5))*(1 - sv(cl((t - 9.7)/.4)));
+        if (u.bE && pt > 0) { u.bE.o.rotation.x = -.75*pt; u.bE.o.rotation.z = -.35*pt; u.bE.c.rotation.x = -1.75*pt; }
+        if (u.tor) u.tor.scale.y = 1 + .02*pt*Math.sin(t*5);   // a respiração funda
         // a porta: ela estende a mão direita até a maçaneta e puxa a folha para dentro
-        const kP = sv(cl((t - 9.55)/1.3)); piv.rotation.y = 1.3*kP; const br = sv(cl((t - 9.2)/.4))*(1 - sv(cl((t - 10.6)/.5)));
+        const kP = sv(cl((t - 11.35)/1.3)); piv.rotation.y = 1.3*kP; const br = sv(cl((t - 11.0)/.4))*(1 - sv(cl((t - 12.4)/.5)));
         if (u.bD && br > 0) { u.bD.o.rotation.x = -1.15*br; u.bD.c.rotation.x = -.35*br; }
-        if (t < 8.2) { const q = cl(t/9.5), e_ = sv(q), pe = sv(cl((t - 2.9)/1.1))*(1 - sv(cl((t - 6.3)/1.0))), L_ = (a, b) => a + (b - a)*pe;   // perto do espelho na hora do reflexo; depois abre de novo
+        // a câmera: devagar até o espelho; no susto, do lado do espelho, mostra o quarto vazio atrás dela; de volta ao espelho; e a porta
+        if (t < 5.75 || (t >= 8.2 && t < 10.3)) { const q = cl(t/9.5), e_ = sv(q), pe = t >= 8.2 ? 1 : sv(cl((t - 2.9)/1.1)), L_ = (a, b) => a + (b - a)*pe;
           cam.position.set(L_(.3 + .2*e_, 2.15), L_(1.72, 1.74), L_(2.05 - .15*e_, 1.55)); cam.lookAt(L_(3.7, 4.3), L_(1.3, 1.42), L_(.55, .78)); }
-        else { const q = sv(cl((t - 8.2)/5)); cam.position.set(1.05 - .1*q, 1.68, -1.9 + .15*q); cam.lookAt(2.05, 1.35, ZP); }   /* corta para a porta, vista de dentro: ela abre, e os dois entram */
+        else if (t < 8.2) { const q = sv(cl((t - 5.75)/2.4)); cam.position.set(4.12, 1.66, 1.62 + .08*q); cam.lookAt(2.2 - .2*q, 1.38, -.25); }   /* do lado do espelho: ela de costas para nós, e o quarto vazio onde a bruxa estava */
+        else { const q = sv(cl((t - 10.3)/5)); cam.position.set(1.05 - .1*q, 1.68, -1.9 + .15*q); cam.lookAt(2.05, 1.35, ZP); }   /* a porta, vista de dentro: ela abre, e os dois entram */
         if (window.CAM_TESTE) { cam.position.set(...window.CAM_TESTE[0]); cam.lookAt(...window.CAM_TESTE[1]); } }); }
     if (M === 'sofia_porta') {   // 🚪 ela abre a porta do quarto: entram a Natasha e o viajante
       const pap = new T.MeshStandardMaterial({map: texDamasco('#e8dcc0', '#d8c8a0'), roughness: .9}), ZP = 2.4, mad = new T.MeshStandardMaterial({map: texMadeira('#6a4424', '#5a3818'), roughness: .5});
@@ -22374,7 +22385,16 @@ Object.assign(CENAS, {
       for (const [x, w] of [[-1.9, 5.2], [3.45, 2.1]]) { const p = new T.Mesh(new T.BoxGeometry(w, 4.2, .12), pd); p.position.set(x, 2.1, 1.45); add(p); }
       const topo = new T.Mesh(new T.BoxGeometry(1.1, 1.6, .12), pd); topo.position.set(1.85, 3.4, 1.45); add(topo);
       const piv = new T.Group(); piv.position.set(1.3, 0, 1.45); add(piv); const fol = new T.Mesh(new T.BoxGeometry(1.1, 2.6, .07), new T.MeshStandardMaterial({map: texMadeira('#4a1a24', '#3a1018'), roughness: .5})); fol.position.set(.55, 1.3, 0); piv.add(fol);
-      const s = pessoa(SED, 3.0, -2.2, Math.PI/2, 'cintura'); charme(s); luz(0xffb0d0, 1.4, 5, 2.6, 2.4, -1.4);
+      const s = pessoa(SED, 3.0, -2.2, Math.PI/2, 'cintura'); charme(s); luz(0xffb0d0, 1.4, 5, 2.6, 2.4, -1.4); s.userData.semOlhar = true;   // ela só tem olhos para o próprio reflexo
+      // 🪞 o espelho dela reflete de verdade (o reflexo fala junto com ela); no "então é tudo mentira?" ela se vira, assustada, para a porta
+      const VD = window.VIDRO_NAT; let reflN = null; if (T.Reflector && VD) { VD.visible = false; reflN = new T.Reflector(new T.PlaneGeometry(.74, 1.04), {textureWidth: 512, textureHeight: 720, color: 0xc8d0d8, clipBias: .003}); reflN.position.set(4.366, 1.75, -2.2); reflN.rotation.y = -Math.PI/2; add(reflN); }
+      const vNp = VIVOS.find(x => x.g === s), ryVira = mira(3.0, -2.2, 2.15, 2.0); let tS = null;
+      EXTRAS.push(t => { const cl = x => Math.max(0, Math.min(1, x)), sv = x => x*x*(3 - 2*x);
+        if (tS === null && FALA.quem === 'Princesa' && t < FALA.ate) tS = t;   // a voz da irmã, da porta
+        const d = tS === null ? -1 : t - tS, kT = d < 0 ? 0 : sv(cl((d - .15)/.45)), ry = Math.PI/2 + Math.atan2(Math.sin(ryVira - Math.PI/2), Math.cos(ryVira - Math.PI/2))*kT;
+        s.rotation.y = ry; if (vNp) vNp.ry0 = ry;   // ela se vira, assustada, para a porta
+        const Mn = MOD_ATIVOS.find(m => m.g === s); if (Mn && d >= 0) { const su = sv(cl((d - .1)/.3)); Mn.arregala = su; Mn.boquiaberto = .6*su; }
+        if (!reflN && VD) VD.visible = true; });
       // Sofia espia pela fresta, virada para a irmã (fora do arco da folha da porta); o viajante logo atrás, por cima do ombro dela
       luz(0xffd8c8, .9, 3.5, 2.2, 2.1, 1.0);   /* a luz do quarto escapa pela fresta e bate no rosto dela */
       const so = pessoa(PRIN, 2.15, 2.0, mira(2.15, 2.0, 3.0, -2.2), 'tenso'); tiara(so); pessoa(JOG, 2.4, 3.0, mira(2.4, 3.0, 3.0, -2.2), 'pe');
@@ -22382,14 +22402,13 @@ Object.assign(CENAS, {
         EXTRAS.push(t => { const b = uS.bD; if (!b) return; if (!b0) b0 = {o: b.o.rotation.x, z: b.o.rotation.z, c: b.c.rotation.x};
           const k = Math.max(0, Math.min(1, t/.8))*(1 - Math.max(0, Math.min(1, (t - 3.6)/1.0))), sv = k*k*(3 - 2*k);
           b.o.rotation.x = b0.o + (-1.25 - b0.o)*sv; b.o.rotation.z = b0.z + (-.35 - b0.z)*sv; b.c.rotation.x = b0.c + (-.35 - b0.c)*sv; }); }
-      let falaIni = '', falaT = 0, susto = 0;
+      let falaIni = '', falaT = 0, susto = 0; const fov0 = cam.fov;
       EXTRAS.push(t => { const k = Math.max(0, Math.min(1, (t - .7)/3.4)); piv.rotation.y = 1.25*k*k*(3 - 2*k);   /* 🚪 a folha abre para dentro do quarto, devagar, empurrada pela mão dela */
         const f = FALA.txt || ''; if (f !== falaIni) { falaIni = f; falaT = t; } const el = t - falaT;
-        // a câmera conta a cena: a porta abrindo (atrás dos dois) -> o rosto da Sofia ouvindo -> por cima do ombro dela, a irmã no espelho -> o rosto dela de novo
-        const plano = t < 4.2 ? 'porta' : (f.startsWith('profecia?') && el < 5.2) ? 'ombro' : 'rosto';
-        if (plano === 'porta') { cam.position.set(1.55, 1.9, 4.0); cam.lookAt(2.9, 1.45, -2.0); }
-        else if (plano === 'ombro') { cam.position.set(2.3 + .03*Math.sin(t*.5), 1.86, -3.45); cam.lookAt(2.4, 1.5, 2.2); }   /* contraplano: por cima do ombro da Natasha, o rosto da Sofia na porta */
-        else { cam.position.set(2.25 + .03*Math.sin(t*.4), 1.6, .35 - Math.min(.25, (t - 4.2)*.02)); cam.lookAt(2.5, 1.52, 2.2); }
+        // a câmera: a porta abrindo devagar (atrás dos dois) -> só ela e o espelho, o reflexo dela quase de frente, enquanto se gaba; e o espelho continua quando a irmã fala
+        const plano = t < 4.2 ? 'porta' : 'espelho';
+        if (plano === 'porta') { if (cam.fov !== fov0) { cam.fov = fov0; cam.updateProjectionMatrix(); } cam.position.set(1.55, 1.9, 4.0); cam.lookAt(2.9, 1.45, -2.0); }
+        else { const q = Math.min(1, (t - 4.2)/30), fv = window.CE_FOV ?? 30; if (cam.fov !== fv) { cam.fov = fv; cam.updateProjectionMatrix(); } cam.position.set(window.CE_X ?? (2.55 + .04*q), window.CE_Y ?? 1.74, window.CE_Z ?? (-2.6 - .03*q)); cam.lookAt(4.36, window.CE_LY ?? 1.62, window.CE_LZ ?? -2.3); }   /* por cima do ombro dela: ela e o espelho, nada mais */
         // o espanto cresce no rosto dela enquanto a irmã se gaba
         if (t > 4.2) susto = Math.min(1, susto + (f.startsWith('profecia?') ? .02 : .006)); const Ms = MOD_ATIVOS.find(m => m.g === so); if (Ms) { Ms.arregala = susto; Ms.boquiaberto = susto*.45; } }); }
     if (M === 'quarto') { const s = pessoa(SED, -.35, -1.8, .15, 'cintura'); charme(s); pessoa(JOG, .55, -.2, Math.PI + .25, 'pe');
@@ -22420,29 +22439,20 @@ Object.assign(CENAS, {
     if (M === 'farsa') { const s = pessoa(SED, .95, -.35, mira(.95, -.35, .05, .55), 'cintura'); charme(s); pessoa(JOG, .05, .55, mira(.05, .55, .95, -.35), 'pe');
       const sp = new T.SpotLight(0xffc0d0, 1.2, 8, .5, .5); sp.position.set(1.6, 3.4, 1.4); sp.target = s; add(sp); cam.position.set(-.3, 1.72, 1.65); cam.lookAt(.95, 1.48, -.35); }   /* por cima do ombro dele, sem a cabeça cobrir a Natasha */
     if (M === 'espelho') {   // 😱 Sofia entra; Natasha, que se gabava diante do espelho, se vira assustada; as duas ficam frente a frente
-      const NP = [3.0, -2.2], SP = [1.95, -1.15], EP = [.05, .55], s = pessoa(SED, NP[0], NP[1], Math.PI/2, 'cintura'); charme(s);
+      const NP = [3.0, -2.2], SP = [1.95, -1.15], EP = [window.EPX ?? 1.4, window.EPZ ?? -1.75], s = pessoa(SED, NP[0], NP[1], mira(3.0, -2.2, 2.15, 2.0), 'cintura'); charme(s);   // ela continua onde estava, virada para a porta (como terminou a cena do espelho)
       const p = pessoa(PRIN, 2.3, 2.2, mira(2.3, 2.2, NP[0], NP[1]), 'pe'); tiara(p); chega(p, [2.3, 2.2], SP[0], SP[1], NP[0], NP[1], .1, .7);   /* ela entra pela porta onde estava espiando e vai até a irmã */
-      const eu = pessoa(JOG, .05, .55, 2.3, 'pe'); chega(eu, [2.4, 3.0], EP[0], EP[1], NP[0], NP[1], .6);
+      const eu = pessoa(JOG, EP[0], EP[1], 2.3, 'pe'); chega(eu, [1.75, 2.4], EP[0], EP[1], NP[0], NP[1], .1, .9);   /* o viajante entra junto, ao lado da Sofia */
       const vN = VIVOS.find(x => x.g === s), ryN0 = Math.PI/2, ryNS = mira(NP[0], NP[1], SP[0], SP[1]), ryNE = mira(NP[0], NP[1], EP[0], EP[1]);
-      { // 🪞 quando a Natasha se vira assustada para a irmã, o espelho atrás dela pisca duas vezes: o Lázaro, de frente, com o Vale das Sombras atrás
-        //   (1ª piscada: cabeça baixa; 2ª: ele levanta a cabeça e olha). É o modelo de verdade, filmado à parte, longe do quarto. Ela não vê; só o viajante.
-        const LZ = [40, 40], lz = pessoa(CIC, LZ[0], LZ[1], 0, 'pe', .5, {}); cicatriz(lz); lz.userData.semOlhar = true; const vL = VIVOS.find(x => x.g === lz); if (vL) vL.gest = false;
-        const fundo = new T.Mesh(new T.PlaneGeometry(10, 5.6), new T.MeshBasicMaterial({map: valeImg(), fog: false})); fundo.position.set(LZ[0], 2.0, LZ[1] - 4); add(fundo);
-        luz(0xff6a20, 3.2, 7, LZ[0] - .4, 2.3, LZ[1] - 1.4); luz(0xffc090, 1.1, 6, LZ[0] + .6, 1.9, LZ[1] + 2.2);   // a lava acende as costas e os ombros; uma luz fraca no rosto
-        const camL = new T.PerspectiveCamera(32, .8/1.1, .1, 40); camL.position.set(LZ[0], 1.62, LZ[1] + 2.35); camL.lookAt(LZ[0], 1.5, LZ[1]);
-        const rt = new T.WebGLRenderTarget(320, 440); const vd = window.VIDRO_NAT, m0 = vd && vd.material, mL = new T.MeshBasicMaterial({map: rt.texture});
-        EXTRAS.push(t => { if (!vd) return; const on = (t > 1.12 && t < 1.55) || (t > 1.85 && t < 2.4); if (vL) vL.cx = t < 1.7 ? .85 : -.04;
-          if (on) { ren.setRenderTarget(rt); ren.render(cena, camL); ren.setRenderTarget(null); vd.material = mL; } else if (vd.material !== m0) vd.material = m0; }); }
       // quando Sofia fala com o viajante ("você não veio cumprir a profecia...", "algum lugar para morar?", "pode ficar aqui"), ela se vira para ele, de frente, e ele para ela
-      const paraEle = f => /cavaleir|cumprir a profecia|lugar para morar|pode ficar aqui|^Não\.?$/i.test(f), ryP = mira(SP[0], SP[1], NP[0], NP[1]), ryPE = mira(SP[0], SP[1], EP[0], EP[1]), ryEuN = mira(EP[0], EP[1], NP[0], NP[1]), ryEuS = mira(EP[0], EP[1], SP[0], SP[1]); let kv = 0, ryNat = ryN0;
+      const paraEle = f => /cavaleir|cumprir a profecia|lugar para morar|pode ficar aqui|^Não\.?$/i.test(f), ryP = mira(SP[0], SP[1], NP[0], NP[1]), ryPE = mira(SP[0], SP[1], EP[0], EP[1]), ryEuN = mira(EP[0], EP[1], NP[0], NP[1]), ryEuS = mira(EP[0], EP[1], SP[0], SP[1]); let kv = 0, ryNat = mira(3.0, -2.2, 2.15, 2.0);   // ela já se virou para a porta (na cena anterior, no espelho) e acompanha a irmã com os olhos
       const ang = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a))*k;
       EXTRAS.push(t => { const cl = x => Math.max(0, Math.min(1, x)), sv = x => x*x*(3 - 2*x);
         // 1) ao ouvir a irmã entrar, Natasha se vira de repente, assustada, e dá meio passo para trás
-        const kS = sv(cl((t - 1.0)/.35)), rec = sv(cl((t - 1.0)/.3))*(1 - .4*sv(cl((t - 2.4)/1.2)));
-        const alvoN = paraEle(FALA.txt || '') && t > 3 ? ang(ryNS, ryNE, .35) : ryNS; ryNat = t < 1.0 ? ryN0 : ang(ryNat, ang(ryN0, alvoN, kS), t < 1.4 ? 1 : .06);
+        const kS = 1, rec = 0;   // ela não sai do lugar
+        const alvoN = t < 3 ? mira(NP[0], NP[1], p.position.x, p.position.z) : (paraEle(FALA.txt || '') ? ang(ryNS, ryNE, .35) : ryNS); ryNat = ang(ryNat, alvoN, .06);   /* segue a irmã que se aproxima */
         s.rotation.y = ryNat; if (vN) vN.ry0 = ryNat; const dx = NP[0] - SP[0], dz = NP[1] - SP[1], dn = Math.hypot(dx, dz); s.position.x = NP[0] + dx/dn*.16*rec; s.position.z = NP[1] + dz/dn*.16*rec;
-        const Mn = MOD_ATIVOS.find(m => m.g === s); if (Mn) { const su = kS*(1 - .55*sv(cl((t - 3.2)/2.5))); Mn.arregala = su; Mn.boquiaberto = .65*su; }
-        if (t < 3) { cam.position.set(window.CS_X ?? 1.25, 1.72, window.CS_Z ?? -2.75); cam.lookAt(3.85, 1.55, -2.05); return; }   /* a entrada dela e o susto da irmã: a Natasha de frente, com o espelho atrás (onde o Lázaro aparece) */   /* a entrada dela e o susto da irmã, de lado (o viajante entra por trás, sem tapar a câmera) */
+        const Mn = MOD_ATIVOS.find(m => m.g === s); if (Mn) { const su = kS*(1 - .55*sv(cl((t - 1.5)/2.5))); Mn.arregala = su; Mn.boquiaberto = .65*su*(1 - sv(cl((t - 1.0)/2))); }
+        if (t < 3) { cam.position.set(4.1, 1.7, .25); cam.lookAt(2.3, 1.45, -1.25); return; }   /* a Sofia se aproxima da irmã (o espelho, atrás, já normal) */   /* a entrada dela e o susto da irmã: a Natasha de frente, com o espelho atrás (onde o Lázaro aparece) */   /* a entrada dela e o susto da irmã, de lado (o viajante entra por trás, sem tapar a câmera) */
         // 2) as duas, frente a frente; quando Sofia fala com o viajante, ela se vira para ele (e a câmera também)
         const alvo = paraEle(FALA.txt || '') ? 1 : 0; kv += (alvo - kv)*.05;
         const vp = VIVOS.find(x => x.g === p), ve = VIVOS.find(x => x.g === eu), a = ang(ryP, ryPE, kv), b = ang(ryEuN, ryEuS, .4 + .6*kv);
@@ -23070,7 +23080,7 @@ function vulto(chave, op){ const mem = window._vultoMem[chave] = window._vultoMe
   const sp = placaVulto(op.bruxa ? vultoBruxa() : op.rei ? vultoRei() : vultoTex(), op.bruxa ? 100/220 : .5, (op.bruxa ? 1.0 : op.rei ? .9 : .72)*(op.k || 1), (op.bruxa ? 2.0 : op.rei ? 1.95 : 1.8)*(op.k || 1), false); sp.visible = false; add(sp);
   const ray = new T.Raycaster(), vivo = new Set(); let ini = null, de = null, para = null, fecha = null;
   const lugar = () => { vivo.clear(); for (const v of VIVOS) vivo.add(v.g); for (const M of MOD_ATIVOS) if (M.r) vivo.add(M.r);
-    let nd = op.ndc; if (op.atras) { const v = VIVOS.find(x => x.nome === op.atras); if (v) { const q = cabDe(v).project(cam); nd = [q.x + (op.ndc[0] || 0), q.y - .25 + (op.ndc[1] || 0)]; } }   // a sombra de alguém, na parede atrás dele
+    let nd = mem.n >= 1 && op.ndc2 ? op.ndc2 : op.ndc; if (op.atras) { const v = VIVOS.find(x => x.nome === op.atras); if (v) { const q = cabDe(v).project(cam); nd = [q.x + (op.ndc[0] || 0), q.y - .25 + (op.ndc[1] || 0)]; } }   // a sombra de alguém, na parede atrás dele
     ray.setFromCamera(new T.Vector2(nd[0], nd[1]), cam); const dir = ray.ray.direction.clone(); let d = op.longe || 6;
     for (const h of ray.intersectObjects(cena.children, true)) { if (h.distance < (op.perto || 1.6) || h.object.isSprite || h.object.userData.vulto || h.object.isPoints || h.object.isLight) continue; let o = h.object, eh = false; while (o) { if (vivo.has(o)) { eh = true; break; } o = o.parent; } if (eh) continue; d = Math.min(h.distance - (op.recuo || .35), op.longe || 14); break; }
     const p = cam.position.clone().addScaledVector(dir, Math.max(2, d)); p.y = 0;
@@ -23084,14 +23094,14 @@ function vulto(chave, op){ const mem = window._vultoMem[chave] = window._vultoMe
       const L = lugar(); ini = ag; fecha = null; mem.n++; mem.prox = ag + op.depois[0] + Math.random()*(op.depois[1] - op.depois[0]);
       if (op.passa) { de = L.p.clone().addScaledVector(L.lado, -op.passa); para = L.p.clone().addScaledVector(L.lado, op.passa); } else { de = L.p; para = L.p.clone().addScaledVector(L.lado, .15); }
       sp.visible = true; }
-    const u = ag - ini, D = op.dur || 2.7, fr = (u/(D/3)) % 1; let o = u < D && fr < .62 ? Math.sin(Math.PI*fr/.62)**.7 : 0;   // 3 piscadas e pronto: surge, some, surge, some, surge, some
+    const u = ag - ini, D = op.dur || 2.7, fr = (u/(D/3)) % 1; let o = op.fixo ? Math.max(0, Math.min(1, u/.5, (D - u)/.5)) : u < D && fr < .62 ? Math.sin(Math.PI*fr/.62)**.7 : 0;   // 3 piscadas e pronto: surge, some, surge, some, surge, some (o Rei não pisca: surge, fica e se desfaz)
     if (fala && fecha == null) fecha = ag;   // alguém começou a falar: o vulto se desfaz depressa, não rouba a cena
     if (fecha != null) o = Math.min(o, 1 - (ag - fecha)/.5);
     const k = Math.min(1, u/D), e = k*k*(3 - 2*k); sp.position.lerpVectors(de, para, e); sp.position.y = .04 + .03*Math.sin(u*1.7);
     sp.material.opacity = Math.max(0, o)*(op.forca || .6)*(.88 + .12*Math.sin(u*9.3)*Math.sin(u*2.1));   // treme de leve, como chama de vela
     if (u > D) { sp.visible = false; sp.material.opacity = 0; ini = null; } }); }
 const VULTOS = {   // onde cada um aparece: o lado da tela (ndc), quando aparece pela primeira vez, depois de quanto tempo pode voltar e quantas vezes
-  cicatriz: () => !window.CASA_ODIO && {rei: true, ndc: [-.82, .05], primeira: [9, 15], depois: [70, 100], max: 1, forca: .7},   // 👑 na edícula, o vulto do Rei: quem o Lázaro matou continua ali, no canto escuro (a culpa dele tem forma)
+  cicatriz: () => !window.CASA_ODIO && {rei: true, fixo: true, dur: 3, ndc: [-.82, .05], ndc2: [.8, .05], primeira: [8, 12], depois: [20, 20], max: 2, forca: .7},   // aparece num canto, fica 3 segundos e some; 20 segundos depois, do outro lado, e some de vez   // 👑 na edícula, o vulto do Rei: quem o Lázaro matou continua ali, no canto escuro (a culpa dele tem forma)
   revelacao: () => ({ndc: [-.5, .1], passa: .35, primeira: [5, 9], depois: [90, 120], max: 1, forca: .65}),   // sai de uma porta do corredor, longe do Lázaro, e volta para dentro   // lá no fundo do corredor, passando de uma porta para a outra
   calabouco: () => ({ndc: [-.5, .05], perto: 3.6, primeira: [8, 14], depois: [60, 90], max: 1, forca: .6}),   // no canto escuro da cela, do outro lado das grades
   quarto: () => (window.CASA_QV === 'escolha' || (window.CASA_QV || '').startsWith('golpe_')) && {ndc: [-.84, .12], primeira: [10, 16], depois: [80, 110], max: 1, forca: .45}};   // no quarto da Natasha, num canto
@@ -25246,6 +25256,7 @@ def c2_final_casa(e):
               ("quarto", N, "Eu disse eclipse solar total... e até os astros me apoiaram! Hihihi...", ep),
               ("quarto", N, "E ainda avisei a minha irmãzinha que haveria obstáculos. Assim, cada medo, cada dúvida, ela ia achar que era a profecia se cumprindo... e não ia desistir nunca.", ep),
               ("quarto", N, "Profecia? Uma mera lenda que eu inventei. Escrevi com o meu próprio sangue. Agora o trono é meu.", ep),
+              ("quarto", S_, "Então é tudo mentira?", dict(ep, dur=4.6)),   # 🪞 da porta: a Natasha se vira para a irmã (no espelho, o reflexo se vira junto)
               ("quarto", S_, "A profecia... era só o seu sangue numa parede?", nat),
               ("quarto", S_, "Eu não vou mais embora.", nat),
               ("quarto", S_, f"Então você não veio cumprir a profecia. É apenas {c2_ele(e, 'um andarilho corajoso e oportunista', 'uma andarilha corajosa e oportunista')}.", nat),
@@ -25808,7 +25819,7 @@ def c2_princesa_iniciar(e):
     e["confianca"] = "alta"
     V = "VIAJANTE"
     en, so = {"extra": {"CASA_QV": "sofia_encontro", "CASA_SOF_VEM": True}}, {"extra": {"CASA_QV": "sofia_encontro", "CASA_SEM_NAT": True}}
-    c2_fila(e, [("quarto", "", "", {"extra": {"CASA_QV": "sofia_espelho"}, "dur": 19.6, "cap": c2_cap(e, 3)}),   # 🪞 o cartão da Parte 3 e, direto, o quarto da Sofia: ela no espelho (2 s de bruxa no reflexo), o susto, olha para trás, abre a porta e entram a Natasha e o viajante
+    c2_fila(e, [("quarto", "", "", {"extra": {"CASA_QV": "sofia_espelho"}, "dur": 21.6, "cap": c2_cap(e, 3)}),   # 🪞 o cartão da Parte 3 e, direto, o quarto da Sofia: ela no espelho (2 s de bruxa no reflexo), o susto, olha para trás, abre a porta e entram a Natasha e o viajante
                 ("quarto", "NATASHA", f"Sofia, quero lhe apresentar uma pessoa. {c2_ele(e, 'Este é o viajante', 'Esta é a viajante')} de quem lhe falei. {c2_ele(e, 'Ele', 'Ela')} veio conhecê-la.", en),
                 ("quarto", "PRINCESA", f"Então você é {c2_ele(e, 'o viajante', 'a viajante')} que veio me levar embora?", en),
                 ("quarto", V, f"Sou eu, princesa. Fui {c2_ele(e, 'o primeiro', 'a primeira')} a cruzar a porta desta casa depois do eclipse.", en),
