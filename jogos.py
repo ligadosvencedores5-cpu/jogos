@@ -4,6 +4,7 @@ Rodar localmente:  streamlit run jogos.py
 """
 import base64
 import json
+import copy
 import urllib.parse
 import math
 import random
@@ -19832,8 +19833,7 @@ def casa_porta():
     if c2.button("🎙️ Premium: vozes reais · clique aqui", key="pt_premium", use_container_width=True, disabled=not pronto):
         S["casa2_tela"] = "premium"
         st.rerun()
-    if pronto and (S.get("usuario") or "").strip().lower() == CASA_DONO:
-        casa2_menu_teste()
+    # (o menu de escolher a cena saiu: no lugar dele, a barra de tempo no rodapé do quadro, só para o dono)
     if not S.get("casa2_nome"):
         st.caption("✍️ Escolha como quer ser chamado para entrar.")
     elif not maior:
@@ -23089,7 +23089,9 @@ function vulto(chave, op){ const mem = window._vultoMem[chave] = window._vultoMe
       for (const h of ray.intersectObjects(cena.children, true)) { if (h.distance >= dist - .1) break; if (h.distance < (op.perto || 1.6) || h.object.isSprite || h.object.userData.vulto || h.object.isPoints || h.object.isLight) continue; let o = h.object, eh = false; while (o) { if (vivo.has(o)) { eh = true; break; } o = o.parent; } if (eh) continue;
         const q = cam.position.clone().addScaledVector(dv, Math.max(1.8, h.distance - .3)); p.set(q.x, 0, q.z); break; } }
     return {p, lado: new T.Vector3(-dir.z, 0, dir.x).normalize()}; };
-  EXTRAS.push(t => { const ag = performance.now()/1000, fala = FALA.quem && t < FALA.ate + .4 && (!op.ignoraFala || FALA.quem === op.atras);   // a sombra da bruxa aparece enquanto a Sofia fala (só a Natasha falando a desfaz)
+  EXTRAS.push(t => { const ag = performance.now()/1000, fk = (FALA.txt || '') + '|' + (FALA.quem || '');
+    if (mem.fk !== fk) { mem.fk = fk; mem.fAte = ag + Math.max(0, Math.min(14, (FALA.ate || 0) - t)); }   /* quando a fala acaba, no relógio de verdade: a cena se remonta e o tempo dela recomeça */
+    const fala = FALA.quem && ag < (mem.fAte || 0) + .4 && (!op.ignoraFala || FALA.quem === op.atras);   // a sombra da bruxa aparece enquanto a Sofia fala (só a Natasha falando a desfaz)
     if (ini == null) { if (mem.n >= op.max || ag < mem.prox || fala || window._capCobre || window.CENA_ESPERA || (window.MOD_PEND || 0) > 0 || t < 2) return;
       const L = lugar(); ini = ag; fecha = null; mem.n++; mem.prox = ag + op.depois[0] + Math.random()*(op.depois[1] - op.depois[0]);
       if (op.passa) { de = L.p.clone().addScaledVector(L.lado, -op.passa); para = L.p.clone().addScaledVector(L.lado, op.passa); } else { de = L.p; para = L.p.clone().addScaledVector(L.lado, .15); }
@@ -23101,7 +23103,7 @@ function vulto(chave, op){ const mem = window._vultoMem[chave] = window._vultoMe
     sp.material.opacity = Math.max(0, o)*(op.forca || .6)*(.88 + .12*Math.sin(u*9.3)*Math.sin(u*2.1));   // treme de leve, como chama de vela
     if (u > D) { sp.visible = false; sp.material.opacity = 0; ini = null; } }); }
 const VULTOS = {   // onde cada um aparece: o lado da tela (ndc), quando aparece pela primeira vez, depois de quanto tempo pode voltar e quantas vezes
-  cicatriz: () => !window.CASA_ODIO && {rei: true, fixo: true, dur: 3, ndc: [-.82, .05], ndc2: [.8, .05], primeira: [8, 12], depois: [20, 20], max: 2, forca: .7},   // aparece num canto, fica 3 segundos e some; 20 segundos depois, do outro lado, e some de vez   // 👑 na edícula, o vulto do Rei: quem o Lázaro matou continua ali, no canto escuro (a culpa dele tem forma)
+  cicatriz: () => !window.CASA_ODIO && {rei: true, fixo: true, dur: 3, ndc: [-.82, .05], primeira: [8, 12], depois: [20, 20], max: 2, forca: .7},   // aparece num canto, fica 3 segundos e some; 20 segundos depois, no mesmo lugar, e some de vez   // 👑 na edícula, o vulto do Rei: quem o Lázaro matou continua ali, no canto escuro (a culpa dele tem forma)
   revelacao: () => ({ndc: [-.5, .1], passa: .35, primeira: [5, 9], depois: [90, 120], max: 1, forca: .65}),   // sai de uma porta do corredor, longe do Lázaro, e volta para dentro   // lá no fundo do corredor, passando de uma porta para a outra
   calabouco: () => ({ndc: [-.5, .05], perto: 3.6, primeira: [8, 14], depois: [60, 90], max: 1, forca: .6}),   // no canto escuro da cela, do outro lado das grades
   quarto: () => (window.CASA_QV === 'escolha' || (window.CASA_QV || '').startsWith('golpe_')) && {ndc: [-.84, .12], primeira: [10, 16], depois: [80, 110], max: 1, forca: .45}};   // no quarto da Natasha, num canto
@@ -23198,7 +23200,7 @@ function anima(){ const agora = performance.now(), real = (agora - ultimo)/1000,
   if (!window._capCobre) ren.render(cena, cam); requestAnimationFrame(anima); }
 let CENA_UNICA = window.CASA_CENA || 'porta';
 btPausa.onclick = () => { pausado = !pausado; btPausa.textContent = pausado ? '▶ Continuar' : '⏸ Pausar'; if (audioAtual) { pausado ? audioAtual.pause() : audioAtual.play().catch(() => {}); } };
-const lerPai = () => { try { const els = window.parent.document.querySelectorAll('.c2-fala-pai'), el = els[els.length - 1]; return el ? {q: el.getAttribute('data-q') || '', t: el.getAttribute('data-t') || '', v: el.getAttribute('data-v') || '{}', cap: el.getAttribute('data-cap') || ''} : null; } catch (e) { return null; } };
+const lerPai = () => { try { const els = window.parent.document.querySelectorAll('.c2-fala-pai'), el = els[els.length - 1]; return el ? {q: el.getAttribute('data-q') || '', t: el.getAttribute('data-t') || '', v: el.getAttribute('data-v') || '{}', cap: el.getAttribute('data-cap') || '', pula: (() => { const ps = window.parent.document.querySelectorAll('.c2-pula'); return ps.length ? ps[ps.length - 1].getAttribute('data-p') || '' : ''; })()} : null; } catch (e) { return null; } };
 // 🎬 cartão de capítulo: escurece, mostra a parte, o título e a frase de prévia, e clareia já na cena nova (que se monta no escuro)
 // 🌒 a passagem de parte: acabou a cena, o fundo do eclipse com a descrição da próxima parte já aparece por cima dela (sem preto, sem branco);
 // fica 6 s e sai devagar com a cena nova já começando. Se a página troca o quadro 3D no meio (prólogo → abertura), o cartão atravessa a troca (a "ponte").
@@ -23254,18 +23256,20 @@ const BASE_VARS = {}; for (const k of Object.keys(window)) if (/^CASA_/.test(k))
 function trocaVars(js){ let v = {}; try { v = JSON.parse(js); } catch (e) {} for (const k of Object.keys(window)) if (/^CASA_/.test(k) && !(k in BASE_VARS) && k !== 'CASA_FALA_PAI') delete window[k];
   for (const k of Object.keys(BASE_VARS)) if (k !== 'CASA_FALA_PAI' && k !== 'CASA_MOD_BASES') window[k] = BASE_VARS[k];
   Object.assign(window, v); }
-if (window.CASA_FALA_PAI) { const p = lerPai(); if (p) { trocaVars(p.v); window._paiV = p.v; } Object.assign(JOG, window.CASA_JOG || {}); Object.assign(SERV, JOG, SERV_ROUPA); CENA_UNICA = CENAS[window.CASA_CENA] ? window.CASA_CENA : 'porta'; }
+if (window.CASA_FALA_PAI) { const p = lerPai(); if (p) { trocaVars(p.v); window._paiV = p.v; if (p.pula) { window._pulaVisto = p.pula; window._pulaT = parseFloat(p.pula.split(':')[1]) || 0; } } Object.assign(JOG, window.CASA_JOG || {}); Object.assign(SERV, JOG, SERV_ROUPA); CENA_UNICA = CENAS[window.CASA_CENA] ? window.CASA_CENA : 'porta'; }
 if (MODO === 'abertura') { btPausa.style.display = 'none'; entrar('porta');   /* sem botão de pausar: a história corre como um filme */ if (window.CASA_CAP) { pausado = true; capitulo(window.CASA_CAP, true, null, () => { pausado = false; }); } } else { montar(CENA_UNICA); btPausa.style.display = 'none';
   if (window.CASA_FALA_PAI) { window.CENA_ESPERA = true; const cap = document.createElement('div'); cap.id = 'capa0';   /* na primeira cena, um letreiro cobre tudo até os personagens chegarem: ninguém aparece do nada */
     cap.style.cssText = 'position:absolute;inset:0;z-index:4;display:grid;place-items:center;background:radial-gradient(#3a1622,#120609 70%);color:#f3d9a0;font:600 clamp(18px,3.4vw,30px) Georgia,serif;letter-spacing:2px;text-align:center;transition:opacity 1.3s ease;pointer-events:none';
     cap.style.background = '#000'; cap.style.transition = 'opacity 1.4s ease';   /* nasce preta, igual ao fim da abertura, e clareia devagar quando os bonecos já carregaram: sem piscada */
     document.body.appendChild(cap);
     let ponte = false; try { ponte = !!window.parent.document.getElementById('casa_ponte'); } catch (e) {}
-    const tq = performance.now(), abre = () => { if ((window.MOD_PEND || 0) > 0 && performance.now() - tq < 9000) return setTimeout(abre, 150); tl = 0; window.CENA_ESPERA = false;
+    const tq = performance.now(), abre = () => { if ((window.MOD_PEND || 0) > 0 && performance.now() - tq < 9000) return setTimeout(abre, 150); tl = window._pulaT || 0; if (window._pulaT) window._reLeg = true; window._pulaT = 0; window.CENA_ESPERA = false;
       if (ponte && !document.getElementById('cap_casa')) { cap.style.transition = 'none'; cap.style.opacity = 0; soltaPonte(1300); } else { cap.style.opacity = 0; soltaPonte(0); } setTimeout(() => cap.remove(), 1500); }; setTimeout(abre, 600); }
   const f = window.CASA_FALA; if (f) legenda(f.quem, f.texto, 1);
   if (window.CASA_FALA_PAI) { let ult = null;   // a fala e o estado da cena vêm da página: a cena nunca recarrega durante um diálogo
     setInterval(() => { const p = lerPai(); if (!p) return;
+      if (p.pula && p.pula !== window._pulaVisto) { window._pulaVisto = p.pula; window._pulaT = parseFloat(p.pula.split(':')[1]) || 0; window._paiV = '__trocar__'; }   /* ⏩ a barra de tempo: remonta a cena e começa no ponto escolhido */
+      if (window._reLeg) { window._reLeg = false; ult = null; }
       if (p.cap && p.cap !== window._capVisto) { window._capVisto = p.cap; const vAntes = window._paiV; window._paiV = p.v; try { capitulo(JSON.parse(p.cap), false, () => { if (p.v !== vAntes) window._paiV = '__trocar__'; }); } catch (e) { window._paiV = vAntes; } }
       if (p.v !== window._paiV) { window._paiV = p.v;
         // a cena nova aparece por cima: fotografa a imagem atual, monta a nova por baixo e a foto vai sumindo devagar (nada de piscar)
@@ -23273,7 +23277,7 @@ if (MODO === 'abertura') { btPausa.style.display = 'none'; entrar('porta');   /*
         if (!window._capCobre) { try { ren.render(cena, cam); snap.style.transition = 'none'; snap.src = ren.domElement.toDataURL('image/jpeg', .88); snap.style.opacity = 1; } catch (e) {} } window.CENA_ESPERA = true;
         trocaVars(p.v); Object.assign(JOG, window.CASA_JOG || {}); Object.assign(SERV, JOG, SERV_ROUPA); if (CENAS[window.CASA_CENA]) CENA_UNICA = window.CASA_CENA; tl = 0; window.CENA_VISIVEL = performance.now(); _ultFala = ''; VIVOS.length = 0; EXTRAS.length = 0; MESTRES.length = 0; MESTRE_G = null; cam.fov = 45; cam.updateProjectionMatrix(); montar(CENA_UNICA); ult = null;
         { const tq = performance.now(), revela = () => { if ((window.MOD_PEND || 0) > 0 && performance.now() - tq < 6000) return setTimeout(revela, 120);   // espera os personagens chegarem: ninguém surge "como fantasma"
-            tl = 0; window.CENA_ESPERA = false; snap.style.transition = 'opacity 1.1s ease'; snap.style.opacity = 0; }; setTimeout(revela, 150); }   // a cena nova aparece por baixo da antiga, sem tela preta
+            tl = window._pulaT || 0; if (window._pulaT) window._reLeg = true; window._pulaT = 0; window.CENA_ESPERA = false; snap.style.transition = 'opacity 1.1s ease'; snap.style.opacity = 0; }; setTimeout(revela, 150); }   // a cena nova aparece por baixo da antiga, sem tela preta
         if (window.CASA_EPILOGO && window.iniciaEpilogo) window.iniciaEpilogo();
         const pw = document.getElementById('palavra'); if (pw) pw.textContent = window.CASA_PALAVRA || ''; }
       const k = p.q + '|' + p.t; window._FQ = p.q; if (k !== ult) { ult = k; p.t ? legenda(p.q, p.t, 1) : legenda(); } }, 200);
@@ -23293,6 +23297,41 @@ if (MODO === 'abertura') { btPausa.style.display = 'none'; entrar('porta');   /*
     setInterval(() => { const u = (performance.now() - t0s)/1000; let i = 0; while (i + 1 < SEQ.length && u >= SEQ[i + 1].t) i++;
       if (i !== at) { at = i; const s = SEQ[i]; s.texto ? legenda(s.quem, s.texto, 1) : legenda(); } }, 150); } if (window.CASA_PALAVRA) document.getElementById('palavra').textContent = window.CASA_PALAVRA;
   if (window.CASA_TOPICOS) document.getElementById('palavra').innerHTML = window.CASA_TOPICOS.map(([ic, nm, ok]) => `<span title='${nm}' style='display:inline-block;margin:0 3px;letter-spacing:0;font-size:clamp(15px,2.6vw,22px);filter:${ok ? 'drop-shadow(0 0 6px #ffcc66)' : 'grayscale(1) brightness(.45)'}'>${ic}</span>`).join(''); }
+// ▶️ BARRA DE TEMPO (provisória, para conferir as cenas): igual à do YouTube. A página manda a linha do tempo da história inteira
+// no marcador .c2-barra; clicar ou arrastar manda o ponto escolhido de volta para a página (campo escondido .st-key-c2_pula).
+(function(){ let PD; try { PD = window.parent.document; } catch (e) { return; }
+  let bar = null, trk, prog, hovF, bol, tip, tempo, cap, base = null, t0 = 0, run = false, tot = 1, segs = [], idv = null, arr = false, solto = 0;
+  const fmt = s => { s = Math.max(0, Math.floor(s)); const h = Math.floor(s/3600), m = Math.floor(s/60) % 60, x = String(s % 60).padStart(2, '0'); return h ? h + ':' + String(m).padStart(2, '0') + ':' + x : m + ':' + x; };
+  const segDe = s => { let g = segs[0]; for (const x of segs) if (x[0] <= s) g = x; return g ? g[1] : ''; };
+  const agora = () => base == null ? null : Math.min(tot, base + (run ? (performance.now() - t0)/1000 : 0));
+  const manda = sec => { sec = Math.max(0, Math.min(tot - .2, sec)); base = sec; run = false; t0 = performance.now(); solto = performance.now();
+    try { const inp = PD.querySelector('.st-key-c2_pula input'); if (!inp) return; const set = Object.getOwnPropertyDescriptor(window.parent.HTMLInputElement.prototype, 'value').set;
+      set.call(inp, 'pula:' + sec.toFixed(1) + ':' + Date.now()); inp.dispatchEvent(new window.parent.Event('input', {bubbles: true}));
+      inp.dispatchEvent(new window.parent.KeyboardEvent('keydown', {key: 'Enter', code: 'Enter', keyCode: 13, which: 13, bubbles: true})); } catch (e) {} };
+  const xSec = ev => { const r = trk.getBoundingClientRect(); return Math.max(0, Math.min(1, (ev.clientX - r.left)/r.width))*tot; };
+  const monta = () => { const st_ = document.createElement('style');
+    st_.textContent = '#ytbar{position:absolute;left:0;right:0;bottom:0;z-index:20;padding:16px 12px 4px;background:linear-gradient(transparent,rgba(0,0,0,.72));font:600 12px Roboto,Arial,sans-serif;color:#fff;user-select:none;opacity:.92;transition:opacity .2s}'
+      + '#ytbar:hover{opacity:1}#ytbar .trk{position:relative;height:3px;background:rgba(255,255,255,.28);cursor:pointer;transition:height .1s;touch-action:none}#ytbar .trk:before{content:"";position:absolute;left:0;right:0;top:-8px;bottom:-8px}'
+      + '#ytbar:hover .trk{height:5px}#ytbar .prog{position:absolute;left:0;top:0;bottom:0;background:#f00}#ytbar .hovF{position:absolute;left:0;top:0;bottom:0;background:rgba(255,255,255,.45);display:none}'
+      + '#ytbar .gap{position:absolute;top:0;bottom:0;width:2px;background:rgba(0,0,0,.85)}#ytbar .bol{position:absolute;top:50%;width:13px;height:13px;margin:-6.5px 0 0 -6.5px;border-radius:50%;background:#f00;transform:scale(0);transition:transform .1s}'
+      + '#ytbar:hover .bol{transform:scale(1)}#ytbar .tip{position:absolute;bottom:14px;transform:translateX(-50%);background:rgba(28,28,28,.92);padding:4px 8px;border-radius:4px;white-space:nowrap;display:none;text-align:center;line-height:1.35}'
+      + '#ytbar .lin{display:flex;align-items:center;gap:10px;margin-top:6px}#ytbar .bt{cursor:pointer;opacity:.9;font-size:13px}#ytbar .bt:hover{opacity:1}#ytbar .cap{opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}';
+    document.head.appendChild(st_); bar = document.createElement('div'); bar.id = 'ytbar';
+    bar.innerHTML = '<div class="trk"><div class="hovF"></div><div class="prog"></div><div class="bol"></div><div class="tip"></div></div><div class="lin"><span class="bt" data-d="-10">⏪ 10</span><span class="bt" data-d="10">10 ⏩</span><span class="tempo"></span><span class="cap"></span></div>';
+    document.body.appendChild(bar); trk = bar.querySelector('.trk'); prog = bar.querySelector('.prog'); hovF = bar.querySelector('.hovF'); bol = bar.querySelector('.bol'); tip = bar.querySelector('.tip'); tempo = bar.querySelector('.tempo'); cap = bar.querySelector('.cap');
+    const fl = document.getElementById('fala'); if (fl) fl.style.bottom = 'calc(4% + 38px)';   // a legenda sobe um pouco, para a barra não tapar
+    const mostraTip = ev => { const s = xSec(ev), f = s/tot*100; tip.style.display = 'block'; tip.style.left = Math.max(6, Math.min(94, f)) + '%'; tip.innerHTML = segDe(s) + '<br>' + fmt(s); hovF.style.display = 'block'; hovF.style.width = f + '%'; if (arr) { base = s; run = false; } };
+    trk.addEventListener('pointermove', mostraTip); trk.addEventListener('pointerleave', () => { if (!arr) { tip.style.display = 'none'; hovF.style.display = 'none'; } });
+    trk.addEventListener('pointerdown', ev => { arr = true; try { trk.setPointerCapture(ev.pointerId); } catch (e) {} mostraTip(ev); });
+    trk.addEventListener('pointerup', ev => { if (!arr) return; arr = false; tip.style.display = 'none'; hovF.style.display = 'none'; manda(xSec(ev)); });
+    bar.querySelectorAll('.bt').forEach(b => b.addEventListener('click', () => manda((agora() || 0) + parseFloat(b.dataset.d))));
+    const pinta = () => { const s = agora(); if (s != null) { prog.style.width = (s/tot*100) + '%'; bol.style.left = (s/tot*100) + '%'; tempo.textContent = fmt(s) + ' / ' + fmt(tot); cap.textContent = '· ' + segDe(s); }
+      else { tempo.textContent = '— / ' + fmt(tot); } requestAnimationFrame(pinta); }; pinta(); };
+  setInterval(() => { const els = PD.querySelectorAll('.c2-barra'), el = els[els.length - 1]; if (!el) { if (bar) bar.style.display = 'none'; return; }
+    let d; try { d = JSON.parse(el.getAttribute('data-b')); } catch (e) { return; } if (!bar) monta(); bar.style.display = '';
+    if (d.id !== idv && !arr) { idv = d.id; tot = Math.max(1, d.tot); segs = d.segs || [];
+      if (!(performance.now() - solto < 2500 && d.pos == null)) { base = d.pos; run = !!d.run; t0 = performance.now(); }
+      bar.querySelectorAll('.gap').forEach(g => g.remove()); for (const g of segs) if (g[0] > 0) { const x = document.createElement('div'); x.className = 'gap'; x.style.left = (g[0]/tot*100) + '%'; trk.appendChild(x); } } }, 250); })();
 anima();
 """
 
@@ -23510,6 +23549,10 @@ def casa2_dur_fala(chave, com_voz):
     return (len(txt)/13 + 1.6) if com_voz else (2.8 + len(txt)*.062)
 
 
+def c2_prologo(e):
+    c2_fila(e, PROLOGO + [("quarto", "", "", dict(_PRO, dur=1.6, cap=c2_cap(e, 1), ponte=True))], "abertura")   # acabou o prólogo: o cartão da Parte 1 já aparece e atravessa a troca para a abertura
+
+
 def casa2_iniciar():
     """Começa a jornada: nome do login, gênero escolhido na entrada e visual sorteado. Já prepara as vozes do Premium."""
     sexo = "F" if S.get("casa2_sexo") == "Mulher" else "M"
@@ -23528,7 +23571,7 @@ def casa2_iniciar():
     e["dur"] = CASA2_ABERTURA_SEG + sum(casa2_dur_fala(k, k in e["audio"]) for k in ("missao", "missao2", "missao3", "missao4", "missao5", "missao6", "lazaro")) + 1
     e["t0"] = time.time()
     S["casa2"] = e
-    c2_fila(e, PROLOGO + [("quarto", "", "", dict(_PRO, dur=1.6, cap=c2_cap(e, 1), ponte=True))], "abertura")   # acabou o prólogo: o cartão da Parte 1 já aparece e atravessa a troca para a abertura   # antes da porta: as duas irmãs no quarto de Sofia
+    c2_prologo(e)   # acabou o prólogo: o cartão da Parte 1 já aparece e atravessa a troca para a abertura   # antes da porta: as duas irmãs no quarto de Sofia
     return e
 
 
@@ -23911,7 +23954,8 @@ def casa2_lazaro_concluir(e):
     e["titulos"].append("Empático")
     e["trunfos"]["vela"] = True
     cheio = {"velas": 4, "pose": "sentado", "palavra": "C O M P A I X Ã O"}   # a palavra se completa
-    c2_fila(e, [("cicatriz", "LÁZARO", t, cheio) for t in LAZARO_FIM], "nat_intro")
+    c2_fila(e, [("cicatriz", "LÁZARO", t, cheio) for t in LAZARO_FIM]
+              + [("cicatriz", "", "", dict(cheio, dur=5.0, mestre_fim=f"Parabéns, {c2_ele(e, 'parceiro', 'parceira')}, você conseguiu!"))], "nat_intro")   # 🏅 o último balãozinho do Mestre
 
 
 @st.fragment(run_every=3)
@@ -24420,6 +24464,7 @@ def c2_fila_relogio():
         q, t = e["fila"][e["fila_i"]][1], e["fila"][e["fila_i"]][2]
         if q:
             e["pendente_voz"] = (q, c2_so_fala(t))
+    e.pop("pula", None)   # o ponto da barra de tempo já foi usado
     st.rerun(scope="app")
 
 
@@ -24443,7 +24488,10 @@ def c2_cena_fila(e):
     prox = e["fila"][i + 1] if i + 1 < len(e["fila"]) else None
     muda = prox is not None and (prox[0] != cena3d or (prox[3] or {}).get("extra", {}).get("CASA_EPILOGO"))   # o próximo passo é outro cenário: escurece antes
     sai = 0
+    mfim = kw2.pop("mestre_fim", None)
     c2_cena_chat((quem, texto) if texto else None, 430, cena3d, jog=e["look"], sai=sai, **kw2)
+    if mfim:
+        c2_mestre_fim(mfim)
     if ((kw or {}).get("extra") or {}).get("CASA_EPILOGO"):   # o encerramento: o botão de compartilhar já vem junto com o texto final
         c2_botao_compartilhar()
     if e.get("pendente_voz"):
@@ -24491,6 +24539,18 @@ body.c2-falando .st-key-c2_entrada textarea::placeholder{color:transparent!impor
 @keyframes c2pulso{0%{box-shadow:0 0 0 0 rgba(255,138,0,.6)}70%{box-shadow:0 0 0 10px rgba(255,138,0,0)}100%{box-shadow:0 0 0 0 rgba(255,138,0,0)}}
 .c2-digite{font:900 1.05rem/1.1 system-ui,sans-serif;color:#ff8a00;letter-spacing:.06em;text-align:center;text-shadow:0 0 10px rgba(255,138,0,.55);white-space:nowrap}
 </style>"""
+
+
+def c2_mestre_fim(texto):
+    """O último balãozinho do Mestre do Destino, sem caixa de digitar: a cena acabou, ele só comemora."""
+    st.markdown(C2_MESTRE_CSS, unsafe_allow_html=True)
+    st.markdown("<style>.st-key-c2_mfim{margin-top:-1rem}.st-key-c2_mfim .c2-m-balao{animation:c2mFim .8s ease .3s both;font-size:17px}"
+                "@keyframes c2mFim{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}</style>", unsafe_allow_html=True)
+    with st.container(key="c2_mfim"):
+        a, b = st.columns([1, 6], vertical_alignment="center", gap="small")
+        a.markdown("<div class='c2-mestre'><div class='c2-m-ret'><img class='c2-m-ab' src='data:image/webp;base64," + C2_MESTRE_RET[0] + "'>"
+                   "<img class='c2-m-fe' src='data:image/webp;base64," + C2_MESTRE_RET[1] + "'></div><div class='c2-m-nome'>MESTRE</div></div>", unsafe_allow_html=True)
+        b.markdown(f"<div class='c2-m-balao mostra'>“{_html.escape(texto)}”</div>", unsafe_allow_html=True)
 
 
 def c2_entrada(rotulo, chave, mestre=None):
@@ -26046,6 +26106,140 @@ def casa2_menu_teste():
             st.rerun()
 
 
+# ---------- ▶️ BARRA DE TEMPO (provisória, só para o dono): a história inteira numa linha do tempo, como um vídeo do YouTube.
+# As partes em que se conversa (abertura, Lázaro, duelo) entram com uma largura fixa: clicar nelas leva ao começo delas.
+C2_BARRA_SEGS = [("Prólogo", "fila"), ("Abertura", "abertura"), ("Lázaro: as velas", "lazaro"), ("Natasha: corredor e príncipe", "fila"),
+                 ("Sofia: espelho e fuga", "fila"), ("Lázaro furioso", "fila"), ("O duelo", "combate"), ("Beijo, espelho e final", "fila")]
+C2_BARRA_CONVERSA = 20
+
+
+def c2_barra_ativa():
+    return (S.get("usuario") or "").strip().lower() == CASA_DONO
+
+
+def c2_barra_lanca(e, k):
+    """Prepara a parte k da história (o mesmo que o antigo menu de testar cenas fazia)."""
+    e["trunfos"].update(vela=True, rosa=True)
+    if k >= 4:
+        e["look"]["principe"] = True
+    if k == 1:
+        e["fila"], e["cena"], e["t0"] = [], "abertura", time.time()
+    elif k == 2:
+        e["fila"], e["cena"], e["t_lazaro"] = [], "lazaro", time.time()
+        e["chat"] = [("lazaro", c2_falas_de(e.get("look"))["lazaro"][1])]
+    elif k == 3:
+        c2_natasha_intro(e)
+    elif k == 4:
+        c2_princesa_iniciar(e)
+    elif k == 5:
+        c2_confronto(e)
+    elif k == 6:
+        e["cena"] = "combate"
+        e.pop("t_combate", None)
+    elif k == 7:
+        c2_combate_fim(e, "ok:1:2")
+
+
+def _c2_sig(p):
+    return json.dumps(list(p[:3]), ensure_ascii=False)
+
+
+def _c2_chave_v(p):
+    """Passos seguidos com a mesma chave são a mesma montagem da cena (o relógio da cena não recomeça entre eles)."""
+    kw = {k: v for k, v in (p[3] or {}).items() if k not in ("dur", "cap", "ponte", "mestre_fim")}
+    return json.dumps([p[0], kw], sort_keys=True, ensure_ascii=False, default=str)
+
+
+def c2_barra_mapa(e):
+    chave = (e.get("sexo"), e.get("nome"), bool(S.get("casa2_premium")))
+    m = S.get("_c2_barra")
+    if m and m["chave"] == chave:
+        return m
+    segs, ini = [], 0.0
+    for k, (nome, tipo) in enumerate(C2_BARRA_SEGS):
+        try:
+            e2 = casa2_novo_estado(e["nome"], e["sexo"], copy.deepcopy(e["look"]))
+            e2.update(cena="abertura", velas=0, animo=0, chat=[], audio={}, t0=time.time(), dur=e.get("dur", 40))
+            c2_prologo(e2) if k == 0 else c2_barra_lanca(e2, k)
+            durs = [_c2_dur_passo(p) for p in e2["fila"]] if e2.get("cena") == "fila" else []
+        except Exception:
+            durs = []
+        d = sum(durs) if durs else (float(e.get("dur") or 40) if tipo == "abertura" else C2_BARRA_CONVERSA)
+        segs.append(dict(nome=nome, ini=ini, dur=d, durs=durs, sig=_c2_sig(e2["fila"][0]) if durs else None, n=len(durs), tipo=tipo))
+        ini += d
+    m = {"chave": chave, "segs": segs, "tot": ini}
+    S["_c2_barra"] = m
+    return m
+
+
+def c2_barra_pos(e, m):
+    c = e.get("cena")
+    if c == "fila" and e.get("fila"):
+        sig = _c2_sig(e["fila"][0])
+        g = next((g for g in m["segs"] if g["sig"] == sig and g["n"] == len(e["fila"])), None)
+        if g:
+            i = min(e.get("fila_i", 0), g["n"] - 1)
+            return g["ini"] + sum(g["durs"][:i]) + max(0.0, min(time.time() - e.get("fila_t0", time.time()), g["durs"][i])), True
+    g = next((g for g in m["segs"] if g["tipo"] == c), None)
+    if g:
+        return g["ini"], False
+    return None, False
+
+
+def c2_barra_pula(seg):
+    """Vai para o segundo `seg` da linha do tempo: recomeça a história do zero e entra direto na parte e na fala certas."""
+    m = S.get("_c2_barra")
+    if not m:
+        return
+    seg = max(0.0, min(m["tot"] - .1, seg))
+    k = max(i for i, g in enumerate(m["segs"]) if g["ini"] <= seg)
+    g, off = m["segs"][k], seg - m["segs"][k]["ini"]
+    S["casa2_tela"] = "jogo"
+    S.pop("casa2", None)
+    e = casa2_iniciar()
+    if k:
+        c2_barra_lanca(e, k)
+    if e.get("cena") == "fila" and e.get("fila") and g["durs"]:
+        durs = [_c2_dur_passo(p) for p in e["fila"]]
+        i, acc = 0, 0.0
+        while i + 1 < len(durs) and acc + durs[i] <= off:
+            acc += durs[i]
+            i += 1
+        dentro = max(0.0, min(off - acc, durs[i] - .3))
+        j = i
+        while j > 0 and _c2_chave_v(e["fila"][j - 1]) == _c2_chave_v(e["fila"][i]):
+            j -= 1
+        e["fila_i"], e["fila_t0"] = i, time.time() - dentro
+        e["pula"] = f"{time.time():.3f}:{sum(durs[j:i]) + dentro:.2f}"   # a cena começa já no ponto certo (o relógio dela conta desde o primeiro passo da mesma montagem)
+        e.pop("pendente_voz", None)
+        q, t = e["fila"][i][1], e["fila"][i][2]
+        if q and dentro < .6:
+            e["pendente_voz"] = (q, c2_so_fala(t))
+
+
+def c2_barra_campo(e):
+    """O campo escondido que recebe o clique na barra. Fica sempre no mesmo lugar da página (o quadro não recarrega)."""
+    st.markdown("<style>.st-key-c2_pula{position:absolute!important;left:-9999px!important;height:1px;overflow:hidden}</style>", unsafe_allow_html=True)
+    with st.container(key="c2_pula"):
+        pv = st.text_input("pula", key="c2_pula_txt", label_visibility="collapsed")
+    if pv and pv.startswith("pula:") and pv != S.get("_c2_pula_ult"):
+        S["_c2_pula_ult"] = pv
+        try:
+            c2_barra_mapa(e)
+            c2_barra_pula(float(pv.split(":")[1]))
+        except Exception:
+            pass
+        st.rerun()
+
+
+def c2_barra_marca(e):
+    m = c2_barra_mapa(e)
+    pos, run = c2_barra_pos(e, m)
+    d = {"tot": round(m["tot"], 2), "pos": None if pos is None else round(pos, 2), "run": run, "segs": [[round(g["ini"], 2), g["nome"]] for g in m["segs"]], "id": f"{time.time():.3f}"}
+    st.markdown(f"<div class='c2-barra' style='display:none' data-b='{_html.escape(json.dumps(d, ensure_ascii=False), quote=True)}'></div>"
+                + (f"<div class='c2-pula' style='display:none' data-p='{e['pula']}'></div>" if e.get("pula") else ""), unsafe_allow_html=True)
+
+
 def casa_jogo_novo():
     """A nova história, cena por cena (ver o roteiro). Abertura automática e conversa com Lázaro."""
     e = S.get("casa2") or casa2_iniciar()
@@ -26056,6 +26250,9 @@ def casa_jogo_novo():
         casa2_musica(e)   # sempre o mesmo player (no fim ele já foi silenciado pelo encerramento): a cena logo abaixo não muda de lugar e não recarrega
     except Exception:
         pass
+    if c2_barra_ativa():
+        c2_barra_campo(e)
+        e = S.get("casa2") or e
     if e["cena"] == "abertura":
         jogo_html(casa2_cena_html("cicatriz", jog=e["look"], modo="abertura", audio=e["audio"], extra={"CASA_CAP": c2_cap(e, 1)}), 430)
         st.markdown("<style>.st-key-c2_ab{position:absolute!important;left:-9999px!important;height:1px;overflow:hidden}</style>", unsafe_allow_html=True)
@@ -26077,6 +26274,11 @@ def casa_jogo_novo():
         {"fila": c2_cena_fila, "princesa_chat": c2_cena_princesa, "combate": c2_cena_combate, "escolha": c2_cena_escolha, "golpe": c2_cena_golpe, "confronto_chat": c2_cena_confronto, "escada": c2_cena_escada, "lado": c2_cena_lado, "duelo": c2_cena_duelo,
          "calabouco": c2_cena_calabouco, "visita": c2_cena_visita, "cofre": c2_cena_cofre, "perdao": c2_cena_perdao,
          "fim": c2_cena_fim}.get(e["cena"], c2_cena_fim)(e)
+    if c2_barra_ativa():
+        try:
+            c2_barra_marca(e)
+        except Exception:
+            pass
 
 
 def casa_setup():
