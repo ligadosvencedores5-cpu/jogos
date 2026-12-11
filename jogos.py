@@ -20113,7 +20113,11 @@ function rostoMal(x, W){ const k = W/1024; x.save(); x.scale(k, k);
   NAT_OLHO_EMIS.image = m; NAT_OLHO_EMIS.needsUpdate = true; }
 // a roupa da Sofia no corpo da Natasha: a manga do braço do cajado rasgada (o pulso cortado fica à mostra), o suéter encardido
 const MANGA_LADO = window.MANGA_LADO ?? 0;   // 0: a manga da esquerda da textura · 1: a da direita
-function roupaRoubada(x, W){ const k = W/1024; x.save(); x.scale(k, k); let sd = 3; const rnd = () => (sd = (sd*16807) % 2147483647)/2147483647;
+function peleMorena(x){ const cw = x.canvas.width, ch = x.canvas.height, im = x.getImageData(0, 0, cw, ch), d = im.data;   // 🤎 a Natasha é um pouco mais morena que a irmã
+  for (let i = 0; i < d.length; i += 4) { const r = d[i], g = d[i + 1], b = d[i + 2], mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+    if (r > 90 && r > g && g > b && r - b > 28 && mx - mn > 26 && (g - b) < (r - g)*2.6) { d[i] = r*.8; d[i + 1] = g*.71; d[i + 2] = b*.64; } }
+  x.putImageData(im, 0, 0); }
+function roupaRoubada(x, W){ peleMorena(x); const k = W/1024; x.save(); x.scale(k, k); let sd = 3; const rnd = () => (sd = (sd*16807) % 2147483647)/2147483647;
   const pele = x.getImageData(110*k, 120*k, 1, 1).data, cor = `rgb(${pele[0]},${pele[1]},${pele[2]})`;
   x.save(); if (MANGA_LADO) { x.translate(1024, 0); x.scale(-1, 1); }
   x.beginPath(); x.moveTo(0, 290); let y = 290; x.lineTo(150 + rnd()*20, 290); for (y = 300; y <= 520; y += 14) x.lineTo(140 + rnd()*45, y); x.lineTo(0, 525); x.closePath();
@@ -20141,7 +20145,7 @@ function coroaMaldade(){ const c = new T.Group(); const ferro = new T.MeshStanda
 const MOD_ATIVOS = [];
 const _v1 = new T.Vector3(), _v2 = new T.Vector3(), _q1 = new T.Quaternion(), _q2 = new T.Quaternion(), _q3 = new T.Quaternion();
 function modVestir(g, L){ const nome = modeloDe(L); if (!nome || !MOD_BASES.length) return; window.MOD_PEND = (window.MOD_PEND || 0) + 1;
-  const HIB = L === SED && !!window.CASA_FINAL && window.CASA_CENA === 'porta', SIMP = !!L.simples;   // 👑 a Natasha do final veste a roupa da Sofia (o corpo é o da Sofia, a cabeça é a dela) · a Sofia do final, de roupa simples
+  const HIB = (L === SED || !!L.bruxa) && (!!L.bruxa || (!!window.CASA_FINAL && window.CASA_CENA === 'porta')), SIMP = !!L.simples;   // L.bruxa: a bruxa no reflexo do espelho da Sofia   // 👑 a Natasha do final veste a roupa da Sofia (o corpo é o da Sofia, a cabeça é a dela) · a Sofia do final, de roupa simples
   g.visible = false; setTimeout(() => { g.visible = true; }, 45000);   // enquanto o modelo realista não chega, o boneco antigo fica escondido (internet lenta: antes ele aparecia aos 6 s, “faltando pedaços”; agora só se o modelo nunca chegar)
   const base = []; g.traverse(o => { if (o.isMesh) base.push(o); });
   const carga = HIB ? Promise.all([MOD_CACHE.sofia = MOD_CACHE.sofia || modBaixar('sofia'), MOD_CACHE[nome] = MOD_CACHE[nome] || modBaixar(nome)]).then(([a, b]) => Object.assign({}, a, {cabG: b.g}))
@@ -20986,7 +20990,7 @@ function eclipse(x, y, z){   // 🌑 o eclipse total do sol: o disco negro da lu
   const sp = (map, s, add_, ro) => { const m = new T.Sprite(new T.SpriteMaterial({map, fog: false, depthWrite: false, transparent: true, blending: add_ ? T.AdditiveBlending : T.NormalBlending})); m.scale.set(s, s, 1); m.renderOrder = ro; return m; };
   const g = new T.Group(); g.position.set(x, y, z); const c1 = sp(coroa, 9.5, true, 10), d = sp(disco, 2.9, false, 11), b = sp(diam, 1.6, true, 12); b.position.set(1.05, .75, .01); g.add(c1, d, b); add(g);
   EXTRAS.push(t => { c1.material.rotation = t*.02; c1.material.opacity = .9 + .1*Math.sin(t*1.7); b.material.opacity = .7 + .3*Math.sin(t*2.3); }); return g; }
-function natIronica(nat, MF, T0){   // Natasha irônica: queixo erguido, cabeça de lado, meio-sorriso; as mãos acompanham o que ela diz (T0: quando ela para de falar e começa o giro)
+function natIronica(nat, MF, T0, GRIP){ const LM = GRIP && GRIP.lado === 'D' ? 'D' : 'E';   // a mão do cajado (E: esquerda, como no final; D: direita)   // Natasha irônica: queixo erguido, cabeça de lado, meio-sorriso; as mãos acompanham o que ela diz (T0: quando ela para de falar e começa o giro)
   const mf = t => T0 == null ? MF : (t < T0 ? 'fala' : 'vira'), tv = t => T0 == null ? t : t - T0;
   const u = nat.userData, v = VIVOS.find(x => x.g === nat), cx0 = v ? v.cx : 0; if (!u.bD || !u.bE) return; if (MF === 'fala' && v) v.gest = false;
   const b0 = {o: 0, z: -.08, c: -.3}, cur = {o: u.bD.o.rotation.x, z: u.bD.o.rotation.z, c: u.bD.c.rotation.x}, e0 = {o: u.bE.o.rotation.x, z: u.bE.o.rotation.z, c: u.bE.c.rotation.x}; let incl = 0, tU = null, ultRl = -1, somRl = false;
@@ -21014,7 +21018,7 @@ function natIronica(nat, MF, T0){   // Natasha irônica: queixo erguido, cabeça
       const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; return t; })();
   const corte = new T.Mesh(new T.PlaneGeometry(.18, .09), new T.MeshBasicMaterial({map: corteTex, transparent: true, depthWrite: false})); corte.renderOrder = 5; add(corte);
   const gotas = [], gM = new T.MeshStandardMaterial({color: lin('#7a0008'), roughness: .3, metalness: .1}); let proxGota = 1.2;
-  EXTRAS.push(t => { const Mh = MOD_ATIVOS.find(q => q.g === nat); corte.visible = false; if (!nat.visible || !Mh || !Mh.B) return; const alvo = maoW(nat, 'E'); let mel = null, dm = 1e9;
+  EXTRAS.push(t => { const Mh = MOD_ATIVOS.find(q => q.g === nat); corte.visible = false; if (!nat.visible || !Mh || !Mh.B) return; const alvo = maoW(nat, LM); let mel = null, dm = 1e9;
     for (const l of ['L', 'R']) { const h = Mh.B['Bip01_' + l + '_Hand'], f = Mh.B['Bip01_' + l + '_Forearm']; if (!h || !f) continue; const hp = h.getWorldPosition(new T.Vector3()), d = hp.distanceTo(alvo); if (d < dm) { dm = d; mel = {hp, fp: f.getWorldPosition(new T.Vector3())}; } }
     if (!mel) return; const eixo = mel.fp.clone().sub(mel.hp), pulso = mel.hp.clone().addScaledVector(eixo, .24), paraCam = cam.position.clone().sub(pulso).normalize();
     corte.position.copy(pulso).addScaledVector(paraCam, .03*(Mh.esc || 1)); corte.lookAt(cam.position); const ax = eixo.clone().projectOnPlane(paraCam).normalize(), up = new T.Vector3(0, 1, 0).applyQuaternion(corte.quaternion);   // o corte atravessa o pulso
@@ -21032,14 +21036,14 @@ function natIronica(nat, MF, T0){   // Natasha irônica: queixo erguido, cabeça
         x.globalAlpha = al; x.fillStyle = '#5c0006'; x.beginPath(); x.ellipse(px, py, 3.6, 5.2, 0, 0, 7); x.fill(); x.fillStyle = 'rgba(255,190,190,.55)'; x.beginPath(); x.arc(px - 1.1, py - 1.6, 1.1, 0, 7); x.fill(); }
       x.restore(); x.globalAlpha = 1; tx_.needsUpdate = true; }); }
   EXTRAS.push(t => { const Mh = MOD_ATIVOS.find(q => q.g === nat); if (Mh && Mh.coroa) Mh.coroa.userData.rubi.emissiveIntensity = .35 + .35*baston.userData.lo.intensity + .1*Math.sin(t*2.3); });   // os rubis acendem junto com a esfera
-  nat.userData.cajado = baston; const gripE = {o: -.12, z: -1.08, c: -.32};   /* o braço reto, paralelo ao chão, segurando o cajado ao lado, com a parte de dentro virada para a tela */   /* o braço esquerdo erguido segurando o cajado, com a parte de dentro do antebraço virada para a tela */   // o braço esquerdo dobrado, segurando o cajado
+  nat.userData.cajado = baston; const gripE = GRIP || {o: -.12, z: -1.08, c: -.32};   /* o braço reto, paralelo ao chão, segurando o cajado ao lado, com a parte de dentro virada para a tela */   /* o braço esquerdo erguido segurando o cajado, com a parte de dentro do antebraço virada para a tela */   // o braço esquerdo dobrado, segurando o cajado
   EXTRAS.push(t => { const Mn = MOD_ATIVOS.find(m => m.g === nat);   // o canto da boca sobe de um lado só
     { const txF = FALA.txt || '', acabou = FALA.quem === 'Sedutora' && txF.includes('destino melhor!') && t > FALA.ate - .4;   /* "...um destino melhor! Há há há": ela termina explodindo de rir */
       const alvoS = mf(t) === 'vira' ? 1.35 : acabou ? 1.35 : .85; nat.userData.sorr = (nat.userData.sorr == null ? .85 : nat.userData.sorr) + (alvoS - (nat.userData.sorr == null ? .85 : nat.userData.sorr))*.08; if (Mn) Mn.ironia = nat.userData.sorr;
       if (mf(t) === 'vira') { const k = Math.max(0, 1 - tv(t)/3.4); if (k && u.tor) u.tor.rotation.x = -.12*k + .05*k*Math.sin(t*24); if (k && u.cab) u.cab.rotation.x += -.34*k; if (Mn) Mn.boquiaberto = k*(.4 + .28*Math.abs(Math.sin(t*12))); }   /* ainda rindo, a cabeça para trás */
       if ((acabou || (mf(t) === 'vira' && tv(t) < 1.6)) && u.cab) { u.cab.rotation.z = .18 + .02*Math.sin(t*2); const v0 = VIVOS.find(x => x.g === nat); if (v0) v0.cx = -.12; } }   /* cabeça de lado e queixo erguido: o deboche */
-    baston.visible = nat.visible; if (nat.visible) { { u.bE.o.rotation.x = gripE.o; u.bE.o.rotation.z = gripE.z; u.bE.c.rotation.x = gripE.c; }
-      let m = maoW(nat, 'E'); const Mh = MOD_ATIVOS.find(q => q.g === nat);   // a palma da mão do modelo 3D (entre o pulso e os dedos), a mais perto da mão-guia: o cajado passa por dentro dela
+    baston.visible = nat.visible; if (nat.visible) { { const bb = LM === 'D' ? u.bD : u.bE; bb.o.rotation.x = gripE.o; bb.o.rotation.z = gripE.z; bb.c.rotation.x = gripE.c; }
+      let m = maoW(nat, LM); const Mh = MOD_ATIVOS.find(q => q.g === nat);   // a palma da mão do modelo 3D (entre o pulso e os dedos), a mais perto da mão-guia: o cajado passa por dentro dela
       if (Mh && Mh.B) { let melhor = null, dm = 1e9; for (const l of ['L', 'R']) { const h = Mh.B['Bip01_' + l + '_Hand']; if (!h) continue; const f = Mh.B['Bip01_' + l + '_Finger2'] || Mh.B['Bip01_' + l + '_Finger1'];
           const hp = h.getWorldPosition(new T.Vector3()), pp = f ? hp.clone().lerp(f.getWorldPosition(new T.Vector3()), .5) : hp, d = pp.distanceTo(m); if (d < dm) { dm = d; melhor = pp; } } if (melhor && dm < .35) m = melhor;
         // fecha os dedos dessa mão em volta do cajado (uma vez só)
@@ -22278,12 +22282,64 @@ Object.assign(CENAS, {
         if (K === 4) { cam.position.set(-2.15, .55, 1.25); cam.lookAt(-1.6, .2, .25); }
         if (K === 5) { cam.position.set(-2.15, 1.58, 1.65); cam.lookAt(-1.4, 1.42, .38); } } }
     if (M.startsWith('sofia_')) biombo(2.85, -2.6, -.5);
+    if (M === 'sofia_espelho') {   // 🪞 Sofia, sozinha, vai até o espelho de pé; perto do vidro, por 2 segundos, o reflexo é a Natasha bruxa. Ela se assusta, recua dois passos, olha para trás e sai em direção à porta
+      const EX = 4.3, EZ = .75, SX = 3.3, ouro = new T.MeshStandardMaterial({color: lin('#8a6a3a'), metalness: .6, roughness: .35});
+      for (const dz of [-.45, .45]) { const p = new T.Mesh(new T.BoxGeometry(.07, 2.05, .07), ouro); p.position.set(EX + .02, 1.03, EZ + dz); add(p); const pe = new T.Mesh(new T.BoxGeometry(.4, .05, .08), ouro); pe.position.set(EX - .1, .03, EZ + dz); add(pe); }
+      for (const y of [.11, 1.95]) { const b = new T.Mesh(new T.BoxGeometry(.07, .07, .97), ouro); b.position.set(EX + .02, y, EZ); add(b); }
+      const fundoV = new T.Mesh(new T.BoxGeometry(.03, 1.86, .9), new T.MeshStandardMaterial({color: lin('#3a2818')})); fundoV.position.set(EX + .05, 1.03, EZ); add(fundoV);
+      let refl = null; if (T.Reflector) { refl = new T.Reflector(new T.PlaneGeometry(.86, 1.8), {textureWidth: 512, textureHeight: 1024, color: 0xc4ccd4, clipBias: .003}); refl.position.set(EX - .005, 1.03, EZ); refl.rotation.y = -Math.PI/2; add(refl); }
+      else { const vd = new T.Mesh(new T.PlaneGeometry(.86, 1.8), new T.MeshStandardMaterial({color: lin('#b8c4d6'), metalness: .3, roughness: .1})); vd.position.set(EX - .005, 1.03, EZ); vd.rotation.y = -Math.PI/2; add(vd); }
+      luz(0xffe2c0, 1.1, 5, 2.6, 2.3, 1.4);   // uma luz no rosto dela, para o reflexo aparecer
+      const so = pessoa(Object.assign({}, PRIN, {cab: 'longo_ondulado'}), .9, -1.4, 0, 'pe'); tiara(so); so.userData.semOlhar = true;
+      andarCaminho(so, [{de: [.9, -1.4], para: [SX, EZ], t0: .3, dur: 3.0, ry: Math.PI/2}, {de: [SX, EZ], para: [SX - .75, EZ], t0: 5.95, dur: .75}, {de: [SX - .75, EZ], para: [.9, 3.4], t0: 7.75, dur: 2.7}]);
+      // a bruxa: no mesmo lugar e na mesma pose da Sofia, mas só existe dentro do espelho (camada 1: a câmera não a vê; o reflexo vê, por 2 segundos)
+      let doFeiticoExtra = null; const n0 = cena.children.length, nb = pessoa(Object.assign({}, SED, {bruxa: true}), SX, EZ, Math.PI/2, 'pe'); nb.userData.semOlhar = true; natIronica(nb, 'parada', undefined, window.GRIP_B || {o: -.42, z: .42, c: -.55, lado: 'D'});   // na mão direita, o braço baixo, o cajado em pé ao lado do corpo (cabe no espelho)
+      { // 🩸 o sangue que escorre do pulso pela mão e pinga no chão (só existe no espelho)
+        const sm = new T.MeshStandardMaterial({color: lin('#6a0008'), roughness: .25, metalness: .1}), fio = new T.Mesh(new T.CylinderGeometry(.006, .009, .16, 6), sm); add(fio); const gts = [];
+        for (let k = 0; k < 5; k++) { const g = new T.Mesh(new T.SphereGeometry(.013, 8, 6), sm); g.scale.set(1, 1.5, 1); g.userData.f = k/5; add(g); gts.push(g); }
+        EXTRAS.push(t => { const Mh = MOD_ATIVOS.find(q => q.g === nb); if (!Mh || !Mh.B) return; let mel = null, dm = 1e9; const alvo = maoW(nb, 'D');
+          for (const l of ['L', 'R']) { const h = Mh.B['Bip01_' + l + '_Hand'], f = Mh.B['Bip01_' + l + '_Forearm']; if (!h || !f) continue; const hp = h.getWorldPosition(new T.Vector3()), dd = hp.distanceTo(alvo); if (dd < dm) { dm = dd; mel = {hp, fp: f.getWorldPosition(new T.Vector3())}; } }
+          if (!nb.userData.tom && Mh.r) { nb.userData.tom = 1; Mh.r.traverse(m => { if (m.isMesh && m.material && !/body/i.test(m.material.name || '')) { m.material = m.material.clone(); m.material.color.multiply(new T.Color(.74, .62, .54)); } }); }   // 🤎 o rosto dela, moreno (só neste reflexo; a luz do quarto da Sofia clareava)
+          if (!mel) return; const pulso = mel.hp.clone().lerp(mel.fp, .22); fio.position.copy(pulso).add(new T.Vector3(0, -.07, 0));
+          for (const g of gts) { const f = (t*.55 + g.userData.f) % 1; g.position.set(pulso.x, (pulso.y - .14)*(1 - f*f), pulso.z); g.visible = f < .97; } });
+        doFeiticoExtra = [fio, ...gts]; }
+      const doFeitico = cena.children.slice(n0);   // tudo o que é da bruxa (cajado, fios, corte, sangue): só no espelho
+      const doFeitico2 = doFeitico.concat(doFeiticoExtra || []);
+      const partes = g => { const Mm = MOD_ATIVOS.find(m => m.g === g); return [g, Mm && Mm.r, Mm && Mm.coroa, Mm && Mm.saia, Mm && Mm.tiara].concat(Mm && Mm.saiaS || []).filter(Boolean); };
+      const camada = (objs, n) => { for (const o of objs) o.traverse(m => m.layers.set(n)); };
+      const daBruxa = () => partes(nb).concat(doFeitico2, cena.children.filter(o => o.isMesh && o.geometry && o.geometry.type === 'SphereGeometry' && o.geometry.parameters.radius === .007));
+      let bruxaNoVidro = false;
+      if (refl) { const ob = refl.onBeforeRender; refl.onBeforeRender = function(r, sc, c){ if (bruxaNoVidro) { camada(partes(so), 1); camada(daBruxa(), 0); } ob.call(this, r, sc, c); if (bruxaNoVidro) { camada(partes(so), 0); camada(daBruxa(), 1); } }; }
+      const vS = VIVOS.find(x => x.g === so); let hy = 0;
+      EXTRAS.push(t => { const cl = x => Math.max(0, Math.min(1, x)), sv = x => x*x*(3 - 2*x);
+        camada(daBruxa(), 1); bruxaNoVidro = window.TESTE_BRUXA || (t > 3.9 && t < 5.9);   // 2 segundos no vidro
+        if (t > 5.95 && t < 7.75) { so.rotation.y = Math.PI/2; if (vS) vS.ry0 = Math.PI/2; }   // recua de costas, sem tirar os olhos do espelho
+        const Mn = MOD_ATIVOS.find(m => m.g === so); if (Mn) { const su = t < 5.9 ? 0 : sv(cl((t - 5.9)/.25))*(1 - .6*sv(cl((t - 7.2)/2))); Mn.arregala = su; Mn.boquiaberto = .5*su; }
+        const u = so.userData; if (u.tor && t > 5.9 && t < 7.0) u.tor.rotation.x = -.09*Math.sin(Math.PI*cl((t - 5.9)/1.1));   // o tranco do susto
+        const alvoH = t > 6.85 && t < 7.9 ? -1.05 : 0; hy += (alvoH - hy)*.09; if (vS) vS.cy = hy;   // olha para trás, por cima do ombro, como se alguém chegasse
+        const q = cl(t/9.5), e_ = sv(q), pe = sv(cl((t - 2.9)/1.1))*(1 - sv(cl((t - 6.3)/1.0))), L_ = (a, b) => a + (b - a)*pe;   // perto do espelho na hora do reflexo; depois abre de novo para ela sair
+        cam.position.set(L_(.15 + .25*e_, 2.15), L_(1.72, 1.74), L_(2.75 - .2*e_, 1.55)); cam.lookAt(L_(3.7, 4.3), L_(1.3, 1.42), L_(.55, .78)); if (window.CAM_TESTE) { cam.position.set(...window.CAM_TESTE[0]); cam.lookAt(...window.CAM_TESTE[1]); } }); }   /* de trás e de lado: ela, o espelho e o reflexo no mesmo quadro; no fim ela vem na direção da câmera e sai */
+    if (M === 'sofia_porta') {   // 🚪 ela abre a porta do quarto: entram a Natasha e o viajante
+      const pap = new T.MeshStandardMaterial({map: texDamasco('#e8dcc0', '#d8c8a0'), roughness: .9}), ZP = 2.4, mad = new T.MeshStandardMaterial({map: texMadeira('#6a4424', '#5a3818'), roughness: .5});
+      for (const [x, w] of [[-1.6, 5.8], [3.45, 2.1]]) { const p = new T.Mesh(new T.BoxGeometry(w, 4.2, .12), pap); p.position.set(x, 2.1, ZP); add(p); }
+      const topo = new T.Mesh(new T.BoxGeometry(1.1, 1.6, .12), pap); topo.position.set(1.85, 3.4, ZP); add(topo);
+      for (const x of [1.27, 2.43]) { const b = new T.Mesh(new T.BoxGeometry(.08, 2.66, .16), mad); b.position.set(x, 1.33, ZP); add(b); } { const b = new T.Mesh(new T.BoxGeometry(1.24, .08, .16), mad); b.position.set(1.85, 2.64, ZP); add(b); }
+      const fora = new T.Mesh(new T.PlaneGeometry(4, 3.2), new T.MeshBasicMaterial({color: '#0c0806'})); fora.position.set(1.85, 1.6, ZP + 2.6); fora.rotation.y = Math.PI; add(fora); luz(0xffc890, .9, 4, 1.85, 2.2, ZP + 1.2);   // o corredor, lá fora
+      const piv = new T.Group(); piv.position.set(1.31, 0, ZP); add(piv); const fol = new T.Mesh(new T.BoxGeometry(1.08, 2.58, .06), mad); fol.position.set(.54, 1.29, 0); piv.add(fol);
+      const mac = new T.Mesh(new T.SphereGeometry(.035, 10, 8), new T.MeshStandardMaterial({color: lin('#c9a24a'), metalness: .8, roughness: .3})); mac.position.set(.98, 1.05, -.05); piv.add(mac);
+      const so = pessoa(Object.assign({}, PRIN, {cab: 'longo_ondulado'}), -.2, -.4, 0, 'pe'); tiara(so);
+      andarCaminho(so, [{de: [-.2, -.4], para: [2.75, 1.65], t0: .1, dur: 2.5, ry: Math.PI*.92}, {de: [2.75, 1.65], para: [3.0, 1.15], t0: 3.7, dur: .9, ry: -2.3}]);
+      const n = pessoa(SED, 1.85, ZP + 1.1, Math.PI, 'cintura'); charme(n); andarCaminho(n, [{de: [1.85, ZP + 1.1], para: [1.85, ZP + 1.1], t0: 0, dur: .1}, {de: [1.85, ZP + 1.1], para: [1.05, .45], t0: 3.6, dur: 2.2, ry: 2.6}]);
+      const eu = pessoa(JOG, 1.9, ZP + 1.9, Math.PI, 'pe'); andarCaminho(eu, [{de: [1.9, ZP + 1.9], para: [1.9, ZP + 1.9], t0: 0, dur: .1}, {de: [1.9, ZP + 1.9], para: [2.05, .75], t0: 4.1, dur: 2.3, ry: 2.9}]);
+      EXTRAS.push(t => { const k = Math.max(0, Math.min(1, (t - 2.6)/1.4)); piv.rotation.y = 1.3*k*k*(3 - 2*k);   // a porta abre para dentro
+        cam.position.set(window.CP_X ?? 1.05, 1.68, window.CP_Z ?? -1.9); cam.lookAt(1.95, 1.35, ZP); }); }   /* de frente para a porta: a folha abre, e os dois surgem do corredor */
     if (M === 'sofia_encontro' || M === 'sofia_pronta') {   // no quarto de Sofia: a apresentação e, depois, ela pronta para partir
       const pronta = M === 'sofia_pronta', sx = pronta ? .95 : .55, sz = pronta ? -1.7 : -2.1, ex = pronta ? .2 : 1.1, ez = pronta ? -2.45 : -.75;
       const so = pessoa(Object.assign({}, PRIN, {cab: 'longo_ondulado'}), sx, sz, mira(sx, sz, ex, ez)*(pronta ? 1 : .5), 'pe'); tiara(so);
       if (pronta) andar(so, [3.05, -3.05], [sx, sz], .1, 2.2, .8);   // ela sai de trás do biombo, já de capa
-      const eu = pessoa(JOG, ex, ez, mira(ex, ez, sx, sz), 'pe'); if (!pronta) chega(eu, [1.9, 2.6], ex, ez, sx, sz, .5);
-      if (!pronta && !window.CASA_SEM_NAT) { const n = pessoa(SED, -.8, -1.45, 0, 'cintura'); charme(n); chega(n, [-.2, 2.4], -.8, -1.45, .5, -1.3, .1); }
+      if (!pronta && window.CASA_SOF_VEM) chega(so, [2.9, 1.0], sx, sz, ex, ez, .05, .9);   // ela acabou de abrir a porta: volta para o meio do quarto
+      const eu = pessoa(JOG, ex, ez, mira(ex, ez, sx, sz), 'pe'); if (!pronta && !window.CASA_JA_DENTRO) chega(eu, window.CASA_SOF_VEM ? [2.05, .75] : [1.9, 2.6], ex, ez, sx, sz, .5);
+      if (!pronta && !window.CASA_SEM_NAT) { const n = pessoa(SED, -.8, -1.45, 0, 'cintura'); charme(n); chega(n, window.CASA_SOF_VEM ? [1.05, .45] : [-.2, 2.4], -.8, -1.45, .5, -1.3, .1); }
       const sp = new T.SpotLight(0xffe8c8, pronta ? .55 : 1.1, 9, .5, .5); sp.position.set(.5, 3.6, .2); sp.target = so; add(sp);
       if (pronta) { cam.position.set(-.55, 1.66, -.55); cam.lookAt(.75, 1.45, -1.95); } else { cam.position.set(-.35, 1.66, .75); cam.lookAt(.35, 1.45, -1.6); } }
     if (M === 'sofia_quadro') {   // ela vai se trocar atrás do biombo, Natasha sai do quarto e ele vê o quadro: o Rei ao lado de Lázaro
@@ -23019,7 +23075,7 @@ const VULTOS = {   // onde cada um aparece: o lado da tela (ndc), quando aparece
   revelacao: () => ({ndc: [-.5, .1], passa: .35, primeira: [5, 9], depois: [90, 120], max: 1, forca: .65}),   // sai de uma porta do corredor, longe do Lázaro, e volta para dentro   // lá no fundo do corredor, passando de uma porta para a outra
   calabouco: () => ({ndc: [-.5, .05], perto: 3.6, primeira: [8, 14], depois: [60, 90], max: 1, forca: .6}),   // no canto escuro da cela, do outro lado das grades
   quarto: () => (window.CASA_QV === 'escolha' || (window.CASA_QV || '').startsWith('golpe_')) && {ndc: [-.84, .12], primeira: [10, 16], depois: [80, 110], max: 1, forca: .45}};   // no quarto da Natasha, num canto
-VULTOS.princesa = () => window.CASA_NAT_SALA && {bruxa: true, atras: 'Sedutora', ndc: [.24, .05], recuo: 1.4, ignoraFala: true, primeira: [4.2, 5], depois: [999, 999], max: 1, forca: .62};   // 👑 a pista: na apresentação, atrás da Natasha, a sombra da bruxa do final (coroa de lâminas e cajado)
+VULTOS.princesa = () => null;   // (a sombra da bruxa na apresentação saiu: agora é o reflexo da bruxa no espelho da Sofia)   // 👑 a pista: na apresentação, atrás da Natasha, a sombra da bruxa do final (coroa de lâminas e cajado)
 // 🪞 o espelho da Natasha mostra, por um instante, o Vale das Sombras com o vulto do Lázaro passando (pista do que vem no final)
 function espelhoVale(vd, t0, t1){ if (!vd) return; const W = 256, H = 352, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d'), tex = new T.CanvasTexture(cv);
   const mat0 = vd.material, mat = new T.MeshBasicMaterial({map: tex}); const ruinas = []; for (let k = 0; k < 9; k++) ruinas.push([k*30 + Math.random()*14, 40 + Math.random()*70, 12 + Math.random()*14]);
@@ -23335,6 +23391,7 @@ html,body{{margin:0;height:100%;background:#000;overflow:hidden}}#palco{{positio
 </style>{THREE_HEAD}</head><body><div id="palco"></div><div id="fade"></div><div id="fala"><div id="fala_quem"></div><div id="fala_txt"></div></div>
 <div id="cobre"></div><div id="palavra"></div><button id="pausa">⏸ Pausar</button><button id="som">🔊 Toque para ouvir</button>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/objects/Reflector.js"></script>
 <script>{sets}</script><script>
 if (!window.THREE) {{ document.body.insertAdjacentHTML('beforeend', '<div id="erro">😕 Não consegui carregar o 3D. Verifique a internet e recarregue.</div>'); }}
 else {{
@@ -25728,8 +25785,10 @@ def c2_princesa_iniciar(e):
     e["prin"] = {"conf": 70, "trocas": 0, "chat": [], "fatos": [], "fim": True}
     e["confianca"] = "alta"
     V = "VIAJANTE"
-    en, so = {"extra": {"CASA_QV": "sofia_encontro"}}, {"extra": {"CASA_QV": "sofia_encontro", "CASA_SEM_NAT": True}}
+    en, so = {"extra": {"CASA_QV": "sofia_encontro", "CASA_SOF_VEM": True}}, {"extra": {"CASA_QV": "sofia_encontro", "CASA_SEM_NAT": True}}
     c2_fila(e, [("caminho", "", "", {"dur": 19.5, "cap": c2_cap(e, 3)}),
+                ("quarto", "", "", {"extra": {"CASA_QV": "sofia_espelho"}, "dur": 10.6}),   # 🪞 Sofia, sozinha, no espelho: por 2 segundos o reflexo é a Natasha bruxa; ela se assusta, olha para trás e vai até a porta
+                ("quarto", "", "", {"extra": {"CASA_QV": "sofia_porta"}, "dur": 6.6}),   # 🚪 ela abre a porta: entram a Natasha e o viajante
                 ("quarto", "NATASHA", f"Sofia, quero lhe apresentar uma pessoa. {c2_ele(e, 'Este é o viajante', 'Esta é a viajante')} de quem lhe falei. {c2_ele(e, 'Ele', 'Ela')} veio conhecê-la.", en),
                 ("quarto", "PRINCESA", f"Então você é {c2_ele(e, 'o viajante', 'a viajante')} que veio me levar embora?", en),
                 ("quarto", V, f"Sou eu, princesa. Fui {c2_ele(e, 'o primeiro', 'a primeira')} a cruzar a porta desta casa depois do eclipse.", en),
