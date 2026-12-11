@@ -23310,7 +23310,7 @@ if (MODO === 'abertura') { btPausa.style.display = 'none'; entrar('porta');   /*
       inp.dispatchEvent(new window.parent.KeyboardEvent('keydown', {key: 'Enter', code: 'Enter', keyCode: 13, which: 13, bubbles: true})); } catch (e) {} };
   const xSec = ev => { const r = trk.getBoundingClientRect(); return Math.max(0, Math.min(1, (ev.clientX - r.left)/r.width))*tot; };
   const monta = () => { const st_ = document.createElement('style');
-    st_.textContent = '#ytbar{position:absolute;left:0;right:0;bottom:0;z-index:20;padding:16px 12px 4px;background:linear-gradient(transparent,rgba(0,0,0,.72));font:600 12px Roboto,Arial,sans-serif;color:#fff;user-select:none;opacity:.92;transition:opacity .2s}'
+    st_.textContent = '#ytbar{position:absolute;left:0;right:0;bottom:0;z-index:2147483000;padding:16px 12px 4px;background:linear-gradient(transparent,rgba(0,0,0,.72));font:600 12px Roboto,Arial,sans-serif;color:#fff;user-select:none;opacity:.92;transition:opacity .2s}'
       + '#ytbar:hover{opacity:1}#ytbar .trk{position:relative;height:3px;background:rgba(255,255,255,.28);cursor:pointer;transition:height .1s;touch-action:none}#ytbar .trk:before{content:"";position:absolute;left:0;right:0;top:-8px;bottom:-8px}'
       + '#ytbar:hover .trk{height:5px}#ytbar .prog{position:absolute;left:0;top:0;bottom:0;background:#f00}#ytbar .hovF{position:absolute;left:0;top:0;bottom:0;background:rgba(255,255,255,.45);display:none}'
       + '#ytbar .gap{position:absolute;top:0;bottom:0;width:2px;background:rgba(0,0,0,.85)}#ytbar .bol{position:absolute;top:50%;width:13px;height:13px;margin:-6.5px 0 0 -6.5px;border-radius:50%;background:#f00;transform:scale(0);transition:transform .1s}'
