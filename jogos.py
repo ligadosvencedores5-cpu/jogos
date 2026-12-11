@@ -19759,7 +19759,7 @@ def casa_premium_ui():
                "Se ela falhar no meio do jogo, a partida continua no modo texto.")
 
 
-LINK_AFILIADOS = "https://meusagentesia.com.br/ma_divulga.html"   # 🔗 o link do painel de afiliados entra aqui; todos os botões de compartilhar levam para ele
+LINK_AFILIADOS = "https://meusagentesia.com.br/ma_membro.html"   # 🔗 o link do painel de afiliados entra aqui; todos os botões de compartilhar levam para ele
 
 
 def botao_afiliados(rotulo, key, alvo=None):
