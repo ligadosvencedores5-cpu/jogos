@@ -23310,8 +23310,8 @@ if (MODO === 'abertura') { btPausa.style.display = 'none'; entrar('porta');   /*
       inp.dispatchEvent(new window.parent.KeyboardEvent('keydown', {key: 'Enter', code: 'Enter', keyCode: 13, which: 13, bubbles: true})); } catch (e) {} };
   const xSec = ev => { const r = trk.getBoundingClientRect(); return Math.max(0, Math.min(1, (ev.clientX - r.left)/r.width))*tot; };
   const monta = () => { const st_ = document.createElement('style');
-    st_.textContent = '#ytbar{position:absolute;left:0;right:0;bottom:0;z-index:2147483000;padding:16px 12px 4px;background:linear-gradient(transparent,rgba(0,0,0,.72));font:600 12px Roboto,Arial,sans-serif;color:#fff;user-select:none;opacity:.92;transition:opacity .2s}'
-      + '#ytbar:hover{opacity:1}#ytbar .trk{position:relative;height:3px;background:rgba(255,255,255,.28);cursor:pointer;transition:height .1s;touch-action:none}#ytbar .trk:before{content:"";position:absolute;left:0;right:0;top:-8px;bottom:-8px}'
+    st_.textContent = '#ytbar{position:absolute;left:0;right:0;bottom:0;z-index:2147483000;padding:16px 12px 4px;background:linear-gradient(transparent,rgba(0,0,0,.72));font:600 12px Roboto,Arial,sans-serif;color:#fff;user-select:none;opacity:0;transition:opacity .25s;pointer-events:none}'
+      + 'body:hover #ytbar,#ytbar.arr{opacity:1;pointer-events:auto}body:hover #fala{bottom:calc(4% + 38px)}#fala{transition:bottom .25s}#ytbar .trk{position:relative;height:3px;background:rgba(255,255,255,.28);cursor:pointer;transition:height .1s;touch-action:none}#ytbar .trk:before{content:"";position:absolute;left:0;right:0;top:-8px;bottom:-8px}'
       + '#ytbar:hover .trk{height:5px}#ytbar .prog{position:absolute;left:0;top:0;bottom:0;background:#f00}#ytbar .hovF{position:absolute;left:0;top:0;bottom:0;background:rgba(255,255,255,.45);display:none}'
       + '#ytbar .gap{position:absolute;top:0;bottom:0;width:2px;background:rgba(0,0,0,.85)}#ytbar .bol{position:absolute;top:50%;width:13px;height:13px;margin:-6.5px 0 0 -6.5px;border-radius:50%;background:#f00;transform:scale(0);transition:transform .1s}'
       + '#ytbar:hover .bol{transform:scale(1)}#ytbar .tip{position:absolute;bottom:14px;transform:translateX(-50%);background:rgba(28,28,28,.92);padding:4px 8px;border-radius:4px;white-space:nowrap;display:none;text-align:center;line-height:1.35}'
@@ -23319,11 +23319,10 @@ if (MODO === 'abertura') { btPausa.style.display = 'none'; entrar('porta');   /*
     document.head.appendChild(st_); bar = document.createElement('div'); bar.id = 'ytbar';
     bar.innerHTML = '<div class="trk"><div class="hovF"></div><div class="prog"></div><div class="bol"></div><div class="tip"></div></div><div class="lin"><span class="bt" data-d="-10">⏪ 10</span><span class="bt" data-d="10">10 ⏩</span><span class="tempo"></span><span class="cap"></span></div>';
     document.body.appendChild(bar); trk = bar.querySelector('.trk'); prog = bar.querySelector('.prog'); hovF = bar.querySelector('.hovF'); bol = bar.querySelector('.bol'); tip = bar.querySelector('.tip'); tempo = bar.querySelector('.tempo'); cap = bar.querySelector('.cap');
-    const fl = document.getElementById('fala'); if (fl) fl.style.bottom = 'calc(4% + 38px)';   // a legenda sobe um pouco, para a barra não tapar
     const mostraTip = ev => { const s = xSec(ev), f = s/tot*100; tip.style.display = 'block'; tip.style.left = Math.max(6, Math.min(94, f)) + '%'; tip.innerHTML = segDe(s) + '<br>' + fmt(s); hovF.style.display = 'block'; hovF.style.width = f + '%'; if (arr) { base = s; run = false; } };
     trk.addEventListener('pointermove', mostraTip); trk.addEventListener('pointerleave', () => { if (!arr) { tip.style.display = 'none'; hovF.style.display = 'none'; } });
-    trk.addEventListener('pointerdown', ev => { arr = true; try { trk.setPointerCapture(ev.pointerId); } catch (e) {} mostraTip(ev); });
-    trk.addEventListener('pointerup', ev => { if (!arr) return; arr = false; tip.style.display = 'none'; hovF.style.display = 'none'; manda(xSec(ev)); });
+    trk.addEventListener('pointerdown', ev => { arr = true; bar.classList.add('arr'); try { trk.setPointerCapture(ev.pointerId); } catch (e) {} mostraTip(ev); });
+    trk.addEventListener('pointerup', ev => { if (!arr) return; arr = false; bar.classList.remove('arr'); tip.style.display = 'none'; hovF.style.display = 'none'; manda(xSec(ev)); });
     bar.querySelectorAll('.bt').forEach(b => b.addEventListener('click', () => manda((agora() || 0) + parseFloat(b.dataset.d))));
     const pinta = () => { const s = agora(); if (s != null) { prog.style.width = (s/tot*100) + '%'; bol.style.left = (s/tot*100) + '%'; tempo.textContent = fmt(s) + ' / ' + fmt(tot); cap.textContent = '· ' + segDe(s); }
       else { tempo.textContent = '— / ' + fmt(tot); } requestAnimationFrame(pinta); }; pinta(); };
