@@ -21111,6 +21111,7 @@ function finalNatasha(){ const MF = window.CASA_FINAL, cl = x => Math.max(0, Mat
     if (t < VIRA_SEG) { cam.position.set(.05*Math.sin(t*.3), 1.55, 4.25); cam.lookAt(0, 1.38, 2.2); } });   // a mesma câmera da fala dela: nada de troca de tela
   EXTRAS.push(t => { if (t - NF < .1) { sumirPessoa(eu, 0); } });
   if (MF === 'licao') finalRomance(eu, NF + VIRA_SEG);
+  EXTRAS.push(() => { for (const o of cena.children) { const u = o.userData; if (!u || !u.bD || o === nat || o === eu) continue; const v = VIVOS.find(x => x.g === o); if (v && v.nome === 'Princesa') continue; o.visible = false; } });   // 🚫 na fachada, só ela fala com o novo criado (que não aparece): ninguém mais em cena, nem o Lázaro
   // ⏱️ o giro acompanha o roteiro de verdade, não a estimativa: ele só começa quando a última fala da Natasha termina
   // (se a cena demorou a abrir, ou a voz foi mais rápida/lenta, o relógio do giro e do recado se ajusta). Assim o recado nunca aparece com a Natasha ainda na tela.
   if (NF) { let vistoN = false, tTrig = null; const relV = tA => { const q = window._FQ; if (q === 'NATASHA') vistoN = true; else if (tTrig === null && q !== undefined && (vistoN || tA > 1.2)) tTrig = tA;   /* aberta já no recado (ex.: recarregou a página): gira logo */
@@ -23207,6 +23208,9 @@ const lerPai = () => { try { const els = window.parent.document.querySelectorAll
 (() => { try { const fr = window.frameElement, P = window.parent.document; if (!fr || !P.querySelector('.casa-viva')) return; fr.style.display = '';
   const esconde = () => { for (const f of P.querySelectorAll('iframe')) if (f !== fr && f.isConnected && f.getBoundingClientRect().height > 300 && f.dataset.casa) { f.style.display = 'none'; } }; fr.dataset.casa = 1;
   esconde(); const mo = new MutationObserver(esconde); mo.observe(P.body, {childList: true, subtree: true}); setTimeout(() => mo.disconnect(), 20000); } catch (e) {} })();   // 🧹 só os quadros da Casa (marcados), nunca outro
+// 🌑 o fundo do eclipse já decodificado desde o começo, aqui e na página: quando o cartão entra, ele aparece na hora, sem piscar
+const FUNDO_IMG = new Image(); FUNDO_IMG.src = FUNDO_CASA; window._fundoPronto = (FUNDO_IMG.decode ? FUNDO_IMG.decode() : Promise.resolve()).catch(() => {});
+try { const PW = window.parent; if (PW !== window && !PW._fundoImg) { PW._fundoImg = new PW.Image(); PW._fundoImg.src = FUNDO_CASA; if (PW._fundoImg.decode) PW._fundoImg.decode().catch(() => {}); } } catch (e) {}
 function soltaPonte(ms){ try { const b = window.parent.document.getElementById('casa_ponte'); if (!b) return; b.style.animation = 'none'; b.style.transition = 'opacity ' + (ms || 0) + 'ms ease'; b.style.opacity = 0; setTimeout(() => b.remove(), (ms || 0) + 60); } catch (e) {} }
 window.soltaPonte = soltaPonte;
 function capitulo(d, inicial, aoEscurecer, aoFim){ const velho = document.getElementById('cap_casa'); if (velho) velho.remove(); window._capCobre = false;
@@ -23218,14 +23222,14 @@ function capitulo(d, inicial, aoEscurecer, aoFim){ const velho = document.getEle
       "#cap_casa>div{opacity:0;transition:opacity .8s ease;text-align:center}#cp_n{font:600 clamp(11px,1.9vw,14px) Georgia,serif;letter-spacing:.5em;margin-right:-.5em;color:#b8a77e}" +
       "#cp_t{margin-top:.5em;font:400 clamp(22px,5vw,42px) Georgia,serif;letter-spacing:.06em;color:#f1e3bf;text-shadow:0 0 24px rgba(232,200,110,.3)}#cp_f{margin-top:.9em;font:italic clamp(13px,2.2vw,18px)/1.5 Georgia,serif;color:#cfc5b0;max-width:560px}";
     document.head.appendChild(css); }
-  const partes = [...o.children], bg = partes[0], ENTRA = 800, LER = ENTRA + 6000, fimLer = Math.max(700, LER - ja);
+  const partes = [...o.children], bg = partes[0], txts = partes.slice(1), TXT = 1000, LER = TXT + 6000, fimLer = Math.max(700, LER - ja);   // ⏱️ 0 s: o preto com o eclipse · 1 s: os textos · 7 s: some tudo
   o.dataset.cap = chave; o.dataset.t0 = Date.now() - ja; o.dataset.vivo = 1; bg.style.animationDelay = (-ja/1000) + 's';
-  if (ja) { o.style.transition = 'none'; o.style.opacity = 1; partes.forEach(p => { p.style.transition = 'none'; p.style.opacity = 1; }); }
-  else { o.style.opacity = inicial ? 1 : 0; o.style.transition = 'opacity .8s ease'; if (!inicial) partes.forEach(p => { p.style.transition = 'none'; p.style.opacity = 1; }); }
-  document.body.appendChild(o); const fala = document.getElementById('fala'); if (fala) fala.style.visibility = 'hidden'; const t0 = performance.now();
-  requestAnimationFrame(() => requestAnimationFrame(() => { o.style.opacity = 1; partes.forEach(p => p.style.opacity = 1); if (ja) soltaPonte(0); }));   // o fundo e a descrição entram juntos, por cima da cena que acabou
-  if (inicial || ja) window._capCobre = true;
-  setTimeout(() => { window._capCobre = true; if (aoEscurecer) aoEscurecer(); if (!inicial) pausado = true; }, ja ? 0 : ENTRA + 50);   // só com o cartão inteiro na tela a cena nova é montada por baixo
+  o.style.transition = 'none'; o.style.opacity = 1; bg.style.transition = 'none'; bg.style.opacity = 1;   // o preto e o fundo entram na hora, por cima da cena que acabou
+  txts.forEach(p => { p.style.transition = ja >= TXT ? 'none' : 'opacity .8s ease'; p.style.opacity = ja >= TXT ? 1 : 0; });
+  document.body.appendChild(o); const fala = document.getElementById('fala'); if (fala) fala.style.visibility = 'hidden'; const t0 = performance.now(); window._capCobre = true;
+  if (ja < TXT) setTimeout(() => txts.forEach(p => p.style.opacity = 1), TXT - ja);
+  if (ja) (window._fundoPronto || Promise.resolve()).then(() => requestAnimationFrame(() => requestAnimationFrame(() => soltaPonte(180))));   // a ponte só sai com o eclipse já desenhado aqui
+  setTimeout(() => { if (aoEscurecer) aoEscurecer(); if (!inicial) pausado = true; }, ja ? 0 : 120);   // com o preto inteiro na tela, a cena nova é montada por baixo
   setTimeout(() => pausado = false, Math.max(0, fimLer - 800));   // a cena nova começa a andar um instante antes do cartão sair
   const acabar = () => { const dt = performance.now() - t0; if (dt < fimLer || ((window.MOD_PEND || 0) > 0 && dt < fimLer + 2500)) return setTimeout(acabar, 150);
     o.dataset.vivo = ''; window._capCobre = false; setTimeout(() => { o.style.transition = 'opacity 1s ease'; o.style.opacity = 0; }, 120);   // a cena volta a ser desenhada um instante antes do cartão sair
@@ -23245,7 +23249,7 @@ addEventListener('pagehide', () => { try {
   if (c && c.dataset.vivo) {   // a passagem de parte continua do outro lado da troca
     const css = document.getElementById('cap_css'); if (css && !P.getElementById('cap_css_pai')) { const s = P.createElement('style'); s.id = 'cap_css_pai'; s.textContent = css.textContent; P.head.appendChild(s); }
     const dt = Date.now() - +c.dataset.t0; b.dataset.cap = c.dataset.cap; b.dataset.t0 = c.dataset.t0; b.innerHTML = c.outerHTML;
-    const k = b.firstChild; k.style.transition = 'none'; k.style.opacity = 1; [...k.children].forEach(x => { x.style.transition = 'none'; x.style.opacity = 1; }); k.firstChild.style.animationDelay = (-dt/1000) + 's';
+    const k = b.firstChild; k.style.transition = 'none'; k.style.opacity = 1; [...k.children].forEach((x, i) => { x.style.transition = 'none'; x.style.opacity = i === 0 || dt >= 1000 ? 1 : 0; }); k.firstChild.style.animationDelay = (-dt/1000) + 's';
   } else { const f = document.getElementById('fade'); let url = '';
     if (!(f && +getComputedStyle(f).opacity > .5)) { try { ren.render(cena, cam); url = ren.domElement.toDataURL('image/jpeg', .88); } catch (e) {} }
     if (url) b.innerHTML = `<img src="${url}" style="width:100%;height:100%;object-fit:cover;display:block">`; }
@@ -24436,7 +24440,7 @@ def c2_fila(e, passos, apos):
     """passos: lista de (cena3d, quem, texto, kw). Cada passo fica o tempo da fala; no fim, vai para 'apos'."""
     passos = [(p[0], p[1], c2_fem(p[2], e.get("sexo")), *p[3:]) if p[1] != "VIAJANTE" else p for p in passos]
     # o cartão da parte (a "dedicatória") fica 6 s na tela: o passo que abre com ele ganha esses 3 s a mais
-    passos = [(*p[:3], dict(p[3], dur=p[3]["dur"] + 3.7), *p[4:]) if len(p) > 3 and isinstance(p[3], dict) and p[3].get("cap") and "dur" in p[3] and not p[3].get("ponte") else p for p in passos]
+    passos = [(*p[:3], dict(p[3], dur=p[3]["dur"] + 3.9), *p[4:]) if len(p) > 3 and isinstance(p[3], dict) and p[3].get("cap") and "dur" in p[3] and not p[3].get("ponte") else p for p in passos]
     e["fila"] = [list(p) for p in passos]
     e["fila_i"] = 0
     e["fila_t0"] = time.time()
