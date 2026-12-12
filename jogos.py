@@ -23272,6 +23272,7 @@ if (MODO === 'abertura') { btPausa.style.display = 'none'; entrar('porta');   /*
   const f = window.CASA_FALA; if (f) legenda(f.quem, f.texto, 1);
   if (window.CASA_FALA_PAI) { let ult = null;   // a fala e o estado da cena vêm da página: a cena nunca recarrega durante um diálogo
     setInterval(() => { const p = lerPai(); if (!p) return;
+      try { if (!p.v || p.v.indexOf('CASA_EPILOGO') < 0) window.parent.document.body.classList.remove('c2-fim'); } catch (e) {}   /* a faixa de compartilhar só volta com o FIM */
       if (p.pula && p.pula !== window._pulaVisto) { window._pulaVisto = p.pula; window._pulaT = parseFloat(p.pula.split(':')[1]) || 0; window._paiV = '__trocar__'; }   /* ⏩ a barra de tempo: remonta a cena e começa no ponto escolhido */
       if (window._reLeg) { window._reLeg = false; ult = null; }
       if (p.cap && p.cap !== window._capVisto) { window._capVisto = p.cap; const vAntes = window._paiV; window._paiV = p.v; try { capitulo(JSON.parse(p.cap), false, () => { if (p.v !== vAntes) window._paiV = '__trocar__'; }); } catch (e) { window._paiV = vAntes; } }
@@ -26040,22 +26041,23 @@ def c2_trilha(e):
 
 def casa2_musica(e):
     """Player discreto: toca sozinho em loop (o navegador libera depois do clique em Jogar) e serve de botão de pausa e volume.
-    Com os mesmos parâmetros, o Streamlit mantém o mesmo player entre as mensagens, então a música não recomeça a cada fala."""
+    Com os mesmos parâmetros, o Streamlit mantém o mesmo player entre as mensagens, então a música não recomeça a cada fala.
+    O lugar do player fica SEMPRE na página, mesmo no silêncio: assim o quadro do filme, logo abaixo, nunca sobe nem desce."""
+    arq = None
     faixa = c2_trilha(e)
-    if not faixa:   # silêncio: sem player, a música para
-        return
-    for nome in [CASA_TRILHAS[faixa]] + [CASA_TRILHAS[{"11": "10", "12": "06", "13": "01", "14": "04", "15": "11"}[faixa]]] * (faixa in ("11", "12", "13", "14", "15")):   # sem as faixas novas no repositório, toca as de antes
-        arq = _os.path.join(CASA_MUSICA_DIR, nome)
-        if not _os.path.exists(arq):   # também aceita as músicas soltas ao lado do jogos.py
-            arq = _os.path.join(_os.path.dirname(CASA_MUSICA_DIR), nome)
-        if _os.path.exists(arq):
-            break
-    else:
-        return
+    if faixa:
+        for nome in [CASA_TRILHAS[faixa]] + [CASA_TRILHAS[{"11": "10", "12": "06", "13": "01", "14": "04", "15": "11"}[faixa]]] * (faixa in ("11", "12", "13", "14", "15")):   # sem as faixas novas no repositório, toca as de antes
+            a = _os.path.join(CASA_MUSICA_DIR, nome)
+            if not _os.path.exists(a):   # também aceita as músicas soltas ao lado do jogos.py
+                a = _os.path.join(_os.path.dirname(CASA_MUSICA_DIR), nome)
+            if _os.path.exists(a):
+                arq = a
+                break
     # a música toca, mas o player (com o marcador de tempo) não aparece em nenhuma cena
     st.markdown("<style>.st-key-c2_musica{position:absolute!important;left:-9999px!important;width:1px!important;height:1px!important;overflow:hidden!important;opacity:0}</style>", unsafe_allow_html=True)
     with st.container(key="c2_musica"):
-        st.audio(arq, format="audio/mpeg", loop=True, autoplay=True)
+        if arq:   # silêncio: o lugar continua, só sem player (a música para)
+            st.audio(arq, format="audio/mpeg", loop=True, autoplay=True)
 
 
 
@@ -46833,10 +46835,23 @@ def sair():
         del S[k]
 
 
+def faixa_no_filme():
+    """Durante a história da Casa (do prólogo até aparecer o FIM), a faixa de compartilhar sai para não distrair."""
+    e = S.get("casa2") or {}
+    return S.get("jogo_atual") == "🚪 A Casa dos Agentes de IA" and S.get("casa2_tela") == "jogo" and bool(e) and e.get("cena") != "fim"
+
+
 def faixa_compartilhar():
-    """📣 O único botão de compartilhar do app: a faixa no topo de todas as telas."""
+    """📣 O único botão de compartilhar do app: a faixa no topo de todas as telas (some enquanto o filme da Casa passa)."""
     if not LINK_AFILIADOS:
         return
+    with st.container(key="faixa_topo"):   # o lugar da faixa fica sempre na página (assim o quadro do filme não recarrega quando ela volta)
+        if faixa_no_filme():   # escondida durante o filme; volta sozinha no instante em que aparece o FIM (o quadro põe a classe c2-fim na página)
+            st.markdown("<style>body:not(.c2-fim) .st-key-faixa_topo{display:none!important}</style>", unsafe_allow_html=True)
+        _faixa_html()
+
+
+def _faixa_html():
     st.markdown(f"""<style>@keyframes fxBrilho{{0%,100%{{box-shadow:0 0 0 2px #ffc94d,0 0 14px 2px rgba(255,170,40,.75)}}50%{{box-shadow:0 0 0 2px #ffd978,0 0 22px 4px rgba(255,150,40,.95)}}}}
 .faixa-nota{{text-align:center;color:#b5651d;font-family:inherit;font-size:16.5px;font-weight:700;line-height:1.35;margin:.15rem 0 .65rem}}
 .faixa-share{{display:block;text-align:center;background:linear-gradient(90deg,#ff6a00 0%,#ff4a3d 45%,#ff2d87 100%);color:#fff!important;font-family:inherit;font-size:17px;font-weight:700;line-height:1.2;
