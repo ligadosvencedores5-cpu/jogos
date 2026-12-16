@@ -29370,9 +29370,9 @@ def casa_estreia():
 .ce-falta{{display:inline-block;margin:.4rem 0 .8rem;padding:.35rem 1rem;border-radius:999px;background:rgba(232,170,60,.18);font-weight:700}}
 .ce-txt{{opacity:.9;line-height:1.55;font-size:15.5px}}</style>
 <div class="ce-banner"><p>🚪 A CASA DOS AGENTES DE IA · +18</p></div>
-<div class="ce-caixa"><div>✨ GRANDE ESTREIA ✨</div><div class="ce-data">{CASA_ESTREIA}</div><div class="ce-falta">⏳ {falta}</div>
+<div class="ce-caixa"><div>✨ A CASA RETORNA EM ✨</div><div class="ce-data">{CASA_ESTREIA}</div><div class="ce-falta">⏳ {falta}</div>
 <div class="ce-txt">Uma casa misteriosa, uma profecia antiga e escolhas que mudam tudo.<br>
-Os agentes de IA estão ensaiando os últimos detalhes para receber você.<br><br>
+Os agentes de IA estão ensaiando os últimos detalhes para receber você de volta.<br><br>
 Enquanto isso, aproveite os <b>22 agentes</b>, a automação e todos os jogos do Recreio! 🎮</div></div>""", unsafe_allow_html=True)
 
 
@@ -29381,7 +29381,7 @@ def jogo_casa():
         casa_estreia()
         return
     if not CASA_ABERTA:
-        st.caption(f"🔒 Prévia só para você: o público vê a tela de estreia ({CASA_ESTREIA}).")
+        st.caption(f"🔒 Prévia só para você: o público vê o aviso de retorno ({CASA_ESTREIA}).")
     casa_porta()
     return
     if not S.get("casa"):
@@ -48595,8 +48595,8 @@ def tela_inicio():
             if capa(n):
                 css.append(f".st-key-tile_cas{i} button{{background-image:url(data:image/webp;base64,{capa(n)})}}")
     st.markdown(css[0] + "<style>" + "".join(css[1:]) + "</style>", unsafe_allow_html=True)
-    st.button("🚪 A CASA DOS AGENTES DE IA · mistério, sedução e estratégia · +18 · " + ("✨ NOVO" if CASA_ABERTA else "🗓️ ESTREIA 01/01/2027"), key="tile_casa", on_click=_ir_casa_tela, args=("porta",), use_container_width=True)
-    st.button("🚪 CONHECER" if CASA_ABERTA else "🗓️ VER A ESTREIA", key="casa_conhecer", on_click=_ir_casa_tela, args=("porta",), use_container_width=True, type="primary")
+    st.button("🚪 A CASA DOS AGENTES DE IA · mistério, sedução e estratégia · +18 · " + ("✨ NOVO" if CASA_ABERTA else "🗓️ RETORNA EM 01/01/2027"), key="tile_casa", on_click=_ir_casa_tela, args=("porta",), use_container_width=True)
+    st.button("🚪 CONHECER" if CASA_ABERTA else "🗓️ RETORNA EM 01/01/2027", key="casa_conhecer", on_click=_ir_casa_tela, args=("porta",), use_container_width=True, type="primary")
     # o Sábado em 1985 fica só na barra lateral (sem bloco e sem aba na página inicial)
     # abas de tipo de jogo: a pessoa toca numa aba e a grade mostra só os jogos daquele tipo
     atalho = st.pills("Tipos", ["🎮 Todos", "🎰 Cassino", "👾 Console 8 Bits", "🃏 Cartas", "🔤 Palavras", "⚽ Esporte", "🏎️ Corrida", "🎯 Tiro", "🧩 Quebra-cabeça", "♟️ Tabuleiro", "🧠 Raciocínio", "💥 Ação",
@@ -48651,7 +48651,7 @@ st.sidebar.markdown("""<style>
 .st-key-btn_casa button p{font-weight:900;font-size:1rem;letter-spacing:1px;text-shadow:0 2px 6px #000}
 @keyframes casaBrilho{0%,100%{box-shadow:0 6px 18px rgba(232,170,60,.30)}50%{box-shadow:0 6px 28px rgba(255,190,80,.6)}}
 </style>""".replace("@@B64@@", CAPAS.get(CASA_NOME, "")), unsafe_allow_html=True)
-st.sidebar.button("🚪 A CASA DOS AGENTES DE IA  ·  +18  ·  " + ("✨ NOVO" if CASA_ABERTA else "🗓️ ESTREIA 01/01/2027"), key="btn_casa", on_click=_ir_casa_tela, args=("porta",), use_container_width=True,
+st.sidebar.button("🚪 A CASA DOS AGENTES DE IA  ·  +18  ·  " + ("✨ NOVO" if CASA_ABERTA else "🗓️ RETORNA EM 01/01/2027"), key="btn_casa", on_click=_ir_casa_tela, args=("porta",), use_container_width=True,
                   help="Uma aventura +18 de mistério, sedução e estratégia, com personagens movidos por inteligência artificial")
 st.sidebar.markdown("<style>.st-key-btn_s85 button{background:url(data:image/webp;base64," + CAPAS.get(SABADO_NOME, "") + ") center/cover;aspect-ratio:16/9;min-height:0;height:auto;border:2px solid #ff4fa0;border-radius:12px;"
                     "display:flex;align-items:flex-end;justify-content:center;padding:0;overflow:hidden;box-shadow:0 6px 18px rgba(255,79,160,.35)}.st-key-btn_s85 button:hover{filter:brightness(1.12);border-color:#ffd54f}"
