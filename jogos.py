@@ -10868,6 +10868,114 @@ INSTRUCOES = {
 - Controles: direcional ◀▲▼▶, botões **A** e **B** e **START**. No computador: setas, X/espaço (A), Z (B) e Enter (START).
 - No fim da partida, se bater um recorde, coloque suas **três iniciais**, como nos fliperamas de antigamente.
 """,
+    "🪃 Bumerangue": """
+Toque e **puxe para baixo**, como um estilingue, e solte: o bumerangue sobe, faz a curva e volta. A linha pontilhada mostra o caminho.
+- Derrube os balões na ida e na volta.
+- Depois **arraste o dedo** para ficar embaixo do círculo branco e pegar o bumerangue. Se ele cair no chão, você perde um.
+""",
+    "🧲 Ímã Maluco": """
+A bolinha de metal corre sozinha entre dois ímãs. **Cada toque** (ou Espaço) liga o outro ímã, e a bolinha voa para o teto ou para o chão.
+- Desvie dos blocos com espinhos e pegue as moedas.
+- A velocidade vai aumentando!
+""",
+    "🥞 Panqueca no Ar": """
+O lado de baixo da panqueca vai cozinhando. Quando a barra dele chegar na **faixa dourada**, **toque** para jogar a panqueca para cima e virar.
+- **Arraste** a frigideira para pegar a panqueca na volta.
+- Com os dois lados dourados, ela vai sozinha para o prato. Se queimar ou cair, você perde uma vida.
+""",
+    "🚁 Helicóptero na Caverna": """
+**Segure** o dedo na tela (ou Espaço) para subir e **solte** para descer.
+- Não encoste nas paredes nem nas pedras.
+- A caverna vai ficando mais estreita e mais rápida!
+""",
+    "⚓ Farol da Ilha": """
+É noite e o mar está cheio de **pedras invisíveis**. Só o seu farol mostra onde elas estão.
+- **Arraste o dedo** para apontar o facho de luz.
+- Quando a luz mostra uma pedra para um barco que está chegando perto (👀), o capitão desvia.
+- Leve os barcos até os portos ⚓.
+""",
+    "🍬 Doce na Corda": """
+O sapinho está com fome! O doce está pendurado por cordas. **Passe o dedo** sobre uma corda para cortá-la.
+- Corte na ordem e na hora certas para o doce balançar, pegar as **estrelas** ⭐ e cair direto na boca do sapinho.
+""",
+    "⛵ Regata": """
+Passe pelas boias na ordem (a laranja é a próxima) e cruze a chegada 🏁.
+- **Segure o lado esquerdo ou direito** da tela (ou as setas) para virar.
+- Olhe a seta do **VENTO**: o barco não anda contra ele e fica mais rápido com o vento de lado.
+- Para ir contra o vento, vá em **zigue-zague**, como os velejadores.
+""",
+    "🪵 Torre de Madeira": """
+**Segure** um dos blocos que aparecem de frente para empurrá-lo para fora. Cada bloco tirado vai para o topo da torre.
+- Alguns blocos estão **presos** e ficam vermelhos: forçar faz a torre balançar.
+- Olhe o medidor 〰️ e solte a tempo! E não deixe um nível com um bloco só na ponta.
+""",
+    "🍕 Corte Justo": """
+Divida cada figura em **duas partes iguais**. **Passe o dedo em linha reta** por cima dela; a linha vermelha mostra o corte.
+- 50% e 50% vale 100 pontos.
+- São 8 figuras (pizza, estrela, coração, peixe e outras), cada vez numa posição diferente.
+""",
+    "💧 Caminho da Água": """
+**Desenhe rampas** com o dedo para levar a água da torneira até o copo. A tinta é limitada!
+- Quando estiver pronto, toque em **🚰 Abrir torneira**.
+- Encha o copo até a linha vermelha para passar de fase.
+""",
+    "🗑️ Bolinha de Papel": """
+**Deslize o dedo para cima** para jogar a bolinha no cesto. Quanto mais rápido, mais longe ela vai; deslizando para os lados, ela vai torta.
+- Olhe o **ventilador**: ele empurra a bolinha.
+- Errou 3 vezes, acabou.
+""",
+    "🔢 Conta Exata": """
+Chegue no **número-alvo** usando os 6 números e as contas + − × ÷.
+- Toque num número, numa operação e em outro número: o resultado vira um número novo.
+- Cada número só vale uma vez, e a divisão tem que dar exata.
+- Acertar exato vale 10 pontos, e chegar perto também pontua. São 5 rodadas de 90 segundos.
+""",
+    "❄️ Gelo Fino": """
+O pinguim está num lago congelado, e cada bloco de gelo **derrete** logo depois que ele passa.
+- Pise em **todos os blocos** e termine na porta 🚪.
+- Se chegar antes ou ficar sem caminho, a fase recomeça. Planeje antes de andar!
+- Para andar: deslize o dedo, use as setas ou toque no bloco ao lado.
+""",
+    "🎪 Monociclo": """
+O palhaço vive perdendo o equilíbrio. **Segure o lado da tela** para onde ele está caindo (ou use as setas): a roda corre para baixo dele e ele se endireita.
+- Cuidado com as **rajadas de vento**!
+- Encoste a cabeça nas ⭐ e nos 🎈 que caem para ganhar bônus.
+""",
+    "🛗 Ascensorista": """
+Você controla o elevador do prédio. **Toque num andar** para colocá-lo na lista de paradas (a bolinha acende 🟡).
+- Em cada parada, quem chegou ao seu andar sai e quem está esperando entra (cabem 6 pessoas).
+- O número em cima de cada pessoa é o andar dela. Se a barrinha dela acabar, ela desiste e vai de escada.
+- Cinco desistências e acabou!
+""",
+    "🔐 Arrombe o Cofre": """
+**Gire o segredo** arrastando o dedo em volta dele (ou com as setas). **Ligue o som!**
+- Perto do número certo, os cliques ficam mais fortes e o medidor 🩺 sobe.
+- No número exato, o clique muda e o celular treme: **solte e espere** um instante para destravar.
+- Depois procure o próximo número, antes que o tempo acabe.
+""",
+    "💣 Desarme a Bomba": """
+Cada bomba tem de 3 a 6 fios coloridos, e só **um** deles desarma.
+- Abra o **📖 manual**, ache a regra para a quantidade de fios e siga passo a passo. O número de série também conta!
+- **Toque no fio** para cortar. O tempo é curto, e fio errado é BUM.
+- Você tem 3 vidas. A cada bomba desarmada, a próxima tem menos tempo.
+""",
+    "🟦 Cor Diferente": """
+Entre os quadradinhos, **um** tem a cor levemente diferente. **Toque nele!**
+- A cada acerto aparecem mais quadradinhos, e a diferença fica menor.
+- Você tem 60 segundos, e cada erro tira 3.
+""",
+    "🦇 Eco do Morcego": """
+A caverna é totalmente escura. **Toque** (ou Espaço) para o morcego bater as asas e subir.
+- A cada batida ele solta um grito, e o **eco mostra as paredes** por um instante.
+- Bater asas demais faz ele subir demais!
+- Pegue as mariposas que brilham.
+""",
+    "🐢 Tartaruguinhas ao Mar": """
+Os filhotes nasceram e correm para o mar. As **gaivotas** e, depois, os **caranguejos** querem pegá-los!
+- **Toque neles** para espantar.
+- Se 10 tartaruguinhas forem pegas, a temporada acaba.
+- Cada noite vem mais bicho com fome.
+""",
     "🧢 Aventura do Tito": """
 **Estilo 1988, da seção 👾 Console 8 Bits.** Uma aventura de plataforma em **8 fases e 2 mundos**: campo, caverna, nuvens, castelo, praia, floresta à noite, montanha gelada e a fortaleza final. Pule com A ou com a seta ▲, segure B para correr e dê cabeçada nos blocos ❓.
 - **Itens:** o 🍓 caju faz o Tito crescer (aí ele quebra tijolos e aguenta um golpe), a 🌶️ pimenta solta bolas de fogo (aperte B) e a ⭐ estrela deixa o Tito invencível por um tempo. 100 moedas valem uma vida.
@@ -48619,7 +48727,7 @@ def tela_inicio():
     termo = (atalho or "").split(" ", 1)[-1] if atalho and atalho != "🎮 Todos" else ""   # "Todos" (ou nenhuma aba) mostra a grade completa
     if termo:
         todos = MAIS + nomes
-        achados = busca_jogos(termo, todos)
+        achados = [n for n in busca_jogos(termo, todos) if n != SABADO_NOME]   # o Sábado em 1985 é um passeio com de tudo: não entra nas abas de tipo
         st.markdown(f"<div class='inicio-sub'>{_html.escape(atalho)} · {len(achados)} jogo{'s' if len(achados) != 1 else ''}</div>", unsafe_allow_html=True)
         if not achados:
             st.info("Nenhum jogo deste tipo ainda.")
@@ -48756,7 +48864,7 @@ def assistente_ia(nome):
 if not CASA_IMERSIVA:
     assistente_ia(escolhido)
     with st.expander("📖 Como jogar", expanded=abrir):
-        st.markdown(INSTRUCOES[escolhido])
+        st.markdown(INSTRUCOES.get(escolhido, "Toque em **Começar** e siga as dicas que aparecem na tela do jogo."))
 
 S["_casa_sem_mic"] = escolhido == "🚪 A Casa dos Agentes de IA"
 JOGOS[escolhido]()
