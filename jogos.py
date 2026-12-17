@@ -10869,7 +10869,7 @@ INSTRUCOES = {
 - No fim da partida, se bater um recorde, coloque suas **três iniciais**, como nos fliperamas de antigamente.
 """,
     "🧢 Aventura do Tito": """
-**Estilo 1988, da seção 🕹️ Nostalgia.** Uma aventura de plataforma em **8 fases e 2 mundos**: campo, caverna, nuvens, castelo, praia, floresta à noite, montanha gelada e a fortaleza final. Pule com A, segure B para correr e dê cabeçada nos blocos ❓.
+**Estilo 1988, da seção 👾 Console 8 Bits.** Uma aventura de plataforma em **8 fases e 2 mundos**: campo, caverna, nuvens, castelo, praia, floresta à noite, montanha gelada e a fortaleza final. Pule com A, segure B para correr e dê cabeçada nos blocos ❓.
 - **Itens:** o 🍓 caju faz o Tito crescer (aí ele quebra tijolos e aguenta um golpe), a 🌶️ pimenta solta bolas de fogo (aperte B) e a ⭐ estrela deixa o Tito invencível por um tempo. 100 moedas valem uma vida.
 - **Inimigos:** pule em cima dos besouros e urubus; o tatu vira bola quando você pisa nele, e aí dá para chutar a bola contra os outros bichos. Cuidado com os sapos que saltam, os espinhos, a lava e as barras de fogo.
 - A bandeirinha no meio da fase salva o seu progresso. No fim de cada mundo há um chefão: pule na cabeça dele até a porta do castelo abrir. No gelo o chão escorrega!
@@ -47655,9 +47655,9 @@ CATEGORIAS = {
         "🎾 Tênis de Tubo": lambda: jogo_nostalgia("tenis"),
         "🥊 Lutador de Rua 8 Bits": lambda: jogo_nostalgia("lutador"),
         "🕹️ Pula-Pula Pixel": lambda: jogo_nostalgia("pulapula"),
-        "🧢 Aventura do Tito": lambda: jogo_nostalgia("tito"),
     },
     "👾 Console 8 Bits": {
+        "🧢 Aventura do Tito": lambda: jogo_nostalgia("tito"),
         "🌴 Aventureiro da Selva": lambda: jogo_nostalgia("selva"),
         "✈️ Patrulha do Rio": lambda: jogo_nostalgia("rio"),
         "🌙 Rali Dia e Noite": lambda: jogo_nostalgia("rali"),
