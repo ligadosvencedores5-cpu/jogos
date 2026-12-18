@@ -26161,7 +26161,15 @@ def casa2_musica(e):
 
 
 
-CASA_DONO = "orlando"   # só quem entra no Fliperama com este nome vê o menu de testar cenas
+def _casa_dono():
+    """Nome de entrada do dono: só ele vê a Casa antes da estreia e a barra de tempo. Pode ser trocado nos segredos (CASA_DONO)."""
+    try:
+        return str(st.secrets.get("CASA_DONO", "orlando2000")).strip().lower()
+    except Exception:
+        return "orlando2000"
+
+
+CASA_DONO = _casa_dono()
 CASA_TESTE_CENAS = ["1. Prólogo e abertura (as duas irmãs, o eclipse, a edícula)",
                     "2. Lázaro: a conversa das velas",
                     "3. Natasha: corredor, porta e transformação em príncipe",
@@ -37181,7 +37189,7 @@ function area(baixo, preencher){ ctx.save(); if (baixo) { ctx.translate(0, CY*2 
   ctx.lineTo(MEIO + GOL/2 - 10, TOPO + 90); ctx.arc(MEIO + GOL/2 - 10, TOPO, 90, Math.PI/2, 0, true);
   if (preencher) { ctx.closePath(); ctx.fill(); } else { ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.stroke(); } ctx.restore(); }
 function jogadorMotor(p, rel){
-  const cor = p.craque && !p.gk ? '#ffc400' : p.t === 0 ? (p.gk ? '#2e7d32' : COR_EU) : (p.gk ? '#ef6c00' : F().cor), selec = p.t === 0 && p.n === sel;
+  const cor = p.craque && !p.gk ? '#ffc400' : p.t === 0 ? (p.gk ? (F().gkEu || '#2e7d32') : COR_EU) : (p.gk ? (F().gkAdv || '#ef6c00') : F().cor), selec = p.t === 0 && p.n === sel;
   ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(p.x + 3, p.y + 4, 14, 11, 0, 0, 7); ctx.fill();
   if (selec) { ctx.strokeStyle = `rgba(255,214,10,${.6 + Math.sin(rel*8)*.4})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(p.x, p.y, 20, 0, 7); ctx.stroke();
     const forca = (teclas.passe || teclas.chute) ? carga : 0, comp = 34 + forca*40;
@@ -37250,21 +37258,21 @@ function desenharMotor(rel){
 
 const FORCA = {P: 1, M: 2, G: 3}, NOME_F = {P: 'time pequeno (fraco)', M: 'time médio', G: 'time grande (forte)'};
 const FASES_C = ['Oitavas de final', 'Quartas de final', 'Semifinal', 'Final'];
-const TIMES = [   // os 15 adversários: 5 grandes (G), 5 médios (M) e 5 pequenos (P)
+const TIMES = [   // os 15 adversários: 5 grandes (G), 5 médios (M) e 5 pequenos (P); cada um com um uniforme de cor própria
   ['Atlético Imperial', 'Os Imperadores', 'G', '#5e35b1', '#ffd54f', 'Estádio Coroa Imperial', 'Legião Imperial'],
-  ['Real Monteluz', 'Os Reais', 'G', '#ffffff', '#1565c0', 'Arena Monteluz', 'Nação Real'],
+  ['Real Monteluz', 'Os Reais', 'G', '#1565c0', '#ffffff', 'Arena Monteluz', 'Nação Real'],
   ['União Esmeralda', 'Os Guerreiros', 'M', '#2e7d32', '#ffffff', 'Estádio Pedra Verde', 'Exército Esmeralda'],
   ['Sporting Valente', 'Os Leões', 'M', '#c62828', '#212121', 'Toca do Leão', 'Juba Valente'],
-  ['Estrela do Norte FC', 'As Estrelas', 'P', '#0277bd', '#fff176', 'Estádio Polar', 'Constelação Norte'],
+  ['Estrela do Norte FC', 'As Estrelas', 'P', '#fdd835', '#0277bd', 'Estádio Polar', 'Constelação Norte'],
   ['Deportivo Vitória', 'Os Campeões', 'P', '#ef6c00', '#ffffff', 'Campo da Vitória', 'Torcida Vitoriosa'],
   ['Ferroviário Dourado', 'Os Trilhos', 'P', '#6d4c41', '#ffca28', 'Estádio da Estação', 'Maquinistas'],
   ['Aurora Futebol Clube', 'Os Celestiais', 'P', '#81d4fa', '#ffffff', 'Arena Amanhecer', 'Céu Azul'],
-  ['Grêmio Diamante', 'Os Diamantes', 'M', '#00838f', '#e0e0e0', 'Estádio do Brilhante', 'Lapidados'],
-  ['Manchester Royal', 'Os Royals', 'G', '#b71c1c', '#ffffff', 'Royal Park', 'Exército Royal'],
-  ['Borussia Vermelho', 'Os Titãs', 'M', '#d32f2f', '#ffeb3b', 'Arena dos Titãs', 'Muralha Vermelha'],
+  ['Grêmio Diamante', 'Os Diamantes', 'M', '#00bfa5', '#e0e0e0', 'Estádio do Brilhante', 'Lapidados'],
+  ['Manchester Royal', 'Os Royals', 'G', '#880e4f', '#ffffff', 'Royal Park', 'Exército Royal'],
+  ['Borussia Limeira', 'Os Titãs', 'M', '#8bc34a', '#212121', 'Arena dos Titãs', 'Muralha Verde-Limão'],
   ['Juventus Imperial', 'A Velha Guarda', 'G', '#212121', '#ffffff', 'Estádio Velha Guarda', 'Bianconeri do Sul'],
-  ['Racing Horizonte', 'Os Relâmpagos', 'P', '#3949ab', '#81d4fa', 'Estádio do Horizonte', 'Raio Azul'],
-  ['Arsenal do Vale', 'Os Canhões', 'M', '#ad1457', '#ffffff', 'Fortaleza do Vale', 'Artilharia do Vale'],
+  ['Racing Horizonte', 'Os Relâmpagos', 'P', '#9e9e9e', '#3949ab', 'Estádio do Horizonte', 'Raio Cinza'],
+  ['Arsenal do Vale', 'Os Canhões', 'M', '#f48fb1', '#ffffff', 'Fortaleza do Vale', 'Artilharia do Vale'],
   ['Barcelona Real FC', 'Os Dragões', 'G', '#1a237e', '#c62828', 'Ninho do Dragão', 'Fogo Grená'],
 ];
 const PRENOMES = ['Rafa', 'Gabriel', 'Léo', 'Caio', 'Diego', 'Bruno', 'Thiago', 'Vini', 'Pedro', 'Igor', 'Matheus', 'Júnior', 'Renan', 'Lucas', 'Davi', 'Hugo', 'Danilo', 'Éverton', 'Wesley', 'Marcos', 'Felipe', 'Murilo', 'Otávio', 'Gustavo', 'Samuel', 'Arthur', 'Juan', 'Paulinho', 'Rony', 'Kaique'];
@@ -37418,9 +37426,15 @@ function meuConfronto(){ return D.atual.confrontos.find(c => c.a === 0 || c.b ==
 const minutoJ = () => Math.min(90, (300 - relogio)*.3);
 // o adversário joga como os times da Copa de Futsal: pequeno = oitavas, médio = quartas/semi, grande = final
 function paramsAdv(id){ const t = T(id), base = t.forca === 'P' ? FASES[0] : t.forca === 'G' ? FASES[3] : FASES[1 + (id % 2)];
-  let cor = t.cor; const parecido = (a, b) => { const h = x => [1, 3, 5].map(i => parseInt(x.slice(i, i + 2), 16)); const p = h(a), q = h(b); return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) < 110; };
-  if (parecido(cor, COR_EU) || /^#f{6}$/i.test(cor)) cor = parecido(t.cor2, COR_EU) || /^#f{6}$/i.test(t.cor2) ? '#e53935' : t.cor2;
-  return Object.assign({}, base, {adv: t.nome, cor}); }
+  // o uniforme do adversário: a cor dele; se parecer com a sua, a segunda cor; se ainda parecer, um uniforme reserva bem diferente
+  const branco = c => /^#f{6}$/i.test(c), longe = (c, ref, min) => ref.every(r => distCor(c, r) >= min);
+  const cands = [t.cor, t.cor2, '#212121', '#fdd835', '#e53935', '#1e63d6', '#ef6c00', '#8e24aa', '#00bfa5', '#9e9e9e'].filter(c => c && !branco(c));
+  const cor = cands.find(c => longe(c, [COR_EU], 150)) || cands.find(c => longe(c, [COR_EU], 110)) || cands.reduce((m, c) => distCor(c, COR_EU) > distCor(m, COR_EU) ? c : m);
+  // os goleiros também: cada um de uma cor que não se confunda com nenhum dos dois times nem com o outro goleiro
+  const GKS = ['#2e7d32', '#ef6c00', '#6d4c41', '#00acc1', '#9e9e9e', '#fdd835', '#212121', '#e91e63'];
+  const gkEu = GKS.find(c => longe(c, [COR_EU, cor], 120)) || GKS[0], gkAdv = GKS.find(c => c !== gkEu && longe(c, [COR_EU, cor, gkEu], 120)) || GKS.find(c => c !== gkEu);
+  return Object.assign({}, base, {adv: t.nome, cor, gkEu, gkAdv}); }
+function distCor(a, b){ const h = x => [1, 3, 5].map(i => parseInt(x.slice(i, i + 2), 16)); const p = h(a), q = h(b); return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]); }
 function iniciarMeuJogo(){ const a = D.atual, cf = meuConfronto(), casa = a.perna === 0 ? cf.a : cf.b, fora = a.perna === 0 ? cf.b : cf.a, adv = casa === 0 ? fora : casa;
   let rot = FASES_C[a.fase] + ' · ' + (a.perna ? 'volta' : 'ida');
   if (a.perna === 1) { const ida = cf.ida, gEu = ida.casa === 0 ? ida.gc : ida.gf, gAd = ida.casa === 0 ? ida.gf : ida.gc; rot += ' (ida ' + gEu + 'x' + gAd + ')'; }
@@ -37494,7 +37508,8 @@ function retomar(){ const a = D.atual; if (D.edicoes.some(e => e.num === a.num))
 function criarTime(){ guardaCria(); const nome = cria.nome || 'Esperança FC';
   novosDados({nome, apelido: cria.apelido || 'Os Guerreiros', estadio: cria.estadio || 'Estádio ' + nome, torcida: cria.torcida || 'Torcida ' + nome, mascote: {emoji: cria.mascote, nome: cria.mascoteNome || 'Mascote'}, cor: cria.cor, cor2: cria.cor2 === cria.cor ? '#ffffff' : cria.cor2});
   aplicarMeuTime(); voltarMenu(); }
-function aplicarMeuTime(){ const t = T(0); NOME_EU = t.nome; COR_EU = /^#f{6}$/i.test(t.cor) || /^#21212?1?$/i.test(t.cor) ? (t.cor2 && !/^#f{6}$/i.test(t.cor2) ? t.cor2 : '#1e63d6') : t.cor; }
+function aplicarMeuTime(){ (D.times || []).forEach(x => { const b = TIMES[x.id - 1]; if (x.id > 0 && b) { x.nome = b[0]; x.cor = b[3]; x.cor2 = b[4]; x.torcida = b[6]; } });   // copas salvas recebem os uniformes novos
+  const t = T(0); NOME_EU = t.nome; COR_EU = /^#f{6}$/i.test(t.cor) || /^#21212?1?$/i.test(t.cor) ? (t.cor2 && !/^#f{6}$/i.test(t.cor2) ? t.cor2 : '#1e63d6') : t.cor; }
 // ---------------------------------------------------------- pênaltis: controles e desenho na quadra de futsal
 const tec = {}; const eixo = () => [((tec.ArrowRight || tec.KeyD) ? 1 : 0) - ((tec.ArrowLeft || tec.KeyA) ? 1 : 0), 0];
 addEventListener('keydown', e => { if (est !== 'pen' || (e.target && /INPUT|TEXTAREA/.test(e.target.tagName))) return; if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'KeyA', 'KeyD', 'KeyW'].includes(e.code)) tec[e.code] = true; if ((e.code === 'Space' || e.code === 'KeyZ') && !e.repeat) penAcao(null); });
@@ -37504,10 +37519,10 @@ document.querySelectorAll('[data-k]').forEach(b => b.addEventListener('pointerdo
 function bonecoP(x, y, cor, rot){ ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(x + 3, y + 4, 14, 11, 0, 0, 7); ctx.fill(); ctx.fillStyle = cor; ctx.beginPath(); ctx.ellipse(x, y, 13, 10, 0, 0, 7); ctx.fill();
   ctx.fillStyle = '#ffe0c2'; ctx.beginPath(); ctx.arc(x, y, 8, 0, 7); ctx.fill(); if (rot) { ctx.font = 'bold 11px system-ui'; ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.fillText(rot, x, y - 18); } }
 function bolaP(x, y, r = 7){ ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(x + 2, y + 3, r, r*.6, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.strokeStyle = '#333'; ctx.lineWidth = 1; ctx.stroke(); }
-function desenhaPen(rel){ const P_ = pen, cf = P_.cf, a = D.atual, adv = cf.a === 0 ? cf.b : cf.a, corAdv = paramsAdv(adv).cor, meuChute = P_.vez === 'eu';
+function desenhaPen(rel){ const P_ = pen, cf = P_.cf, a = D.atual, adv = cf.a === 0 ? cf.b : cf.a, kit = paramsAdv(adv), corAdv = kit.cor, meuChute = P_.vez === 'eu';
   quadra(); torcidas(rel);
   ctx.fillStyle = '#0b1020'; ctx.fillRect(0, 846, W, H - 846); ctx.fillStyle = '#ffd34d'; ctx.font = 'bold 12px system-ui'; ctx.textAlign = 'left'; ctx.fillText('🥅 COBRANÇAS: 5 para cada lado; empatou, alternadas até um acertar e o outro errar', 10, 862);
-  bonecoP(P_.kx, TOPO + 18, meuChute ? '#ef6c00' : '#2e7d32', meuChute ? 'GOLEIRO' : 'VOCÊ');
+  bonecoP(P_.kx, TOPO + 18, meuChute ? kit.gkAdv : kit.gkEu, meuChute ? 'GOLEIRO' : 'VOCÊ');
   bonecoP(GX - 10, TOPO + 322, meuChute ? COR_EU : corAdv, meuChute ? 'VOCÊ' : 'COBRADOR');
   if (P_.bola) bolaP(P_.bola.x, P_.bola.y, 8 - 2*Math.min(1, P_.bola.t)); else bolaP(GX, TOPO + 300, 8);
   if (meuChute && P_.fase === 'mira') { const x = GX + P_.mira*(GW/2 + 22); ctx.strokeStyle = '#ffd60a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, TOPO + 4, 11, 0, 7); ctx.moveTo(x - 16, TOPO + 4); ctx.lineTo(x + 16, TOPO + 4); ctx.stroke(); }
