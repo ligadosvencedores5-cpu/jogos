@@ -29454,10 +29454,10 @@ def casa_album_txt(e):
     return "\n".join(out) + "\n"
 
 
-# 🗓️ ESTREIA: a Casa só abre para o público em 1º de janeiro de 2027. Até lá, só o dono entra (para lapidar).
+# 🗓️ ESTREIA: a Casa só abre para o público em 1º de fevereiro de 2027. Até lá, só o dono entra (para lapidar).
 # Quando estiver pronta, é só trocar CASA_ABERTA para True.
 CASA_ABERTA = False
-CASA_ESTREIA = "1º de janeiro de 2027"
+CASA_ESTREIA = "1º de fevereiro de 2027"
 
 
 def casa_liberada():
@@ -29468,7 +29468,7 @@ def casa_estreia():
     """A tela de quem tenta entrar antes da estreia: o banner da Casa, a data e a contagem regressiva."""
     import datetime as _dt
     hoje = _dt.datetime.now(_dt.timezone(_dt.timedelta(hours=-3))).date()
-    dias = (_dt.date(2027, 1, 1) - hoje).days
+    dias = (_dt.date(2027, 2, 1) - hoje).days
     falta = "É hoje! 🎉" if dias <= 0 else ("Falta 1 dia" if dias == 1 else f"Faltam {dias} dias")
     st.markdown(f"""<style>@keyframes ceBrilho{{0%,100%{{box-shadow:0 8px 30px rgba(232,170,60,.45)}}50%{{box-shadow:0 8px 44px rgba(232,170,60,.9)}}}}
 .ce-banner{{aspect-ratio:21/8;border-radius:16px;background:#1b1f33 url(data:image/webp;base64,{CAPAS.get(CASA_NOME, "")}) center/cover no-repeat;display:flex;align-items:flex-end;overflow:hidden;animation:ceBrilho 3s ease-in-out infinite}}
@@ -48708,8 +48708,8 @@ def tela_inicio():
             if capa(n):
                 css.append(f".st-key-tile_cas{i} button{{background-image:url(data:image/webp;base64,{capa(n)})}}")
     st.markdown(css[0] + "<style>" + "".join(css[1:]) + "</style>", unsafe_allow_html=True)
-    st.button("🚪 A CASA DOS AGENTES DE IA · mistério, sedução e estratégia · +18 · " + ("✨ NOVO" if CASA_ABERTA else "🗓️ RETORNA EM 01/01/2027"), key="tile_casa", on_click=_ir_casa_tela, args=("porta",), use_container_width=True)
-    st.button("🚪 CONHECER" if CASA_ABERTA else "🗓️ RETORNA EM 01/01/2027", key="casa_conhecer", on_click=_ir_casa_tela, args=("porta",), use_container_width=True, type="primary")
+    st.button("🚪 A CASA DOS AGENTES DE IA · mistério, sedução e estratégia · +18 · " + ("✨ NOVO" if CASA_ABERTA else "🗓️ RETORNA EM 01/02/2027"), key="tile_casa", on_click=_ir_casa_tela, args=("porta",), use_container_width=True)
+    st.button("🚪 CONHECER" if CASA_ABERTA else "🗓️ RETORNA EM 01/02/2027", key="casa_conhecer", on_click=_ir_casa_tela, args=("porta",), use_container_width=True, type="primary")
     # o Sábado em 1985 fica só na barra lateral (sem bloco e sem aba na página inicial)
     # abas de tipo de jogo: a pessoa toca numa aba e a grade mostra só os jogos daquele tipo
     atalho = st.pills("Tipos", ["🎮 Todos", "🎰 Cassino", "👾 Console 8 Bits", "🃏 Cartas", "🔤 Palavras", "⚽ Esporte", "🏎️ Corrida", "🎯 Tiro", "🧩 Quebra-cabeça", "♟️ Tabuleiro", "🧠 Raciocínio", "💥 Ação",
@@ -48764,7 +48764,7 @@ st.sidebar.markdown("""<style>
 .st-key-btn_casa button p{font-weight:900;font-size:1rem;letter-spacing:1px;text-shadow:0 2px 6px #000}
 @keyframes casaBrilho{0%,100%{box-shadow:0 6px 18px rgba(232,170,60,.30)}50%{box-shadow:0 6px 28px rgba(255,190,80,.6)}}
 </style>""".replace("@@B64@@", CAPAS.get(CASA_NOME, "")), unsafe_allow_html=True)
-st.sidebar.button("🚪 A CASA DOS AGENTES DE IA  ·  +18  ·  " + ("✨ NOVO" if CASA_ABERTA else "🗓️ RETORNA EM 01/01/2027"), key="btn_casa", on_click=_ir_casa_tela, args=("porta",), use_container_width=True,
+st.sidebar.button("🚪 A CASA DOS AGENTES DE IA  ·  +18  ·  " + ("✨ NOVO" if CASA_ABERTA else "🗓️ RETORNA EM 01/02/2027"), key="btn_casa", on_click=_ir_casa_tela, args=("porta",), use_container_width=True,
                   help="Uma aventura +18 de mistério, sedução e estratégia, com personagens movidos por inteligência artificial")
 st.sidebar.markdown("<style>.st-key-btn_s85 button{background:url(data:image/webp;base64," + CAPAS.get(SABADO_NOME, "") + ") center/cover;aspect-ratio:16/9;min-height:0;height:auto;border:2px solid #ff4fa0;border-radius:12px;"
                     "display:flex;align-items:flex-end;justify-content:center;padding:0;overflow:hidden;box-shadow:0 6px 18px rgba(255,79,160,.35)}.st-key-btn_s85 button:hover{filter:brightness(1.12);border-color:#ffd54f}"
