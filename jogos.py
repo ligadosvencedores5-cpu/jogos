@@ -36964,11 +36964,12 @@ function atualizar(dt){
   trocaAuto(dt);
   const p = meu(sel);
   if (p) { const comBola = bola.dono === p;
-    if (comBola && !p.tinhaBola) { p.passos = PASSOS_MAX; p.distPasso = 0; p.domina = .7; p.avisouPassos = false; p.vx *= .2; p.vy *= .2; }   // domina: freia com a bola colada   // acabou de receber: 4 passos com a bola colada
+    if (comBola && !p.tinhaBola) { p.passos = PASSOS_MAX; p.distPasso = 0; p.domina = .7; p.avisouPassos = false; p.vx *= .2; p.vy *= .2; p.girouEu = false; }
+    if (comBola && (teclas.esq || teclas.dir)) p.girouEu = true;   // você girou: o jogo não desvira mais sozinho   // domina: freia com a bola colada   // acabou de receber: 4 passos com a bola colada
     p.tinhaBola = comBola; jog.forEach(q => { if (q !== p) q.tinhaBola = false; });
     const giro = comBola ? 4.6 : 3.6;
     if (teclas.esq) p.ang -= giro*dt; if (teclas.dir) p.ang += giro*dt;
-    if (comBola && p.domina > 0) { p.domina -= dt; p.vx *= .8; p.vy *= .8; if (!teclas.esq && !teclas.dir) girarPara(p, angPara(p, {x: MEIO, y: TOPO}), 12, dt); }   // domínio orientado: vira de frente para o gol adversário   // domínio orientado: já ajeita para o ataque
+    if (comBola && p.domina > 0) { p.domina -= dt; p.vx *= .8; p.vy *= .8; if (!p.girouEu && !saidaPendente) girarPara(p, angPara(p, {x: MEIO, y: TOPO}), 12, dt); }   // domínio orientado: vira de frente para o gol adversário   // domínio orientado: já ajeita para o ataque
     const passeVindo = !bola.dono && bola.ultimo && bola.ultimo.t === 0 && bola.ultimo !== p && Math.hypot(bola.vx, bola.vy) > 40;
     if (passeVindo && !teclas.acao && !teclas.esq && !teclas.dir) { if (bola.alvo && bola.alvo.q === p) mover(p, bola.alvo.x, bola.alvo.y, CORRE, dt);
       else { const db = Math.hypot(bola.x - p.x, bola.y - p.y); if (db < 150) mover(p, bola.x, bola.y, CORRE, dt);   // a bola chegando: ele vai ao encontro dela
