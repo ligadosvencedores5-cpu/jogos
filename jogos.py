@@ -12159,7 +12159,11 @@ O 2 e o coringa completam jogos. Canastra = 7 cartas. Quem acabar as cartas pega
 
 **🏃 Movimentação:** quando o seu time tem a bola, os companheiros procuram espaço sozinhos: o pivô se oferece entre os zagueiros, os alas abrem e atacam as costas da defesa, o meia procura o buraco à sua frente e o fixo fica de opção de recuo. Quem está muito marcado dá um pique curto para se soltar.
 
-**⭐ O camisa 10 driblador:** cada time tem um, de camisa dourada com uma estrela. Com a bola nos pés dele, **segure ESPAÇO** (ou 🏃) para ele avançar: se aparecer um marcador na frente, **ele dribla sozinho** para o lado livre. Também dá para escolher o lado com **← + ↑** ou **→ + ↑** juntos: ele dribla o marcador e avança por aquele lado. **No máximo 2 dribles por jogada**, ou seja, passa por até 2 jogadores; depois tem que tocar ou chutar. Contra time [G] o drible falha mais. O 10 adversário também dribla, com as mesmas regras. Sem marcador perto, ↑ continua sendo passe.
+**⭐ O camisa 10 driblador:** cada time tem um, de camisa dourada com uma estrela. Com a bola nos pés dele, **segure ESPAÇO** (ou 🏃) para ele avançar: se aparecer um marcador na frente, **ele dribla sozinho** para o lado livre. Também dá para escolher o lado com **← + ↑** ou **→ + ↑** juntos: ele dribla o marcador e avança por aquele lado. O seu 10 **corre com a bola o quanto quiser** e, depois de cada drible, já fica **de frente para o gol**. **No máximo 2 dribles por jogada**, ou seja, passa por até 2 jogadores; depois do 2º drible ele **não corre mais** e tem que tocar ou chutar. Contra time [G] o drible falha mais. O 10 adversário também dribla, com as mesmas regras. Sem marcador perto, ↑ continua sendo passe.
+
+**🚶 Passos com a bola:** os jogadores comuns dão até **4 passos** com a bola colada no pé (as **4 bolinhas azuis** em cima do jogador). Quando elas se apagam, ele não anda mais com a bola: **tem que tocar ou chutar**. O camisa 10 corre sem limite até o 2º drible, por isso não mostra bolinhas; depois do 2º drible aparecem as bolinhas apagadas.
+
+**👀 Sem textos na quadra:** para não atrapalhar a imagem, os avisos de jogada (passos acabados, limite de dribles, desarme no drible) não aparecem escritos: o jogo avisa com **sons curtos** e com as bolinhas. As regras completas ficam aqui e no botão **📜 Regras**.
 
 **🥅 Pênaltis:** são **5 cobranças para cada lado**. Se continuar empatado, as cobranças ficam **alternadas**: quando um acerta e o outro erra, quem errou está eliminado. Se um lado já não tiver como alcançar o outro antes da 5ª cobrança, a disputa acaba ali.
 - Na **sua cobrança**, a mira passeia pelo gol: aperte **ESPAÇO** (ou toque) na hora certa. No canto é difícil de pegar, mas pode ir para fora.
@@ -36971,8 +36975,8 @@ function atualizar(dt){
         else { const [ix, iy] = maisPertoDaLinha(p); mover(p, ix, iy, ANDA*1.5, dt); } } }
     else if (teclas.acao && !saidaPendente && comBola) {   // condução: até 4 passos com a bola colada no pé
       if (p.passos > 0) { tEspaco += dt; const v = tEspaco > .25 ? ANDA*1.35 : ANDA*1.1; p.vx = Math.cos(p.ang)*v; p.vy = Math.sin(p.ang)*v; p.distPasso += v*dt;
-        if (p.distPasso >= TAM_PASSO) { p.distPasso -= TAM_PASSO; p.passos--; bip(260 + p.passos*40, .04, 'triangle', .035); } }
-      else { p.vx *= .6; p.vy *= .6; if (!p.avisouPassos) { p.avisouPassos = true; texto('Passe ou chute!', p.x, p.y - 30, '#ffd60a'); } } }
+        if (p.distPasso >= TAM_PASSO) { p.distPasso -= TAM_PASSO; if (p.craque && !p.gk && (p.dribles || 0) < MAX_DRIB) p.passos = PASSOS_MAX; else { p.passos--; bip(260 + p.passos*40, .04, 'triangle', .035); } } }   // ⭐ o 10 corre à vontade até o 2º drible
+      else { p.vx *= .6; p.vy *= .6; if (!p.avisouPassos) { p.avisouPassos = true; bip(220, .08, 'triangle', .04); } } }
     else if (teclas.acao && !saidaPendente) { tEspaco += dt; const v = tEspaco > .35 ? CORRE : ANDA; p.vx = Math.cos(p.ang)*v; p.vy = Math.sin(p.ang)*v; } else { tEspaco = 0; const fr = comBola ? .45 : .75; p.vx *= fr; p.vy *= fr; }
     if (teclas.passe || teclas.chute) carga = Math.min(1, carga + dt*1.1); }
   if (saidaPendente) {
@@ -37198,8 +37202,8 @@ function jogadorMotor(p, rel){
     const ax = p.x + Math.cos(p.ang)*comp, ay = p.y + Math.sin(p.ang)*comp; ctx.fillStyle = ctx.strokeStyle; ctx.beginPath();
     ctx.moveTo(ax + Math.cos(p.ang)*8, ay + Math.sin(p.ang)*8); ctx.lineTo(ax + Math.cos(p.ang + 2.4)*8, ay + Math.sin(p.ang + 2.4)*8); ctx.lineTo(ax + Math.cos(p.ang - 2.4)*8, ay + Math.sin(p.ang - 2.4)*8); ctx.fill();
     if (forca > 0) { ctx.strokeStyle = forca > .8 ? '#ff5252' : '#5be08a'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(p.x, p.y, 25, -Math.PI/2, -Math.PI/2 + forca*2*Math.PI); ctx.stroke(); }
-    if (bola.dono === p && p.passos != null) { for (let i = 0; i < PASSOS_MAX; i++) { ctx.fillStyle = i < p.passos ? '#7df9ff' : 'rgba(255,255,255,.18)'; ctx.beginPath(); ctx.arc(p.x - 15 + i*10, p.y - 34, 3.8, 0, 7); ctx.fill(); ctx.strokeStyle = 'rgba(0,0,0,.5)'; ctx.lineWidth = 1; ctx.stroke(); }
-      if (!p.passos) { ctx.fillStyle = '#ffd60a'; ctx.font = 'bold 10px system-ui'; ctx.textAlign = 'center'; ctx.fillText('passe/chute', p.x, p.y - 42); } } }
+    if (bola.dono === p && p.passos != null && !(p.craque && !p.gk && p.t === 0 && (p.dribles || 0) < MAX_DRIB)) { for (let i = 0; i < PASSOS_MAX; i++) { ctx.fillStyle = i < p.passos ? '#7df9ff' : 'rgba(255,255,255,.18)'; ctx.beginPath(); ctx.arc(p.x - 15 + i*10, p.y - 34, 3.8, 0, 7); ctx.fill(); ctx.strokeStyle = 'rgba(0,0,0,.5)'; ctx.lineWidth = 1; ctx.stroke(); }
+    } }
   const passo = Math.sin(rel*14 + p.n)*Math.min(1, Math.hypot(p.vx, p.vy)/60)*5;
   ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.ang);
   ctx.fillStyle = '#222'; ctx.beginPath(); ctx.ellipse(4 + passo, -6, 5, 3.5, 0, 0, 7); ctx.ellipse(4 - passo, 6, 5, 3.5, 0, 0, 7); ctx.fill();
@@ -37559,7 +37563,8 @@ function telaRegras(){ tela('<h1 style="font-size:22px">📜 Regras da Copa do B
   '<li><b>A linha amarela</b> no pé do seu jogador é a <b>mira</b>: segurando ↑ ela cresce (passe mais forte); segurando ↓ fica vermelha (chute mais forte).</li>' +
   '<li><b>Passe e domínio:</b> quem recebe vai ao encontro da bola, domina e já vira de frente para o gol adversário.</li>' +
   '<li><b>Movimentação:</b> com a bola no seu time, os companheiros procuram espaço sozinhos (pivô entre os zagueiros, alas abrindo, fixo de recuo).</li>' +
-  '<li><b>⭐ O camisa 10 driblador</b> (camisa dourada com estrela): com a bola e um marcador perto, segure <b>ESPAÇO</b> para avançar: com marcador na frente, ele dribla sozinho para o lado livre (ou escolha o lado com <b>← + ↑</b> / <b>→ + ↑</b>). <b>No máximo 2 dribles por jogada</b> (passa por até 3 jogadores). Contra [G] falha mais. O 10 adversário também dribla.</li>' +
+  '<li><b>⭐ O camisa 10 driblador</b> (camisa dourada com estrela): com a bola e um marcador perto, segure <b>ESPAÇO</b> para avançar: com marcador na frente, ele dribla sozinho para o lado livre (ou escolha o lado com <b>← + ↑</b> / <b>→ + ↑</b>). <b>No máximo 2 dribles por jogada</b> (passa por até 2 jogadores). O seu 10 corre com a bola o quanto quiser e, depois de cada drible, já fica de frente para o gol; depois do 2º drible ele não corre mais: tem que tocar ou chutar. Contra [G] falha mais. O 10 adversário também dribla.</li>' +
+  '<li><b>🚶 Passos com a bola:</b> os outros jogadores dão até 4 passos com a bola (as 4 bolinhas azuis em cima dele). Apagaram: toque ou chute. Os avisos de jogada não aparecem escritos na quadra: o jogo avisa com sons curtos.</li>' +
   '<li><b>Pênaltis:</b> 5 cobranças para cada lado; se empatar, alternadas: um acertou e o outro errou, quem errou está eliminado. Sua cobrança: ESPAÇO (ou toque) quando a mira estiver no canto. Cobrança do adversário: escolha o canto ← · ↑ meio · →.</li>' +
   '<li><b>Força:</b> <b>[G]</b> time grande (forte), <b>[M]</b> médio, <b>[P]</b> pequeno (fraco). Seu time é [M].</li>' +
   '<li><b>Outros jogos</b> ao vivo embaixo da quadra (e, no computador, também ao lado), com faixa amarela a cada gol.</li>' +
@@ -37590,13 +37595,14 @@ const MAX_DRIB = 2;
 function marcarCraques(){ for (const t of [0, 1]) { const c = jog.filter(q => q.t === t && !q.gk); c.forEach(q => { q.craque = false; q.dribles = 0; q.drible = null; q.tonto = 0; });
   const k = c.find(q => papelDe(q)[4] === 'MEI') || c.find(q => papelDe(q)[4] === 'PIV') || c[0]; if (k) k.craque = true; } }
 function marcadorPerto(p, raio = 64){ let m = null, md = raio; for (const q of jog) if (q.t !== p.t && !q.gk) { const d = Math.hypot(q.x - p.x, q.y - p.y); if (d < md) { md = d; m = q; } } return m; }
-function drible(p, lado){ if ((p.dribles || 0) >= MAX_DRIB) { if (p.t === 0) texto('🚫 Já foram ' + MAX_DRIB + ' dribles: toque ou chute!', p.x, p.y - 28, '#ff8a80'); return true; }
+function drible(p, lado){ if ((p.dribles || 0) >= MAX_DRIB) { if (p.t === 0) bip(180, .08, 'square', .04); return true; }
   const m = marcadorPerto(p); if (!m) return false;   // sem marcador por perto: a seta ↑ continua sendo passe
   p.dribles = (p.dribles || 0) + 1; const a = p.ang + lado*.6;
   const chance = p.t === 0 ? Math.max(.55, Math.min(.92, 1.08 - .32*F().roubo)) : Math.max(.5, Math.min(.78, .3 + .4*F().f));   // contra time [G] o drible falha mais
   if (Math.random() > chance) { bola.dono = m; bola.ultimo = m; m.cd = 0; p.cd = .6; p.drible = null; bip(300, .06, 'square', .05);
-    texto('Desarmado no drible!', m.x, m.y - 26, m.t === 0 ? '#7df9ff' : '#ffb3b3'); if (m.t === 0 && autoTroca) sel = m.n; return true; }
-  p.ang = a; p.drible = {t: .42, vx: Math.cos(a)*CORRE*1.3, vy: Math.sin(a)*CORRE*1.3}; m.tonto = .9; m.vx *= .2; m.vy *= .2;
+    if (m.t === 0 && autoTroca) sel = m.n; return true; }
+  p.ang = a; p.drible = {t: .42, vx: Math.cos(a)*CORRE*1.3, vy: Math.sin(a)*CORRE*1.3, gol: p.t === 0}; m.tonto = .9; m.vx *= .2; m.vy *= .2;
+  if (p.t === 0) { if (p.dribles >= MAX_DRIB) { p.passos = 0; p.avisouPassos = false; } else p.passos = PASSOS_MAX; }   // passou pelo 2º: agora só toque ou chute
   festa[p.t] = Math.max(festa[p.t], .8); bip(880, .05, 'triangle', .05); setTimeout(() => bip(1180, .05, 'triangle', .04), 60);
   return true; }
 function tentaDrible(k){ const p = meu(sel); if (!p || !p.craque || bola.dono !== p || estado !== 'jogando' || saidaPendente || est !== 'jogo') return false;
@@ -37605,17 +37611,18 @@ function tentaDrible(k){ const p = meu(sel); if (!p || !p.craque || bola.dono !=
   if (!lado) return false; if (!drible(p, lado)) return false; teclas.passe = false; teclas.esq = teclas.dir = false; carga = 0; return true; }
 let donoAnt = null;
 function driblesPasso(dt){ if (bola.dono !== donoAnt) { donoAnt = bola.dono; if (donoAnt) donoAnt.dribles = 0; }   // uma jogada nova: zera os dribles
-  for (const q of jog) if (q.drible) { q.drible.t -= dt; if (q.drible.t > 0) { q.vx = q.drible.vx; q.vy = q.drible.vy; } else if (q.drible.t < -.3) q.drible = null; }
+  for (const q of jog) if (q.drible) { q.drible.t -= dt; if (q.drible.t > 0) { q.vx = q.drible.vx; q.vy = q.drible.vy; }
+    else { if (q.drible.gol && bola.dono === q) girarPara(q, angPara(q, {x: MEIO, y: TOPO}), 14, dt);   // passou pelo marcador: vira de frente para o gol
+      if (q.drible.t < -.3) { if (q.drible.gol && bola.dono === q) q.ang = angPara(q, {x: MEIO, y: TOPO}); q.drible = null; } } }
   const d = bola.dono; if (d && d.t === 1 && d.craque && !d.gk && !(d.drible && d.drible.t > -.3) && (d.dribles || 0) < MAX_DRIB) { const m = marcadorPerto(d, 46); if (m && Math.random() < 1.7*dt) drible(d, Math.random() < .5 ? -1 : 1); }
   // ⭐ o seu camisa 10: segurando ESPAÇO ele avança com a bola; apareceu um marcador na frente, ele dribla sozinho para o lado livre
   if (d && d.t === 0 && d.craque && !d.gk && d.n === sel && teclas.acao && !teclas.passe && !teclas.chute && estado === 'jogando' && !saidaPendente && est === 'jogo' && !(d.drible && d.drible.t > -.3) && (d.dribles || 0) < MAX_DRIB) {
     const fx = Math.cos(d.ang), fy = Math.sin(d.ang); let m = null, md = 58;
     for (const q of jog) if (q.t !== d.t && !q.gk) { const dx = q.x - d.x, dy = q.y - d.y, dd = Math.hypot(dx, dy) || 1; if (dd < md && (dx*fx + dy*fy)/dd > .55) { md = dd; m = q; } }
-    if (m) { const lado = fx*(m.y - d.y) - fy*(m.x - d.x) > 0 ? -1 : 1; drible(d, lado); if (bola.dono === d) d.passos = Math.max(d.passos || 0, PASSOS_MAX - 1); } } }
+    if (m) { const lado = fx*(m.y - d.y) - fy*(m.x - d.x) > 0 ? -1 : 1; drible(d, lado); } } }
 function jogador(p, rel){ jogadorMotor(p, rel); if (!p.craque || p.gk) return;
   ctx.strokeStyle = p.t === 0 ? COR_EU : F().cor; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.arc(p.x, p.y, 15.5, 0, 7); ctx.stroke();
-  ctx.font = '13px system-ui'; ctx.textAlign = 'center'; ctx.fillText('⭐', p.x, p.y - 19);
-  if (p.t === 0 && bola.dono === p && (p.dribles || 0) > 0) { ctx.font = 'bold 10px system-ui'; ctx.fillStyle = '#ffd34d'; ctx.fillText((MAX_DRIB - p.dribles) + ' drible' + (MAX_DRIB - p.dribles === 1 ? '' : 's'), p.x, p.y + 28); } }
+  ctx.font = '13px system-ui'; ctx.textAlign = 'center'; ctx.fillText('⭐', p.x, p.y - 19); }
 """
 
 
@@ -48182,26 +48189,25 @@ def tela_entrada():
                     st.rerun()
                 else:
                     st.error(erro)
-    with meio:   # como conseguir a chave Groq, passo a passo
-        st.markdown("""<div style='background:linear-gradient(135deg,#1a1033,#2d1b5e);color:#fff;border:1px solid #7c4dff;border-radius:14px;padding:16px 18px;margin-top:10px;box-shadow:0 6px 20px rgba(124,77,255,.25)'>
-<div style='font:900 17px system-ui;margin-bottom:8px'>🔑 Não tem a chave Groq? É grátis e leva 1 minuto</div>
-<div style='font-size:15px;line-height:1.7'>
-1️⃣ Abra o site <b>console.groq.com/keys</b> (botão abaixo).<br>
-2️⃣ Entre com a sua conta <b>Google</b> ou com seu <b>e-mail</b>. Não pede cartão.<br>
-3️⃣ Clique em <b>Create API Key</b>, dê um nome qualquer (por exemplo, <i>recreio</i>) e confirme.<br>
-4️⃣ <b>Copie a chave</b> que aparece. Ela começa com <code style='background:#0006;color:#ffd54f;padding:1px 6px;border-radius:4px'>gsk_</code> e só é mostrada uma vez.<br>
-5️⃣ Volte aqui, cole no campo <b>Chave Groq</b>, escreva seu nome e clique em <b>Entrar</b>.
-</div>
-<div style='font-size:13px;opacity:.8;margin-top:8px'>🔒 A chave fica só nesta sessão e não é salva. É ela que dá vida aos personagens que conversam com você nos jogos.</div>
+    with meio:   # como conseguir a chave Groq, passo a passo (texto e visual iguais aos do site)
+        st.markdown("""<div style='background:#fff;color:#1f2937;border:1px solid #e5e7eb;border-radius:14px;padding:18px 20px;margin-top:12px;font-family:Inter,system-ui,sans-serif;font-size:15px;line-height:1.65'>
+<div style='font-weight:800;font-size:16px;margin-bottom:4px'>🔑 Crie sua chave gratuitamente</div>
+<div>Para utilizar os módulos, você precisará de uma chave gratuita da Groq, que permite o funcionamento da Inteligência Artificial.</div>
+<div>1.Acesse <a href='https://console.groq.com/keys' target='_blank' style='color:#2563eb;text-decoration:underline'>console.groq.com/keys</a></div>
+<div>2.Clique em Create API Key</div>
+<div>3.Em Display Name, digite seu nome</div>
+<div>4.Clique em Submit</div>
+<div>5.Clique em Copy para copiar sua chave</div>
+<div>6.Cole a chave no campo indicado do módulo, junto com seu nome</div>
+<a href='https://console.groq.com/keys' target='_blank' style='display:block;text-align:center;margin:12px 0 14px;padding:12px;border-radius:12px;background:linear-gradient(90deg,#16a34a,#0ea5e9);color:#fff;font-weight:800;text-decoration:none'>🔑 Criar minha chave grátis →</a>
+<div style='font-weight:800;font-size:16px;margin-bottom:4px'>💡 Dicas</div>
+<div style='margin-bottom:12px'>Cada chave possui uma cota generosa de uso gratuito, renovada diariamente. Se atingir o limite, crie outra chave com outro e-mail em <a href='https://console.groq.com/keys' target='_blank' style='color:#2563eb;text-decoration:underline'>console.groq.com/keys</a>.</div>
+<div style='font-weight:800;font-size:16px;margin-bottom:4px'>😴 Agente em modo de repouso</div>
+<div>Se o módulo ficar sem uso por um tempo, aparecerá:</div>
+<div>"Zzzz — This app has gone to sleep due to inactivity. Would you like to wake it back up?"</div>
+<div>Clique em Yes, get this app back up! e aguarde alguns segundos.</div>
+<div style='display:inline-block;margin-top:14px;padding:7px 16px;border-radius:999px;background:#dcfce7;border:1px solid #16a34a;color:#166534;font-weight:800;font-size:14px;letter-spacing:.5px'>🛡️ ACESSO ATIVO</div>
 </div>""", unsafe_allow_html=True)
-        st.link_button("🔑 Criar minha chave grátis na Groq", "https://console.groq.com/keys", use_container_width=True, type="primary")
-        st.markdown("""<div style='background:linear-gradient(135deg,#0d2137,#123a5c);color:#fff;border:1px solid #4fc3f7;border-radius:14px;padding:14px 18px;margin-top:12px;box-shadow:0 6px 20px rgba(79,195,247,.2)'>
-<div style='font:900 17px system-ui;margin-bottom:6px'>😴 Agente em modo de repouso</div>
-<div style='font-size:15px;line-height:1.6'>Se o módulo ficar sem uso por um tempo, aparecerá:<br>
-<i style='color:#b3e5fc'>"Zzzz — This app has gone to sleep due to inactivity. Would you like to wake it back up?"</i><br>
-Clique em <b>Yes, get this app back up!</b> e aguarde alguns segundos.</div>
-</div>""", unsafe_allow_html=True)
-
 
 def sair():
     for k in list(S.keys()):
