@@ -10814,7 +10814,7 @@ INSTRUCOES = {
 - Simulação educativa com empresas fictícias; não é recomendação de investimento.
 """,
     "🛗 Espião do Elevador": """
-**Estilo 1983, da seção 🕹️ Nostalgia.** Desça o prédio do telhado à garagem pelos elevadores. Entre nas **portas vermelhas** para pegar os documentos secretos e fuja dos agentes que saem das portas azuis. Pule, abaixe e atire; no fim, fuja de carro.
+**Estilo 1983, da seção 👾 Console 8 Bits.** Desça o prédio do telhado à garagem pelos elevadores. Entre nas **portas vermelhas** para pegar os documentos secretos e fuja dos agentes que saem das portas azuis. Pule, abaixe e atire; no fim, fuja de carro.
 - Controles: direcional ◀▲▼▶, botões **A** e **B** e **START**. No computador: setas, X/espaço (A), Z (B) e Enter (START).
 - No fim da partida, se bater um recorde, coloque suas **três iniciais**, como nos fliperamas de antigamente.
 """,
@@ -47772,7 +47772,6 @@ CATEGORIAS = {
         "🚗 Carrinho Bate-Bate": jogo_batebate,
         "🎡 Roda-Gigante": jogo_rodagigante,
         "⚽ Golzinho de Rua": jogo_golzinho,
-        "🛗 Espião do Elevador": lambda: jogo_nostalgia("espiao"),
         "👻 Come-Come do Labirinto": lambda: jogo_nostalgia("comecome"),
         "🐸 Travessia do Sapo": lambda: jogo_nostalgia("sapo"),
         "🦍 O Gorila e os Barris": lambda: jogo_nostalgia("gorila"),
@@ -47786,6 +47785,7 @@ CATEGORIAS = {
     },
     "👾 Console 8 Bits": {
         "🧢 Aventura do Tito": lambda: jogo_nostalgia("tito"),
+        "🛗 Espião do Elevador": lambda: jogo_nostalgia("espiao"),
         "🌴 Aventureiro da Selva": lambda: jogo_nostalgia("selva"),
         "✈️ Patrulha do Rio": lambda: jogo_nostalgia("rio"),
         "🌙 Rali Dia e Noite": lambda: jogo_nostalgia("rali"),
