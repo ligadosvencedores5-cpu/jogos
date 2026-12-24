@@ -20,6 +20,12 @@ import streamlit.components.v1 as components
 
 st.set_page_config(page_title="Recreio", page_icon="🎮", layout="centered")
 S = st.session_state
+# a barra branca do topo do Streamlit cobria o placar dos jogos ao rolar a página: fica transparente (os botões dela continuam funcionando)
+st.markdown("""<style>
+header[data-testid="stHeader"]{background:transparent!important;box-shadow:none!important;pointer-events:none}
+header[data-testid="stHeader"] *{pointer-events:auto}
+[data-testid="stDecoration"]{display:none!important}
+</style>""", unsafe_allow_html=True)
 
 
 def css_botoes(altura_px: int, fonte_rem: float):
@@ -36830,6 +36836,12 @@ addEventListener('keydown', e => { if (e.target && /INPUT|TEXTAREA|SELECT/.test(
   teclas[k] = true; if (k === 'passe' || k === 'chute') carga = 0; });
 addEventListener('keyup', e => { if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return; const k = MAPA_F[e.code]; if (!k) return; e.preventDefault();
   if (teclas[k] && (k === 'passe' || k === 'chute')) soltarPasse(k === 'chute'); teclas[k] = false; });
+// clicou fora do campo (ou trocou de aba): o teclado deixa de chegar ao jogo. Solta as teclas presas e pausa, para ninguém "travar".
+function pausaPorFoco(){ for (const k in teclas) teclas[k] = false; carga = 0;
+  if (est !== 'jogo' || estado !== 'jogando') return; estado = 'pausa';
+  tela('<h1>⏸️ Pausa</h1><p>Você clicou fora do campo, então o jogo pausou para os seus jogadores não ficarem parados.</p><button id="bj">▶️ Continuar</button>');
+  const b = $('bj'); if (b) b.onclick = () => { estado = 'jogando'; fecharTela(); cv.focus(); }; }
+addEventListener('blur', pausaPorFoco); document.addEventListener('visibilitychange', () => { if (document.hidden) pausaPorFoco(); });
 document.querySelectorAll('[data-k]').forEach(b => { const k = b.dataset.k;
   b.addEventListener('pointerdown', e => { e.preventDefault(); audio(); if (k === 'tatica') { if (estado === 'jogando') trocarEsquema(); return; }
     b.setPointerCapture(e.pointerId); if (tentaDrible(k)) return; if (k === 'passe' && teclas.acao && bomba()) return; teclas[k] = true; if (k === 'passe' || k === 'chute') carga = 0; });
