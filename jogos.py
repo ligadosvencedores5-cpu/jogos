@@ -12175,6 +12175,8 @@ O 2 e o coringa completam jogos. Canastra = 7 cartas. Quem acabar as cartas pega
 - Na **sua cobrança**, a mira passeia pelo gol: aperte **ESPAÇO** (ou toque) na hora certa. No canto é difícil de pegar, mas pode ir para fora.
 - Na **cobrança do adversário**, você é o goleiro: escolha o canto com **←**, **↑** (meio) ou **→** (ou toque à esquerda, no meio ou à direita).
 
+**🥅 Pênaltis · só brincadeira:** no menu da Copa há o botão **🥅 Pênaltis · só brincadeira**. Ele abre uma disputa de pênaltis avulsa contra o time que você escolher (ou sorteado), fora da Copa: **não conta** para campeonato, recordes nem arquivo. Dá para jogar mesmo sem ter criado a Copa.
+
 **💾 Arquivo .json (salvar e continuar):** o botão **Baixar arquivo** guarda tudo: todas as Copas (N° 01, 02, 03...), todos os jogos com os placares, os artilheiros e os recordes. Pode parar depois de qualquer jogo, por exemplo depois das oitavas; quando voltar, use **📂 Carregar arquivo** e a Copa continua de onde parou. O jogo também fica salvo neste navegador.
 
 **🏅 Recordes:** mais Copas do Brasil, artilharia, time mais vitorioso, maior goleada, maior tempo invicto (jogos sem perder) e mais vitórias consecutivas.
@@ -37362,7 +37364,7 @@ function atualizaPen(dt){ const P_ = pen; P_.t += dt;
       P_.kicks.push({lado, gol}); if (lado === 'a') P_.nA++; else P_.nB++;
       if (gol === meuChute) acorde([523, 784]); else bip(150, .3, 'sawtooth', .05);
       P_.fase = 'resultado'; P_.t = 0; } }
-  else if (P_.fase === 'resultado' && P_.t > 1.5) { const fimP = penAcabou(); if (fimP) { const cf = P_.cf; cf.pen = [P_.ga, P_.gb]; cf.venc = P_.ga > P_.gb ? cf.a : cf.b; pen = null; est = 'menu'; fechaFase(); return; }
+  else if (P_.fase === 'resultado' && P_.t > 1.5) { const fimP = penAcabou(); if (fimP) { if (P_.amistoso) return fimBrincadeira(P_); const cf = P_.cf; cf.pen = [P_.ga, P_.gb]; cf.venc = P_.ga > P_.gb ? cf.a : cf.b; pen = null; est = 'menu'; fechaFase(); return; }
     P_.vez = P_.vez === 'eu' ? 'adv' : 'eu'; preparaCobranca(); } }
 function penAcabou(){ const {ga, gb, nA, nB} = pen; if (nA <= 5 && nB <= 5) { const restA = 5 - nA, restB = 5 - nB; if (ga + restA < gb || gb + restB < ga) return true; if (nA === 5 && nB === 5 && ga !== gb) return true; return false; }
   return nA === nB && ga !== gb; }
@@ -37414,6 +37416,24 @@ function baixar(){ const txt = JSON.stringify(D), a0 = D.atual, nome = 'copa_do_
   const b = $('txtArq'); if (b) b.innerHTML = '<p style="font-size:11px;margin:4px 0">Se o download não começou, copie o texto e salve num arquivo <b>' + nome + '</b>:</p><textarea readonly style="width:100%;height:60px;font-size:10px" onclick="this.select()">' + esc(txt) + '</textarea>'; }
 function carregar(f){ if (!f) return; const fr = new FileReader(); fr.onload = () => { try { const d = JSON.parse(fr.result); if (!d || d.tipo !== 'copa_brasil' || !d.times || !d.atual) throw 0; D = d; salvarLocal(); aplicarMeuTime(); carregouArq = true; voltarMenu(); }
   catch (e) { const b = $('txtArq'); if (b) b.innerHTML = '<p style="color:#ff8a80">⚠️ Esse arquivo não é da Copa do Brasil.</p>'; } }; fr.readAsText(f); }
+
+// ---------------------------------------------------------- 🥅 disputa de pênaltis só por brincadeira (fora da Copa: nada fica registrado)
+const botaoBrincadeira = () => '<div style="margin-top:8px"><button class="sec" onclick="audio(); telaBrincadeira()" style="background:linear-gradient(90deg,#16a34a,#0ea5e9)">🥅 Pênaltis · só brincadeira</button></div>';
+let brinc = null;
+function telaBrincadeira(){ clearInterval(seqT); est = 'menu'; estado = 'entre';
+  const bt = (id) => '<button class="sec" style="margin:3px;min-width:44%" onclick="audio(); jogaBrincadeira(' + id + ')">' + esc(TIMES[id - 1][0]) + '</button>';
+  tela('<h1 style="font-size:22px">🥅 Disputa de pênaltis</h1><p style="font-size:13px">É só brincadeira: fica fora da Copa e <b>não conta</b> para campeonato, recordes nem arquivo. Escolha o adversário:</p>' +
+    '<button id="bj" onclick="audio(); jogaBrincadeira(0)">🎲 Sortear o adversário</button><div style="margin-top:6px">' + TIMES.map((t, i) => bt(i + 1)).join('') + '</div>' +
+    '<p style="font-size:12px;opacity:.85">Na sua cobrança, aperte ESPAÇO na hora certa. No gol, escolha o canto com ← ↑ →.</p><button class="sec" onclick="sairBrincadeira()">⬅️ Voltar</button>'); }
+function jogaBrincadeira(id){ if (!id) id = 1 + Math.floor(Math.random()*TIMES.length);
+  if (!brinc) brinc = {D: D, dono: !!D};
+  if (!D) { const d0 = D; novosDados({nome: 'Seu time', apelido: 'Os Brincalhões', estadio: 'Estádio', torcida: 'Torcida', mascote: {emoji: '⚽', nome: 'Bola'}, cor: '#c62828', cor2: '#ffffff'}); try { localStorage.removeItem(CHAVE); } catch (e) {} }
+  aplicarMeuTime(); brinc.adv = id;
+  iniciarPenaltis({a: 0, b: id, ida: null, volta: null, pen: null, venc: null}); pen.amistoso = true; }
+function fimBrincadeira(P_){ const venci = P_.ga > P_.gb; pen = null; est = 'menu'; estado = 'entre';
+  tela('<h1 style="font-size:24px">' + (venci ? '🏆 Você venceu!' : '😅 Não foi dessa vez') + '</h1><p style="font-size:22px"><b>' + esc(T(0).nome) + ' ' + P_.ga + ' x ' + P_.gb + ' ' + esc(TIMES[brinc.adv - 1][0]) + '</b></p><p style="font-size:13px">Disputa de brincadeira: não ficou registrada.</p>' +
+    '<button id="bj" onclick="audio(); jogaBrincadeira(brinc.adv)">🔁 Outra disputa</button><div style="margin-top:6px"><button class="sec" onclick="audio(); telaBrincadeira()">🔄 Trocar o adversário</button> <button class="sec" onclick="sairBrincadeira()">⬅️ Voltar</button></div>'); }
+function sairBrincadeira(){ pen = null; if (brinc) { D = brinc.dono ? brinc.D : null; brinc = null; if (D) aplicarMeuTime(); } voltarMenu(); }
 // ---------------------------------------------------------- criar o seu time
 let cria = {cor: '#c62828', cor2: '#ffffff', mascote: '🦁'};
 function telaCriar(){ const g = id => ($(id) && $(id).value) || '';
@@ -37424,7 +37444,7 @@ function telaCriar(){ const g = id => ($(id) && $(id).value) || '';
     '<b>📣 Apelido da torcida</b>' + inp('fTor', 'Ex.: Fiel Esperança', cria.torcida) + '<b>Mascote</b> ' + inp('fMasc', 'Nome do mascote (ex.: Leão Esperto)', cria.mascoteNome) +
     '<div>' + MASCOTES.map(m => '<span onclick="guardaCria(); cria.mascote=\'' + m + '\'; telaCriar()" style="font-size:24px;cursor:pointer;padding:2px 4px;border-radius:8px;' + (cria.mascote === m ? 'background:#4f7cff' : '') + '">' + m + '</span>').join('') + '</div>' +
     '<b>Cor principal</b><div>' + CORES.map(c => bol('cor', c, cria.cor === c)).join('') + '</div><b>Segunda cor</b><div>' + CORES.map(c => bol('cor2', c, cria.cor2 === c)).join('') + '</div></div>' +
-    '<button onclick="audio(); criarTime()">⚽ Começar a Copa N° 01</button><div style="margin-top:6px"><button class="sec" onclick="$(\'arq\').click()">📂 Já tenho um arquivo (.json)</button> <button class="sec" onclick="telaRegras()">📜 Regras</button></div><input id="arq" type="file" accept=".json,application/json" style="display:none" onchange="carregar(this.files[0])"><div id="txtArq"></div>'); }
+    '<button onclick="audio(); criarTime()">⚽ Começar a Copa N° 01</button><div style="margin-top:6px"><button class="sec" onclick="$(\'arq\').click()">📂 Já tenho um arquivo (.json)</button> <button class="sec" onclick="telaRegras()">📜 Regras</button></div>' + botaoBrincadeira() + '<input id="arq" type="file" accept=".json,application/json" style="display:none" onchange="carregar(this.files[0])"><div id="txtArq"></div>'); }
 function guardaCria(){ const g = id => ($(id) && $(id).value.trim()) || ''; cria.nome = g('fNome'); cria.apelido = g('fApe'); cria.estadio = g('fEst'); cria.torcida = g('fTor'); cria.mascoteNome = g('fMasc'); }
 function criarTime(){ guardaCria(); const nome = cria.nome || 'Esperança FC';
   novosDados({nome, apelido: cria.apelido || 'Os Guerreiros', estadio: cria.estadio || 'Estádio ' + nome, torcida: cria.torcida || 'Torcida ' + nome, mascote: {emoji: cria.mascote, nome: cria.mascoteNome || 'Mascote'}, cor: cria.cor, cor2: cria.cor2 === cria.cor ? '#ffffff' : cria.cor2});
@@ -37519,7 +37539,7 @@ function voltarMenu(){ clearInterval(seqT); est = 'menu'; if (!D) return telaCri
     (carregouArq ? '<p style="font-size:14px;color:#7CFC9A;margin:4px 0"><b>✅ Arquivo carregado! A sua Copa continua de onde parou.</b></p>' : '') +
     (encerrada ? '' : '<p style="font-size:13px">Agora: <b>' + FASES_C[a.fase] + '</b>' + (a.perna === 1 ? ' · falta o jogo de volta' : '') + '</p>') +
     (!encerrada && a.perna === 1 && meu ? resultadoMeu(meu, 0) + quadroConfrontos(a.confrontos, 'ida') : '') +
-    '<button id="bj" onclick="audio(); retomar()">' + txt + '</button>' + botoesArquivo()); }
+    '<button id="bj" onclick="audio(); retomar()">' + txt + '</button>' + botaoBrincadeira() + botoesArquivo()); }
 function retomar(){ const a = D.atual; if (D.edicoes.some(e => e.num === a.num)) { novaEdicao(); return telaSeq('sorteio'); }
   if (a.eliminado) return telaSeq('eliminado');
   if (a.perna === 2) { const meu = meuConfronto(); if (meu.venc == null) return telaSeq('penaltis'); return fechaFase(); }
@@ -37547,7 +37567,7 @@ function desenhaPen(rel){ const P_ = pen, cf = P_.cf, a = D.atual, adv = cf.a ==
   if (P_.bola) bolaP(P_.bola.x, P_.bola.y, 8 - 2*Math.min(1, P_.bola.t)); else bolaP(GX, TOPO + 300, 8);
   if (meuChute && P_.fase === 'mira') { const x = GX + P_.mira*(GW/2 + 22); ctx.strokeStyle = '#ffd60a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, TOPO + 4, 11, 0, 7); ctx.moveTo(x - 16, TOPO + 4); ctx.lineTo(x + 16, TOPO + 4); ctx.stroke(); }
   if (!meuChute && P_.fase === 'defende') { const e = P_.escolha; ctx.fillStyle = 'rgba(255,255,255,.13)'; if (e != null) ctx.fillRect(e === -1 ? CX : e === 1 ? CX + CW*2/3 : CX + CW/3, TOPO + 30, CW/3, 230); }
-  ctx.fillStyle = '#111827'; ctx.fillRect(0, 0, W, 80); ctx.textAlign = 'center'; ctx.fillStyle = '#ffd34d'; ctx.font = 'bold 13px system-ui'; ctx.fillText('🏆 COPA DO BRASIL N° ' + ed2(a.num) + ' · ' + FASES_C[a.fase] + ' · PÊNALTIS', W/2, 18);
+  ctx.fillStyle = '#111827'; ctx.fillRect(0, 0, W, 80); ctx.textAlign = 'center'; ctx.fillStyle = '#ffd34d'; ctx.font = 'bold 13px system-ui'; ctx.fillText(P_.amistoso ? '🥅 DISPUTA DE PÊNALTIS · SÓ BRINCADEIRA' : '🏆 COPA DO BRASIL N° ' + ed2(a.num) + ' · ' + FASES_C[a.fase] + ' · PÊNALTIS', W/2, 18);
   ctx.fillStyle = '#fff'; ctx.font = 'bold 22px system-ui'; ctx.fillText(nomeT(cf.a).slice(0, 16) + '  ' + P_.ga + ' x ' + P_.gb + '  ' + nomeT(cf.b).slice(0, 16), W/2, 46);
   ctx.font = 'bold 13px system-ui'; ctx.fillStyle = '#cfd6ff'; ctx.fillText(meuChute ? (P_.fase === 'mira' ? 'SUA COBRANÇA: aperte ESPAÇO (ou toque) quando a mira estiver no canto!' : '') : 'O ADVERSÁRIO VAI BATER: escolha o canto ← · ↑ meio · → (ou toque)', W/2, 70);
   for (const [lado, y] of [['a', 884], ['b', 920]]) { const ks = P_.kicks.filter(k => k.lado === lado); ctx.fillStyle = '#fff'; ctx.font = 'bold 13px system-ui'; ctx.textAlign = 'left'; ctx.fillText(nomeT(lado === 'a' ? cf.a : cf.b).slice(0, 20), 14, y + 5);
