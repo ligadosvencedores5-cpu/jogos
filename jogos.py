@@ -37412,7 +37412,7 @@ function telaRegras(){ tela('<h1 style="font-size:22px">📜 Regras da Copa do B
 function baixar(){ const txt = JSON.stringify(D), a0 = D.atual, nome = 'copa_do_brasil_' + T(0).nome.replace(/[^\w]+/g, '_') + '_n' + ed2(a0.num) + '_' + FASES_C[a0.fase].split(' ')[0].toLowerCase() + (a0.perna ? '_volta' : '_ida') + '.json';
   try { const url = URL.createObjectURL(new Blob([txt], {type: 'application/json'})), a = document.createElement('a'); a.href = url; a.download = nome; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000); } catch (e) {}
   const b = $('txtArq'); if (b) b.innerHTML = '<p style="font-size:11px;margin:4px 0">Se o download não começou, copie o texto e salve num arquivo <b>' + nome + '</b>:</p><textarea readonly style="width:100%;height:60px;font-size:10px" onclick="this.select()">' + esc(txt) + '</textarea>'; }
-function carregar(f){ if (!f) return; const fr = new FileReader(); fr.onload = () => { try { const d = JSON.parse(fr.result); if (!d || d.tipo !== 'copa_brasil' || !d.times || !d.atual) throw 0; D = d; salvarLocal(); aplicarMeuTime(); voltarMenu(); }
+function carregar(f){ if (!f) return; const fr = new FileReader(); fr.onload = () => { try { const d = JSON.parse(fr.result); if (!d || d.tipo !== 'copa_brasil' || !d.times || !d.atual) throw 0; D = d; salvarLocal(); aplicarMeuTime(); carregouArq = true; voltarMenu(); }
   catch (e) { const b = $('txtArq'); if (b) b.innerHTML = '<p style="color:#ff8a80">⚠️ Esse arquivo não é da Copa do Brasil.</p>'; } }; fr.readAsText(f); }
 // ---------------------------------------------------------- criar o seu time
 let cria = {cor: '#c62828', cor2: '#ffffff', mascote: '🦁'};
@@ -37511,11 +37511,14 @@ function telaSeq(tipo){ const a = D.atual; est = 'menu'; clearInterval(seqT);
     tela('<h1 style="font-size:24px">' + (camp ? '🏆 CAMPEÃO DA COPA DO BRASIL!' : '🥈 Vice-campeão') + '</h1>' + cabecalho() + resumoCopa(ed) +
       '<button id="bj" onclick="audio(); novaEdicao(); telaSeq(\'sorteio\')">🏆 Disputar a Copa N° ' + ed2(a.num + 1) + '</button>' + botoesArquivo()); } }
 // a tela de início: um botão só; dali em diante tudo é automático
+let carregouArq = false;
 function voltarMenu(){ clearInterval(seqT); est = 'menu'; if (!D) return telaCriar(); const a = D.atual;
   const encerrada = D.edicoes.some(e => e.num === a.num), meu = meuConfronto();
   let txt = encerrada ? '🏆 Disputar a Copa N° ' + ed2(a.num + 1) : a.fase === 0 && a.perna === 0 && !a.confrontos.some(c => c.ida) ? '🏆 Disputar a Copa N° ' + ed2(a.num) : '▶️ Continuar a Copa N° ' + ed2(a.num);
   tela('<h1 style="font-size:22px">🏆 Copa do Brasil</h1>' + cabecalho() + '<p style="font-size:13px">16 times · ida e volta · pênaltis no empate do agregado. Cada jogo dura 5 minutos e se joga igual à <b>Copa de Futsal</b> (o mesmo jeito de jogar). Depois de começar, a Copa segue sozinha: sorteio, ida, volta, pênaltis e a fase seguinte, até o título.</p>' +
+    (carregouArq ? '<p style="font-size:14px;color:#7CFC9A;margin:4px 0"><b>✅ Arquivo carregado! A sua Copa continua de onde parou.</b></p>' : '') +
     (encerrada ? '' : '<p style="font-size:13px">Agora: <b>' + FASES_C[a.fase] + '</b>' + (a.perna === 1 ? ' · falta o jogo de volta' : '') + '</p>') +
+    (!encerrada && a.perna === 1 && meu ? resultadoMeu(meu, 0) + quadroConfrontos(a.confrontos, 'ida') : '') +
     '<button id="bj" onclick="audio(); retomar()">' + txt + '</button>' + botoesArquivo()); }
 function retomar(){ const a = D.atual; if (D.edicoes.some(e => e.num === a.num)) { novaEdicao(); return telaSeq('sorteio'); }
   if (a.eliminado) return telaSeq('eliminado');
