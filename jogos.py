@@ -37358,9 +37358,15 @@ function atualizaPen(dt){ const P_ = pen; P_.t += dt;
     if (P_.t > P_.tChute) { const fa = T(pen.cf.a === 0 ? pen.cf.b : pen.cf.a).forca, fora = Math.random() < {P: .12, M: .08, G: .05}[fa], lado = [-1, 0, 1][Math.floor(Math.random()*3)];
       const x = fora ? GX + (Math.random() < .5 ? -1 : 1)*(GW/2 + 14 + Math.random()*16) : GX + lado*(lado ? 34 + Math.random()*26 : Math.random()*14 - 7);
       P_.dive = P_.escolha == null ? 0 : P_.escolha; P_.fase = 'voando'; P_.bola = {x: GX, y: CY0 + 300, tx: x, t: 0}; ruido(.08, .1); } }
-  if (P_.fase === 'voando') { const b = P_.bola; b.t += dt*2.6; const k = Math.min(1, b.t); b.x = GX + (b.tx - GX)*k; b.y = CY0 + 300 - 280*k; P_.kx = GX + P_.dive*48*Math.min(1, b.t*1.6);
+  if (P_.fase === 'voando') { const b = P_.bola; b.t += dt*2.6; const k = Math.min(1, b.t); b.x = GX + (b.tx - GX)*k; b.y = CY0 + 300 - 296*k; P_.kx = GX + P_.dive*48*Math.min(1, b.t*1.6);
     if (k >= 1) { const dentro = Math.abs(b.tx - GX) < GW/2 - 4, salvou = dentro && Math.abs(b.tx - P_.kx) < 30, gol = dentro && !salvou; P_.res = gol ? 'GOL' : salvou ? 'DEFENDEU' : 'FORA';
-      const meuChute = P_.vez === 'eu', lado = meuChute ? euSou() : (euSou() === 'a' ? 'b' : 'a'); if (gol) { if (lado === 'a') P_.ga++; else P_.gb++; }
+      P_.fase = 'entrando'; P_.te = 0; b.rx = (b.x >= P_.kx ? 1 : -1)*(90 + Math.random()*60); } }   // a bola chega na linha; agora entra na rede, bate no goleiro ou sai
+  else if (P_.fase === 'entrando') { const b = P_.bola; P_.te += dt;
+    if (P_.res === 'GOL') b.y = Math.max(CY0 - 10, b.y - 120*dt);                      // estufa a rede
+    else if (P_.res === 'DEFENDEU') { b.x += b.rx*dt; b.y += 230*dt; }                 // rebate no goleiro
+    else { b.y -= 200*dt; b.x += (b.tx > GX ? 1 : -1)*60*dt; }                        // passa ao lado da trave
+    if (P_.te > (P_.res === 'GOL' ? .42 : .5)) { const gol = P_.res === 'GOL', meuChute = P_.vez === 'eu', lado = meuChute ? euSou() : (euSou() === 'a' ? 'b' : 'a');
+      if (gol) { if (lado === 'a') P_.ga++; else P_.gb++; }
       P_.kicks.push({lado, gol}); if (lado === 'a') P_.nA++; else P_.nB++;
       if (gol === meuChute) acorde([523, 784]); else bip(150, .3, 'sawtooth', .05);
       P_.fase = 'resultado'; P_.t = 0; } }
@@ -37564,12 +37570,14 @@ function desenhaPen(rel){ const P_ = pen, cf = P_.cf, a = D.atual, adv = cf.a ==
   ctx.fillStyle = '#0b1020'; ctx.fillRect(0, 846, W, H - 846); ctx.fillStyle = '#ffd34d'; ctx.font = 'bold 12px system-ui'; ctx.textAlign = 'left'; ctx.fillText('🥅 COBRANÇAS: 5 para cada lado; empatou, alternadas até um acertar e o outro errar', 10, 862);
   bonecoP(P_.kx, TOPO + 18, meuChute ? kit.gkAdv : kit.gkEu, meuChute ? 'GOLEIRO' : 'VOCÊ');
   bonecoP(GX - 10, TOPO + 322, meuChute ? COR_EU : corAdv, meuChute ? 'VOCÊ' : 'COBRADOR');
+  if (P_.bola && P_.res === 'GOL' && P_.bola.y < TOPO) { const bx = P_.bola.x, f = P_.fase === 'resultado' ? Math.max(0, 1 - P_.t*1.5) : 1; ctx.strokeStyle = 'rgba(255,255,255,' + (.35 + .45*f) + ')'; ctx.lineWidth = 2;
+    for (let k = -2; k <= 2; k++) { ctx.beginPath(); ctx.moveTo(bx - 26, TOPO - 12 + k*4); ctx.quadraticCurveTo(bx, TOPO - 12 + k*4 - 7*f, bx + 26, TOPO - 12 + k*4); ctx.stroke(); } }   // a rede estufa
   if (P_.bola) bolaP(P_.bola.x, P_.bola.y, 8 - 2*Math.min(1, P_.bola.t)); else bolaP(GX, TOPO + 300, 8);
   if (meuChute && P_.fase === 'mira') { const x = GX + P_.mira*(GW/2 + 22); ctx.strokeStyle = '#ffd60a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, TOPO + 4, 11, 0, 7); ctx.moveTo(x - 16, TOPO + 4); ctx.lineTo(x + 16, TOPO + 4); ctx.stroke(); }
   if (!meuChute && P_.fase === 'defende') { const e = P_.escolha; ctx.fillStyle = 'rgba(255,255,255,.13)'; if (e != null) ctx.fillRect(e === -1 ? CX : e === 1 ? CX + CW*2/3 : CX + CW/3, TOPO + 30, CW/3, 230); }
-  ctx.fillStyle = '#111827'; ctx.fillRect(0, 0, W, 80); ctx.textAlign = 'center'; ctx.fillStyle = '#ffd34d'; ctx.font = 'bold 13px system-ui'; ctx.fillText(P_.amistoso ? '🥅 DISPUTA DE PÊNALTIS · SÓ BRINCADEIRA' : '🏆 COPA DO BRASIL N° ' + ed2(a.num) + ' · ' + FASES_C[a.fase] + ' · PÊNALTIS', W/2, 18);
+  ctx.fillStyle = '#111827'; ctx.fillRect(0, 0, W, 66); ctx.textAlign = 'center'; ctx.fillStyle = '#ffd34d'; ctx.font = 'bold 13px system-ui'; ctx.fillText(P_.amistoso ? '🥅 DISPUTA DE PÊNALTIS · SÓ BRINCADEIRA' : '🏆 COPA DO BRASIL N° ' + ed2(a.num) + ' · ' + FASES_C[a.fase] + ' · PÊNALTIS', W/2, 18);
   ctx.fillStyle = '#fff'; ctx.font = 'bold 22px system-ui'; ctx.fillText(nomeT(cf.a).slice(0, 16) + '  ' + P_.ga + ' x ' + P_.gb + '  ' + nomeT(cf.b).slice(0, 16), W/2, 46);
-  ctx.font = 'bold 13px system-ui'; ctx.fillStyle = '#cfd6ff'; ctx.fillText(meuChute ? (P_.fase === 'mira' ? 'SUA COBRANÇA: aperte ESPAÇO (ou toque) quando a mira estiver no canto!' : '') : 'O ADVERSÁRIO VAI BATER: escolha o canto ← · ↑ meio · → (ou toque)', W/2, 70);
+  ctx.font = 'bold 12px system-ui'; ctx.fillStyle = '#cfd6ff'; ctx.fillText(meuChute ? (P_.fase === 'mira' ? 'SUA COBRANÇA: aperte ESPAÇO (ou toque) quando a mira estiver no canto!' : '') : 'O ADVERSÁRIO VAI BATER: escolha o canto ← · ↑ meio · → (ou toque)', W/2, 62);
   for (const [lado, y] of [['a', 884], ['b', 920]]) { const ks = P_.kicks.filter(k => k.lado === lado); ctx.fillStyle = '#fff'; ctx.font = 'bold 13px system-ui'; ctx.textAlign = 'left'; ctx.fillText(nomeT(lado === 'a' ? cf.a : cf.b).slice(0, 20), 14, y + 5);
     for (let k = 0; k < Math.max(5, ks.length); k++) { ctx.fillStyle = k < ks.length ? (ks[k].gol ? '#00e676' : '#ff5252') : '#455a64'; ctx.beginPath(); ctx.arc(230 + k*26, y, 9, 0, 7); ctx.fill(); } }
   if (P_.fase === 'resultado') { const t = P_.res === 'GOL' ? '⚽ GOL!' : P_.res === 'DEFENDEU' ? '🧤 DEFENDEU!' : '😮 PRA FORA!'; ctx.font = 'bold 32px system-ui'; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(0,0,0,.7)'; ctx.fillRect(W/2 - 130, CENTRO - 30, 260, 54); ctx.fillStyle = '#ffd34d'; ctx.fillText(t, W/2, CENTRO + 8); } }
